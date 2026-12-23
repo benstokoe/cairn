@@ -18,10 +18,18 @@ _Avoid_: project
 Lines added by **Landed Work**, excluding lockfiles, generated and snapshot files. Shown as a receipt beside the headline, never as the headline.
 _Avoid_: LOC, lines written
 
+**Quiet Day**:
+A **Day** with no **Landed Work**. Shown as zero with a quiet message, never as a failure or a warning.
+_Avoid_: zero day, missed day, inactive day
+
 ### Time
 
 **Day**:
 A calendar day in Europe/London.
+
+**Streak**:
+Consecutive **Days** with **Landed Work**, counted back from today. A **Quiet Day** today does not break a streak still running up to yesterday.
+_Avoid_: streak count, streak run
 
 ### Views
 
