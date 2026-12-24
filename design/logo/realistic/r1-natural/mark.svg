@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Cairn">
+  <title>Cairn</title>
+  <defs>
+    <radialGradient id="r1bg" cx="50%" cy="34%" r="80%">
+      <stop offset="0" stop-color="#232326"/>
+      <stop offset="1" stop-color="#0d0d0f"/>
+    </radialGradient>
+    <radialGradient id="r1gb" cx="34%" cy="24%" r="88%">
+      <stop offset="0" stop-color="#d8d2c5"/>
+      <stop offset="0.45" stop-color="#a49c8d"/>
+      <stop offset="0.78" stop-color="#6d665b"/>
+      <stop offset="1" stop-color="#3f3a33"/>
+    </radialGradient>
+    <radialGradient id="r1gm" cx="34%" cy="26%" r="88%">
+      <stop offset="0" stop-color="#cdc5b6"/>
+      <stop offset="0.45" stop-color="#988f80"/>
+      <stop offset="0.78" stop-color="#615a4f"/>
+      <stop offset="1" stop-color="#39342d"/>
+    </radialGradient>
+    <radialGradient id="r1gt" cx="36%" cy="26%" r="88%">
+      <stop offset="0" stop-color="#d9d3c6"/>
+      <stop offset="0.45" stop-color="#a69e90"/>
+      <stop offset="0.78" stop-color="#6c655a"/>
+      <stop offset="1" stop-color="#413c35"/>
+    </radialGradient>
+    <radialGradient id="r1hl" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="r1rim" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff6e6" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#fff6e6" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="r1cb"><path d="M 90 384 C 86 350 104 320 142 302 C 178 284 218 278 262 280 C 310 278 356 290 392 312 C 424 332 438 360 432 390 C 424 422 388 436 334 442 C 280 448 216 446 166 438 C 126 432 96 414 90 384 Z"/></clipPath>
+    <clipPath id="r1cm"><path d="M 114 252 C 112 226 142 204 194 196 C 250 186 316 188 364 202 C 400 212 418 234 410 262 C 400 288 352 304 286 310 C 222 316 154 306 126 284 C 116 274 114 264 114 252 Z"/></clipPath>
+    <clipPath id="r1ct"><path d="M 196 140 C 198 106 226 84 268 84 C 308 84 338 106 340 140 C 342 174 316 200 276 206 C 234 212 196 188 196 140 Z"/></clipPath>
+    <filter id="r1grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" seed="7" result="n"/>
+      <feColorMatrix in="n" type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="1.5" intercept="-0.25"/>
+        <feFuncG type="linear" slope="1.5" intercept="-0.25"/>
+        <feFuncB type="linear" slope="1.5" intercept="-0.25"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="r1mottle" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024 0.032" numOctaves="4" seed="19" result="n"/>
+      <feColorMatrix in="n" type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="1.5" intercept="-0.25"/>
+        <feFuncG type="linear" slope="1.5" intercept="-0.25"/>
+        <feFuncB type="linear" slope="1.5" intercept="-0.25"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="r1blurL" x="-30%" y="-80%" width="160%" height="260%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="r1blurM" x="-40%" y="-120%" width="180%" height="340%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="r1blurS" x="-50%" y="-150%" width="200%" height="400%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#r1bg)"/>
+  <ellipse cx="256" cy="444" rx="182" ry="26" fill="#000" opacity="0.62" filter="url(#r1blurL)"/>
+  <g>
+    <path d="M 90 384 C 86 350 104 320 142 302 C 178 284 218 278 262 280 C 310 278 356 290 392 312 C 424 332 438 360 432 390 C 424 422 388 436 334 442 C 280 448 216 446 166 438 C 126 432 96 414 90 384 Z" fill="url(#r1gb)"/>
+      <g clip-path="url(#r1cb)">
+    <rect x="82" y="272" width="360" height="180" filter="url(#r1grain)" opacity="0.6" style="mix-blend-mode:overlay"/>
+    <rect x="82" y="272" width="360" height="180" filter="url(#r1mottle)" opacity="0.32" style="mix-blend-mode:soft-light"/>
+    <ellipse cx="197.2" cy="318.8" rx="151.2" ry="75.6" fill="url(#r1hl)" opacity="0.55"/>
+    <ellipse cx="407.2" cy="417.2" rx="108" ry="75.6" fill="url(#r1rim)" opacity="0.3"/>
+    <path d="M 90 384 C 86 350 104 320 142 302 C 178 284 218 278 262 280 C 310 278 356 290 392 312 C 424 332 438 360 432 390 C 424 422 388 436 334 442 C 280 448 216 446 166 438 C 126 432 96 414 90 384 Z" fill="none" stroke="#000" stroke-opacity="0.3" stroke-width="2.5"/>
+  </g>
+    <ellipse cx="258" cy="302" rx="142" ry="17" fill="#000" opacity="0.58" filter="url(#r1blurM)"/>
+    <path d="M 114 252 C 112 226 142 204 194 196 C 250 186 316 188 364 202 C 400 212 418 234 410 262 C 400 288 352 304 286 310 C 222 316 154 306 126 284 C 116 274 114 264 114 252 Z" fill="url(#r1gm)"/>
+      <g clip-path="url(#r1cm)">
+    <rect x="106" y="182" width="316" height="136" filter="url(#r1grain)" opacity="0.6" style="mix-blend-mode:overlay"/>
+    <rect x="106" y="182" width="316" height="136" filter="url(#r1mottle)" opacity="0.32" style="mix-blend-mode:soft-light"/>
+    <ellipse cx="207.12" cy="217.36" rx="132.72" ry="57.12" fill="url(#r1hl)" opacity="0.5"/>
+    <ellipse cx="390.72" cy="290.24" rx="94.8" ry="57.12" fill="url(#r1rim)" opacity="0.22"/>
+    <path d="M 114 252 C 112 226 142 204 194 196 C 250 186 316 188 364 202 C 400 212 418 234 410 262 C 400 288 352 304 286 310 C 222 316 154 306 126 284 C 116 274 114 264 114 252 Z" fill="none" stroke="#000" stroke-opacity="0.28" stroke-width="2.5"/>
+  </g>
+    <ellipse cx="268" cy="206" rx="66" ry="12" fill="#000" opacity="0.58" filter="url(#r1blurS)"/>
+    <path d="M 196 140 C 198 106 226 84 268 84 C 308 84 338 106 340 140 C 342 174 316 200 276 206 C 234 212 196 188 196 140 Z" fill="url(#r1gt)"/>
+      <g clip-path="url(#r1ct)">
+    <rect x="188" y="78" width="160" height="136" filter="url(#r1grain)" opacity="0.6" style="mix-blend-mode:overlay"/>
+    <rect x="188" y="78" width="160" height="136" filter="url(#r1mottle)" opacity="0.32" style="mix-blend-mode:soft-light"/>
+    <ellipse cx="239.2" cy="113.36" rx="67.2" ry="57.12" fill="url(#r1hl)" opacity="0.5"/>
+    <ellipse cx="329.2" cy="186.24" rx="48" ry="57.12" fill="url(#r1rim)" opacity="0.2"/>
+    <path d="M 196 140 C 198 106 226 84 268 84 C 308 84 338 106 340 140 C 342 174 316 200 276 206 C 234 212 196 188 196 140 Z" fill="none" stroke="#000" stroke-opacity="0.28" stroke-width="2.5"/>
+  </g>
+  </g>
+</svg>

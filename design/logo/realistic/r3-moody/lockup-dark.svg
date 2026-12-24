@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 417 150" width="417" height="150" role="img" aria-label="cairn">
+  <title>Cairn</title>
+  <defs>
+    <radialGradient id="r3bg" cx="50%" cy="34%" r="80%">
+      <stop offset="0" stop-color="#15181d"/>
+      <stop offset="1" stop-color="#08090b"/>
+    </radialGradient>
+    <radialGradient id="r3gb" cx="34%" cy="24%" r="88%">
+      <stop offset="0" stop-color="#77828c"/>
+      <stop offset="0.4" stop-color="#3c444e"/>
+      <stop offset="0.75" stop-color="#1b2027"/>
+      <stop offset="1" stop-color="#080a0d"/>
+    </radialGradient>
+    <radialGradient id="r3gm" cx="34%" cy="26%" r="88%">
+      <stop offset="0" stop-color="#616c77"/>
+      <stop offset="0.4" stop-color="#2f3741"/>
+      <stop offset="0.75" stop-color="#141920"/>
+      <stop offset="1" stop-color="#07090c"/>
+    </radialGradient>
+    <radialGradient id="r3gt" cx="36%" cy="26%" r="88%">
+      <stop offset="0" stop-color="#8b96a1"/>
+      <stop offset="0.4" stop-color="#414b55"/>
+      <stop offset="0.75" stop-color="#1b2129"/>
+      <stop offset="1" stop-color="#0a0d11"/>
+    </radialGradient>
+    <radialGradient id="r3hl" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="r3rim" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FF7A45" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FF7A45" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="r3cb"><path d="M 90 384 C 86 350 104 320 142 302 C 178 284 218 278 262 280 C 310 278 356 290 392 312 C 424 332 438 360 432 390 C 424 422 388 436 334 442 C 280 448 216 446 166 438 C 126 432 96 414 90 384 Z"/></clipPath>
+    <clipPath id="r3cm"><path d="M 114 252 C 112 226 142 204 194 196 C 250 186 316 188 364 202 C 400 212 418 234 410 262 C 400 288 352 304 286 310 C 222 316 154 306 126 284 C 116 274 114 264 114 252 Z"/></clipPath>
+    <clipPath id="r3ct"><path d="M 196 140 C 198 106 226 84 268 84 C 308 84 338 106 340 140 C 342 174 316 200 276 206 C 234 212 196 188 196 140 Z"/></clipPath>
+    <filter id="r3grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" seed="7" result="n"/>
+      <feColorMatrix in="n" type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="1.5" intercept="-0.25"/>
+        <feFuncG type="linear" slope="1.5" intercept="-0.25"/>
+        <feFuncB type="linear" slope="1.5" intercept="-0.25"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="r3mottle" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.024 0.032" numOctaves="4" seed="19" result="n"/>
+      <feColorMatrix in="n" type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="1.5" intercept="-0.25"/>
+        <feFuncG type="linear" slope="1.5" intercept="-0.25"/>
+        <feFuncB type="linear" slope="1.5" intercept="-0.25"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="r3blurL" x="-30%" y="-80%" width="160%" height="260%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="r3blurM" x="-40%" y="-120%" width="180%" height="340%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="r3blurS" x="-50%" y="-150%" width="200%" height="400%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <g transform="translate(-22.2 -9.8) scale(0.32)">
+    <ellipse cx="256" cy="446" rx="170" ry="20" fill="#000" opacity="0.5" filter="url(#r3blurL)"/>
+    <path d="M 90 384 C 86 350 104 320 142 302 C 178 284 218 278 262 280 C 310 278 356 290 392 312 C 424 332 438 360 432 390 C 424 422 388 436 334 442 C 280 448 216 446 166 438 C 126 432 96 414 90 384 Z" fill="url(#r3gb)"/>
+      <g clip-path="url(#r3cb)">
+    <rect x="82" y="272" width="360" height="180" filter="url(#r3grain)" opacity="0.62" style="mix-blend-mode:overlay"/>
+    <rect x="82" y="272" width="360" height="180" filter="url(#r3mottle)" opacity="0.32" style="mix-blend-mode:soft-light"/>
+    <ellipse cx="197.2" cy="318.8" rx="151.2" ry="75.6" fill="url(#r3hl)" opacity="0.45"/>
+    <ellipse cx="407.2" cy="417.2" rx="108" ry="75.6" fill="url(#r3rim)" opacity="0.55"/>
+    <path d="M 90 384 C 86 350 104 320 142 302 C 178 284 218 278 262 280 C 310 278 356 290 392 312 C 424 332 438 360 432 390 C 424 422 388 436 334 442 C 280 448 216 446 166 438 C 126 432 96 414 90 384 Z" fill="none" stroke="#000" stroke-opacity="0.34" stroke-width="2.5"/>
+  </g>
+    <ellipse cx="258" cy="302" rx="142" ry="14" fill="#000" opacity="0.7" filter="url(#r3blurM)"/>
+    <path d="M 114 252 C 112 226 142 204 194 196 C 250 186 316 188 364 202 C 400 212 418 234 410 262 C 400 288 352 304 286 310 C 222 316 154 306 126 284 C 116 274 114 264 114 252 Z" fill="url(#r3gm)"/>
+      <g clip-path="url(#r3cm)">
+    <rect x="106" y="182" width="316" height="136" filter="url(#r3grain)" opacity="0.62" style="mix-blend-mode:overlay"/>
+    <rect x="106" y="182" width="316" height="136" filter="url(#r3mottle)" opacity="0.32" style="mix-blend-mode:soft-light"/>
+    <ellipse cx="207.12" cy="217.36" rx="132.72" ry="57.12" fill="url(#r3hl)" opacity="0.42"/>
+    <ellipse cx="390.72" cy="290.24" rx="94.8" ry="57.12" fill="url(#r3rim)" opacity="0.5"/>
+    <path d="M 114 252 C 112 226 142 204 194 196 C 250 186 316 188 364 202 C 400 212 418 234 410 262 C 400 288 352 304 286 310 C 222 316 154 306 126 284 C 116 274 114 264 114 252 Z" fill="none" stroke="#000" stroke-opacity="0.32" stroke-width="2.5"/>
+  </g>
+    <ellipse cx="268" cy="206" rx="66" ry="10" fill="#000" opacity="0.7" filter="url(#r3blurS)"/>
+    <path d="M 196 140 C 198 106 226 84 268 84 C 308 84 338 106 340 140 C 342 174 316 200 276 206 C 234 212 196 188 196 140 Z" fill="url(#r3gt)"/>
+      <g clip-path="url(#r3ct)">
+    <rect x="188" y="78" width="160" height="136" filter="url(#r3grain)" opacity="0.62" style="mix-blend-mode:overlay"/>
+    <rect x="188" y="78" width="160" height="136" filter="url(#r3mottle)" opacity="0.32" style="mix-blend-mode:soft-light"/>
+    <ellipse cx="239.2" cy="113.36" rx="67.2" ry="57.12" fill="url(#r3hl)" opacity="0.45"/>
+    <ellipse cx="329.2" cy="186.24" rx="48" ry="57.12" fill="url(#r3rim)" opacity="0.45"/>
+    <path d="M 196 140 C 198 106 226 84 268 84 C 308 84 338 106 340 140 C 342 174 316 200 276 206 C 234 212 196 188 196 140 Z" fill="none" stroke="#000" stroke-opacity="0.32" stroke-width="2.5"/>
+  </g>
+  </g>
+  <path transform="translate(143.3 115.0)" fill="#F4EFE6" d="M33.2 2.0 Q25.8 2.0 20.3 -0.5 Q14.9 -2.9 11.2 -7.1 Q7.6 -11.2 5.8 -16.5 Q4.1 -21.7 4.1 -27.4 L4.1 -29.3 Q4.1 -35.2 5.9 -40.5 Q7.8 -45.9 11.4 -50.0 Q15.1 -54.2 20.5 -56.6 Q26.0 -59.0 33.1 -59.0 Q40.8 -59.0 46.7 -56.0 Q52.6 -53.0 56.2 -47.7 Q59.7 -42.4 60.1 -35.6 L43.8 -35.6 Q43.4 -39.4 40.7 -42.1 Q38.1 -44.7 33.1 -44.7 Q28.9 -44.7 26.2 -42.6 Q23.4 -40.6 22.0 -36.9 Q20.7 -33.3 20.7 -28.3 Q20.7 -23.7 21.9 -20.0 Q23.2 -16.3 25.9 -14.3 Q28.7 -12.3 33.2 -12.3 Q36.5 -12.3 38.8 -13.5 Q41.2 -14.7 42.6 -16.8 Q44.0 -18.9 44.3 -21.7 L60.5 -21.7 Q60.2 -14.7 56.6 -9.3 Q52.9 -4.0 46.9 -1.0 Q40.9 2.0 33.2 2.0 Z M104.5 0.0 L104.5 -16.8 L101.7 -16.8 L101.7 -35.2 Q101.7 -39.5 99.6 -41.7 Q97.6 -43.9 93.0 -43.9 Q90.7 -43.9 86.9 -43.8 Q83.2 -43.7 79.2 -43.5 Q75.3 -43.3 72.1 -43.1 L72.1 -57.1 Q74.5 -57.3 77.7 -57.5 Q80.9 -57.7 84.3 -57.8 Q87.8 -57.9 90.8 -57.9 Q99.5 -57.9 105.5 -55.4 Q111.5 -52.9 114.6 -47.9 Q117.7 -42.8 117.7 -34.9 L117.7 0.0 Z M86.3 1.5 Q80.2 1.5 75.6 -0.7 Q70.9 -2.9 68.3 -7.0 Q65.7 -11.1 65.7 -16.8 Q65.7 -23.1 69.0 -27.1 Q72.2 -31.1 78.0 -33.0 Q83.8 -34.9 91.4 -34.9 L103.6 -34.9 L103.6 -25.7 L91.3 -25.7 Q86.9 -25.7 84.6 -23.6 Q82.3 -21.4 82.3 -17.8 Q82.3 -14.4 84.6 -12.2 Q86.9 -10.1 91.3 -10.1 Q94.1 -10.1 96.4 -11.1 Q98.6 -12.1 100.0 -14.5 Q101.5 -16.8 101.7 -21.1 L105.7 -17.0 Q105.1 -11.0 102.8 -7.0 Q100.5 -2.9 96.4 -0.7 Q92.2 1.5 86.3 1.5 Z M133.5 0.0 L133.5 -57.0 L150.2 -57.0 L150.2 0.0 Z M125.9 -44.7 L125.9 -57.0 L150.2 -57.0 L150.2 -44.7 Z M140.0 -62.6 Q135.3 -62.6 133.1 -65.1 Q130.8 -67.5 130.8 -71.2 Q130.8 -75.1 133.1 -77.5 Q135.3 -80.0 140.0 -80.0 Q144.7 -80.0 146.9 -77.5 Q149.1 -75.1 149.1 -71.2 Q149.1 -67.5 146.9 -65.1 Q144.7 -62.6 140.0 -62.6 Z M164.5 0.0 L164.5 -57.0 L177.7 -57.0 L177.7 -32.6 L177.4 -32.6 Q177.4 -44.6 182.6 -51.2 Q187.7 -57.7 197.5 -57.7 L199.7 -57.7 L199.7 -43.4 L195.5 -43.4 Q188.7 -43.4 184.9 -39.7 Q181.2 -36.0 181.2 -29.0 L181.2 0.0 Z M207.3 0.0 L207.3 -57.0 L220.5 -57.0 L220.5 -32.6 L219.5 -32.6 Q219.5 -41.3 221.8 -47.1 Q224.0 -52.9 228.6 -55.8 Q233.2 -58.8 239.7 -58.8 L240.4 -58.8 Q250.4 -58.8 255.7 -52.3 Q260.9 -45.8 260.9 -32.6 L260.9 0.0 L244.3 0.0 L244.3 -33.5 Q244.3 -38.1 241.6 -41.0 Q238.9 -43.9 234.3 -43.9 Q229.6 -43.9 226.8 -40.9 Q223.9 -38.0 223.9 -33.2 L223.9 0.0 Z"/>
+</svg>
