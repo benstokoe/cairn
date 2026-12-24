@@ -41,6 +41,10 @@ struct TodayView: View {
     @ViewBuilder
     private func header(dayLabel: String?) -> some View {
         HStack(alignment: .center, spacing: 12) {
+            Image("CairnMark")
+                .resizable()
+                .frame(width: 34, height: 34)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text("Today")
                     .font(.system(size: 28, weight: .bold, design: .rounded))
