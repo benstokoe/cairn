@@ -18,7 +18,13 @@ enum APIError: LocalizedError {
 }
 
 struct APIClient {
-    private static let defaultBase = "http://127.0.0.1:5173"
+    private static var defaultBase: String {
+#if targetEnvironment(simulator)
+        return "http://127.0.0.1:5173"
+#else
+        return "http://192.168.1.34:5174"
+#endif
+    }
 
     var baseURL: String {
         let stored = UserDefaults.standard.string(forKey: "cairn.baseURL") ?? ""
