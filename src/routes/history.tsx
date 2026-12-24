@@ -1,12 +1,25 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { ErrorPanel } from '~/components/ErrorPanel'
-import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
+import { OpsError, OpsShell } from '~/components/ops/OpsShell'
+import { IconCheck } from '~/components/variants/icons'
+import {
+  addDays,
+  formatDayLabel,
+  formatWeekLabel,
+  heatLevel,
+  plural,
+  weekStart,
+} from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import type { DashboardData } from '~/server/dashboard'
 import { getDashboard } from '~/server/fns'
+import opsCss from '~/styles/ops.css?url'
 
 export const Route = createFileRoute('/history')({
+  head: () => ({
+    meta: [{ title: 'Cairn — History' }],
+    links: [{ rel: 'stylesheet', href: opsCss }],
+  }),
   validateSearch: (search: Record<string, unknown>): { day?: string } => {
     const day = search.day
     return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}
@@ -19,17 +32,11 @@ const WEEKDAY_LABELS: Record<number, string> = { 0: 'Mon', 2: 'Wed', 4: 'Fri' }
 
 function HistoryPage() {
   const result = Route.useLoaderData()
-  if (result.error !== null) return <ErrorPanel message={result.error} />
+  if (result.error !== null) return <OpsError message={result.error} />
   return <HistoryView data={result.data} initialDay={Route.useSearch().day} />
 }
 
-function HistoryView({
-  data,
-  initialDay,
-}: {
-  data: DashboardData
-  initialDay?: string
-}) {
+function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: string }) {
   const dayIndex = useMemo(() => new Map(data.days.map((d) => [d.day, d])), [data.days])
   const [selected, setSelected] = useState<string>(() =>
     initialDay && dayIndex.has(initialDay) ? initialDay : data.today,
@@ -48,35 +55,40 @@ function HistoryView({
   const currentWeekStart = weekStart(data.today)
 
   return (
-    <div>
-      <p className="eyebrow">
-        <span>History</span>
-        <span className="eyebrow-dot">·</span>
-        <span>12 weeks to {formatDayLabel(data.today)}</span>
-      </p>
+    <OpsShell active="history">
+      <header className="ops-head">
+        <div className="ops-title-wrap">
+          <h1 className="ops-title">History</h1>
+          <span className="ops-date">
+            12 weeks to {formatDayLabel(data.today)} · Europe/London
+          </span>
+        </div>
+      </header>
 
-      <div className="history-top">
-        <section className="panel">
-          <h2 className="panel-title">Last 12 weeks</h2>
-          <div className="heatmap-wrap" role="grid" aria-label="Merged pull requests per day">
-            <div className="weekday-col" aria-hidden="true">
+      <div className="ops-hist-top">
+        <section className="ops-card ops-heat-card">
+          <header className="ops-card-head">
+            <h2>Last 12 weeks</h2>
+            <span>Merged PRs per day — pick a day</span>
+          </header>
+          <div className="ops-hist-heat" role="grid" aria-label="Merged pull requests per day">
+            <div className="ops-hist-weekdays" aria-hidden="true">
               {Array.from({ length: 7 }, (_, index) => (
-                <span className="weekday-label" key={index}>
+                <span className="ops-hist-weekday" key={index}>
                   {WEEKDAY_LABELS[index] ?? ''}
                 </span>
               ))}
             </div>
             {data.weeks.map((week) => (
-              <div className="heat-col" key={week.startDay}>
+              <div className="ops-hist-col" key={week.startDay}>
                 {Array.from({ length: 7 }, (_, index) => {
                   const day = addDays(week.startDay, index)
                   const summary = dayIndex.get(day)
                   const isFuture = day > data.today || !summary
                   const landedWork = summary?.landedWork ?? 0
-                  const level = heatLevel(landedWork)
                   const classes = [
-                    'day-cell',
-                    `heat-${level}`,
+                    'ops-cell',
+                    `heat-${heatLevel(landedWork)}`,
                     isFuture ? 'is-future' : '',
                     day === selectedDay.day ? 'is-selected' : '',
                   ]
@@ -103,30 +115,30 @@ function HistoryView({
               </div>
             ))}
           </div>
-          <div className="heatmap-foot">
+          <div className="ops-heat-foot">
             <span>
               {formatDayLabel(data.gridStart)} – {formatDayLabel(data.today)}
             </span>
-            <span className="legend" aria-hidden="true">
+            <span className="ops-legend" aria-hidden="true">
               <span>Less</span>
               {([0, 1, 2, 3, 4] as const).map((level) => (
-                <span className={`legend-swatch heat-${level}`} key={level} />
+                <span className={`ops-swatch heat-${level}`} key={level} />
               ))}
               <span>More</span>
             </span>
           </div>
         </section>
 
-        <section className="panel day-detail" aria-live="polite">
-          <div className="day-detail-head">
-            <h2 className="day-detail-title">{formatDayLabel(selectedDay.day)}</h2>
-            {selectedDay.day === data.today ? <span className="today-badge">Today</span> : null}
+        <section className="ops-card ops-day-detail" aria-live="polite">
+          <div className="ops-day-head">
+            <h2>{formatDayLabel(selectedDay.day)}</h2>
+            {selectedDay.day === data.today ? <span className="ops-badge">Today</span> : null}
           </div>
           {selectedDay.landedWork === 0 ? (
-            <div className="quiet">
-              <div className="quiet-number">0</div>
-              <p className="quiet-title">Quiet day — nothing landed</p>
-              <p className="quiet-note">
+            <div className="ops-quiet">
+              <div className="ops-quiet-num">0</div>
+              <p className="ops-quiet-title">Quiet day — nothing landed</p>
+              <p className="ops-quiet-sub">
                 Week so far: {formatNumber(selectedWeek.landedWork)}{' '}
                 {plural(selectedWeek.landedWork, 'landed')} · {formatNumber(selectedWeek.landedLines)}{' '}
                 {plural(selectedWeek.landedLines, 'line')}
@@ -134,20 +146,29 @@ function HistoryView({
             </div>
           ) : (
             <>
-              <p className="day-detail-meta">
-                {formatNumber(selectedDay.landedWork)} {plural(selectedDay.landedWork, 'pull request')} ·{' '}
-                {formatNumber(selectedDay.landedLines)} landed {plural(selectedDay.landedLines, 'line')}
-              </p>
-              <ul className="pr-list">
+              <div className="ops-day-stats">
+                <div>
+                  <span>Merged</span>
+                  <strong>
+                    {formatNumber(selectedDay.landedWork)}{' '}
+                    <em>{plural(selectedDay.landedWork, 'PR')}</em>
+                  </strong>
+                </div>
+                <div>
+                  <span>Landed lines</span>
+                  <strong>{formatNumber(selectedDay.landedLines)}</strong>
+                </div>
+              </div>
+              <ul className="ops-merges">
                 {selectedDay.prs.map((pr) => (
                   <li key={`${pr.repo}#${pr.number}`}>
-                    <a className="pr-row" href={pr.url} target="_blank" rel="noreferrer">
-                      <span className="pr-head">
-                        <span className="pr-repo">{pr.repoName}</span>
-                        <span className="pr-num">#{pr.number}</span>
+                    <a className="ops-merge" href={pr.url} target="_blank" rel="noreferrer">
+                      <span className="ops-merge-top">
+                        <span className="ops-merge-repo">{pr.repoName}</span>
+                        <span className="ops-merge-num">#{pr.number}</span>
+                        <span className="ops-merge-lines">+{formatNumber(pr.landedLines)}</span>
                       </span>
-                      <span className="pr-lines">+{formatNumber(pr.landedLines)}</span>
-                      <span className="pr-title">{pr.title}</span>
+                      <span className="ops-merge-title">{pr.title}</span>
                     </a>
                   </li>
                 ))}
@@ -157,63 +178,84 @@ function HistoryView({
         </section>
       </div>
 
-      <section className="panel section">
-        <h2 className="panel-title">Week by week</h2>
-        <div className="weeks-bars">
+      <section className="ops-card ops-weeks">
+        <header className="ops-card-head">
+          <h2>Week by week</h2>
+          <span>Last 12 weeks</span>
+        </header>
+        <div className="ops-bars">
           {data.weeks.map((week) => {
             const height =
-              week.landedWork === 0 ? 0 : Math.max(6, Math.round((week.landedWork / maxWeekWork) * 100))
+              week.landedWork === 0 ? 2 : Math.max(8, Math.round((week.landedWork / maxWeekWork) * 100))
             return (
               <div
-                className={`bar-col${week.startDay === currentWeekStart ? ' is-current' : ''}`}
+                className={`ops-bar-col${week.startDay === currentWeekStart ? ' is-current' : ''}`}
                 key={week.startDay}
-                title={`Week of ${formatWeekLabel(week.startDay)}: ${week.landedWork} landed work, ${formatNumber(week.landedLines)} landed lines`}
+                title={`Week of ${formatWeekLabel(week.startDay)}: ${week.landedWork} landed, ${formatNumber(week.landedLines)} lines`}
               >
-                <span className="bar-value">{week.landedWork}</span>
-                <div className="bar-track">
-                  <div className="bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
-                </div>
-                <span className="bar-label">{formatWeekLabel(week.startDay)}</span>
+                <span className="ops-bar-value">{week.landedWork}</span>
+                <span className="ops-bar-track">
+                  <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
+                </span>
+                <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
               </div>
             )
           })}
         </div>
       </section>
 
-      <section className="panel section">
-        <h2 className="panel-title">By repo · last 12 weeks</h2>
-        <ul className="repo-list">
-          {data.repoTotals.map((repo) => (
-            <li className="repo-row" key={repo.repo}>
-              <div className="repo-head">
-                <span className="repo-name">{repo.repoName}</span>
-                <span className="repo-stats">
-                  <strong>{formatNumber(repo.landedWork)}</strong> {plural(repo.landedWork, 'landed')} ·{' '}
-                  {formatNumber(repo.landedLines)} lines
+      <section className="ops-card ops-repos">
+        <header className="ops-card-head">
+          <h2>By repo</h2>
+          <span>Last 12 weeks</span>
+        </header>
+        <table className="ops-table">
+          <thead>
+            <tr>
+              <th>Repo</th>
+              <th className="num">PRs</th>
+              <th className="num">Landed lines</th>
+              <th className="bar-col">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.repoTotals.map((repo) => (
+              <tr key={repo.repo}>
+                <td className="repo">
+                  {repo.repoName}
+                  <span className="ops-check" aria-hidden="true">
+                    <IconCheck size={11} />
+                  </span>
+                </td>
+                <td className="num">{formatNumber(repo.landedWork)}</td>
+                <td className="num">{formatNumber(repo.landedLines)}</td>
+                <td className="bar-col">
+                  <span className="ops-table-share">
+                    <span
+                      className="ops-share-fill"
+                      style={{ transform: `scaleX(${repo.landedWork / maxRepoWork})` }}
+                    />
+                    <em>{Math.round((repo.landedWork / Math.max(1, data.overall.landedWork)) * 100)}%</em>
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td className="repo">Overall</td>
+              <td className="num">{formatNumber(data.overall.landedWork)}</td>
+              <td className="num">{formatNumber(data.overall.landedLines)}</td>
+              <td className="bar-col">
+                <span className="ops-table-share">
+                  <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
+                  <em>100%</em>
                 </span>
-              </div>
-              <div className="repo-track">
-                <div
-                  className="repo-fill"
-                  style={{ transform: `scaleX(${repo.landedWork / maxRepoWork})` }}
-                />
-              </div>
-            </li>
-          ))}
-          <li className="repo-row is-overall">
-            <div className="repo-head">
-              <span className="repo-name">Overall</span>
-              <span className="repo-stats">
-                <strong>{formatNumber(data.overall.landedWork)}</strong>{' '}
-                {plural(data.overall.landedWork, 'landed')} · {formatNumber(data.overall.landedLines)} lines
-              </span>
-            </div>
-            <div className="repo-track">
-              <div className="repo-fill" style={{ transform: 'scaleX(1)' }} />
-            </div>
-          </li>
-        </ul>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </section>
-    </div>
+    </OpsShell>
   )
 }

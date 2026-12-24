@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
-import { HeadContent, Link, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { CairnMark } from '~/components/CairnMark'
 import appCss from '~/styles/app.css?url'
 
 export const Route = createRootRoute({
@@ -22,48 +21,25 @@ export const Route = createRootRoute({
   }),
   shellComponent: RootDocument,
   notFoundComponent: () => (
-    <div className="error-panel">
-      <h1 className="error-title">Not found</h1>
-      <p className="error-message">That page does not exist.</p>
+    <div className="ops">
+      <div className="ops-main">
+        <div className="ops-error">
+          <h1>Not found</h1>
+          <p className="ops-error-message">That page does not exist.</p>
+        </div>
+      </div>
     </div>
   ),
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const bare = pathname.startsWith('/design')
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
-        {bare ? (
-          children
-        ) : (
-          <div className="shell">
-            <header className="topbar">
-              <Link to="/" className="brand" aria-label="Cairn home">
-                <CairnMark />
-                <span>cairn</span>
-              </Link>
-              <nav className="nav" aria-label="Views">
-                <Link
-                  to="/"
-                  className="nav-link"
-                  activeProps={{ className: 'nav-link is-active' }}
-                  activeOptions={{ exact: true }}
-                >
-                  Today
-                </Link>
-                <Link to="/history" className="nav-link" activeProps={{ className: 'nav-link is-active' }}>
-                  History
-                </Link>
-              </nav>
-            </header>
-            <main className="page">{children}</main>
-          </div>
-        )}
+        {children}
         <Scripts />
       </body>
     </html>
