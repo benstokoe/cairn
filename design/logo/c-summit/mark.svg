@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Cairn">
+  <title>Cairn</title>
+  <rect width="512" height="512" rx="112" fill="#111112"/>
+    <path d="M256 88 L322 174 L190 174 Z" fill="#F4EFE6" stroke="#F4EFE6" stroke-width="26" stroke-linejoin="round"/>
+    <path d="M166 220 L346 220 L390 288 L122 288 Z" fill="#FF7A45" stroke="#FF7A45" stroke-width="24" stroke-linejoin="round"/>
+    <path d="M108 332 L404 332 L444 402 L68 402 Z" fill="#FF7A45" stroke="#FF7A45" stroke-width="26" stroke-linejoin="round"/>
+</svg>
