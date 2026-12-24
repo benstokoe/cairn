@@ -6,7 +6,7 @@ Three hand-built vector concepts for the Cairn mark and wordmark, in the Ops con
 - Warm orange `#FF7A45`
 - Cream `#F4EFE6`
 
-The wordmark is Gabarito outlined to vector paths, so every file is self-contained (no font required).
+The wordmark is Sora Bold outlined to vector paths with proper advance widths, so every file is self-contained (no font required).
 
 ## Concepts
 
