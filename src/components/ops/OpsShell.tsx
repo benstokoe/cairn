@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
-import { CairnMark } from '~/components/CairnMark'
 import { IconChart, IconHome } from '~/components/variants/icons'
 
 export function OpsShell({ active, children }: { active: 'today' | 'history'; children: ReactNode }) {
@@ -15,7 +14,7 @@ export function OpsShell({ active, children }: { active: 'today' | 'history'; ch
       <div className="ops-shell">
         <aside className="ops-rail" aria-label="Cairn">
           <Link className="ops-logo" to="/" aria-label="Cairn home">
-            <CairnMark size={22} />
+            <img src="/cairn-mark.svg" alt="" width={40} height={40} />
           </Link>
           <nav className="ops-nav" aria-label="Views">
             <Link
