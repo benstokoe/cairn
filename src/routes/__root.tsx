@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { HeadContent, Link, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Link, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { CairnMark } from '~/components/CairnMark'
 import appCss from '~/styles/app.css?url'
@@ -30,34 +30,40 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const bare = pathname.startsWith('/design')
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
-        <div className="shell">
-          <header className="topbar">
-            <Link to="/" className="brand" aria-label="Cairn home">
-              <CairnMark />
-              <span>cairn</span>
-            </Link>
-            <nav className="nav" aria-label="Views">
-              <Link
-                to="/"
-                className="nav-link"
-                activeProps={{ className: 'nav-link is-active' }}
-                activeOptions={{ exact: true }}
-              >
-                Today
+        {bare ? (
+          children
+        ) : (
+          <div className="shell">
+            <header className="topbar">
+              <Link to="/" className="brand" aria-label="Cairn home">
+                <CairnMark />
+                <span>cairn</span>
               </Link>
-              <Link to="/history" className="nav-link" activeProps={{ className: 'nav-link is-active' }}>
-                History
-              </Link>
-            </nav>
-          </header>
-          <main className="page">{children}</main>
-        </div>
+              <nav className="nav" aria-label="Views">
+                <Link
+                  to="/"
+                  className="nav-link"
+                  activeProps={{ className: 'nav-link is-active' }}
+                  activeOptions={{ exact: true }}
+                >
+                  Today
+                </Link>
+                <Link to="/history" className="nav-link" activeProps={{ className: 'nav-link is-active' }}>
+                  History
+                </Link>
+              </nav>
+            </header>
+            <main className="page">{children}</main>
+          </div>
+        )}
         <Scripts />
       </body>
     </html>

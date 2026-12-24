@@ -13,6 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiTodayRouteImport } from './routes/api/today'
+import { Route as DesignIndexRouteImport } from './routes/design/index'
+import { Route as DesignARouteImport } from './routes/design/a'
+import { Route as DesignBRouteImport } from './routes/design/b'
+import { Route as DesignCRouteImport } from './routes/design/c'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +38,46 @@ const ApiTodayRoute = ApiTodayRouteImport.update({
   path: '/api/today',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignIndexRoute = DesignIndexRouteImport.update({
+  id: '/design/',
+  path: '/design/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignARoute = DesignARouteImport.update({
+  id: '/design/a',
+  path: '/design/a',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignBRoute = DesignBRouteImport.update({
+  id: '/design/b',
+  path: '/design/b',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignCRoute = DesignCRouteImport.update({
+  id: '/design/c',
+  path: '/design/c',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
+  '/design/a': typeof DesignARoute
+  '/design/b': typeof DesignBRoute
+  '/design/c': typeof DesignCRoute
+  '/design/': typeof DesignIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
+  '/design/a': typeof DesignARoute
+  '/design/b': typeof DesignBRoute
+  '/design/c': typeof DesignCRoute
+  '/design': typeof DesignIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +85,42 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
+  '/design/a': typeof DesignARoute
+  '/design/b': typeof DesignBRoute
+  '/design/c': typeof DesignCRoute
+  '/design/': typeof DesignIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/history' | '/api/history' | '/api/today'
+  fullPaths:
+    | '/'
+    | '/history'
+    | '/api/history'
+    | '/api/today'
+    | '/design/a'
+    | '/design/b'
+    | '/design/c'
+    | '/design/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/history' | '/api/history' | '/api/today'
-  id: '__root__' | '/' | '/history' | '/api/history' | '/api/today'
+  to:
+    | '/'
+    | '/history'
+    | '/api/history'
+    | '/api/today'
+    | '/design/a'
+    | '/design/b'
+    | '/design/c'
+    | '/design'
+  id:
+    | '__root__'
+    | '/'
+    | '/history'
+    | '/api/history'
+    | '/api/today'
+    | '/design/a'
+    | '/design/b'
+    | '/design/c'
+    | '/design/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +128,10 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiTodayRoute: typeof ApiTodayRoute
+  DesignARoute: typeof DesignARoute
+  DesignBRoute: typeof DesignBRoute
+  DesignCRoute: typeof DesignCRoute
+  DesignIndexRoute: typeof DesignIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +164,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTodayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/design/': {
+      id: '/design/'
+      path: '/design'
+      fullPath: '/design/'
+      preLoaderRoute: typeof DesignIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/a': {
+      id: '/design/a'
+      path: '/design/a'
+      fullPath: '/design/a'
+      preLoaderRoute: typeof DesignARouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/b': {
+      id: '/design/b'
+      path: '/design/b'
+      fullPath: '/design/b'
+      preLoaderRoute: typeof DesignBRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/c': {
+      id: '/design/c'
+      path: '/design/c'
+      fullPath: '/design/c'
+      preLoaderRoute: typeof DesignCRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +200,10 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiTodayRoute: ApiTodayRoute,
+  DesignARoute: DesignARoute,
+  DesignBRoute: DesignBRoute,
+  DesignCRoute: DesignCRoute,
+  DesignIndexRoute: DesignIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
