@@ -1,13 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Cairn">
   <title>Cairn</title>
-  <defs>
-    <linearGradient id="r2sb" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#ecc8a4"/><stop offset="1" stop-color="#7a4a2b"/></linearGradient>
-    <linearGradient id="r2sm" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#8f7a66"/><stop offset="1" stop-color="#3a2b20"/></linearGradient>
-    <linearGradient id="r2st" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#ffc08f"/><stop offset="1" stop-color="#e85f28"/></linearGradient>
-  </defs>
   <rect width="512" height="512" rx="112" fill="#111112"/>
-  <ellipse cx="256" cy="452" rx="150" ry="16" fill="#000" opacity="0.4"/>
-  <path d="M 90 384 C 86 350 104 320 142 302 C 178 284 218 278 262 280 C 310 278 356 290 392 312 C 424 332 438 360 432 390 C 424 422 388 436 334 442 C 280 448 216 446 166 438 C 126 432 96 414 90 384 Z" fill="url(#r2sb)"/>
-  <path d="M 114 252 C 112 226 142 204 194 196 C 250 186 316 188 364 202 C 400 212 418 234 410 262 C 400 288 352 304 286 310 C 222 316 154 306 126 284 C 116 274 114 264 114 252 Z" fill="url(#r2sm)"/>
-  <path d="M 196 140 C 198 106 226 84 268 84 C 308 84 338 106 340 140 C 342 174 316 200 276 206 C 234 212 196 188 196 140 Z" fill="url(#r2st)"/>
+    <rect x="80" y="308" width="352" height="60" rx="30" fill="#FF7A45"/>
+    <rect x="124" y="226" width="264" height="60" rx="30" fill="#F4EFE6"/>
+    <rect x="168" y="144" width="176" height="60" rx="30" fill="#FF7A45"/>
 </svg>

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="design/logo/realistic/r2-warm/lockup-dark.svg">
-    <img src="design/logo/realistic/r2-warm/lockup-light.svg" alt="cairn" width="320">
+    <source media="(prefers-color-scheme: dark)" srcset="design/logo/b-bars/lockup-dark.svg">
+    <img src="design/logo/b-bars/lockup-light.svg" alt="cairn" width="320">
   </picture>
 </p>
 
