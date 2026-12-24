@@ -88,12 +88,6 @@ struct HistoryView: View {
         VStack(alignment: .leading, spacing: 14) {
             header(subtitle: "12 weeks to \(DayMath.label(history.today)) · Europe/London")
 
-            if let error = store.errorMessage {
-                ErrorCard(message: error, baseURL: store.baseURL) {
-                    Task { await store.load() }
-                }
-            }
-
             VStack(alignment: .leading, spacing: 14) {
                 CardHead(title: "Last 12 weeks", subtitle: "Merged PRs per day — pick a day")
                 HeatmapGrid(

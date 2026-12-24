@@ -80,12 +80,6 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 14) {
             header(dayLabel: DayMath.label(today.day))
 
-            if let error = store.errorMessage {
-                ErrorCard(message: error, baseURL: store.baseURL) {
-                    Task { await store.load() }
-                }
-            }
-
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 StatTile(
                     label: "PRs merged",
