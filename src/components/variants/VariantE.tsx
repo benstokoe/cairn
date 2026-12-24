@@ -50,7 +50,8 @@ export function VariantE({ data }: { data: DashboardData }) {
                   ))}
                 </div>
                 <p className="we-week-sum">
-                  {formatNumber(data.weekSoFar.landedWork)} landed · {formatNumber(data.weekSoFar.landedLines)} lines
+                  {formatNumber(data.weekSoFar.landedWork)} landed ·{' '}
+                  {formatNumber(data.weekSoFar.landedLines)} lines
                 </p>
               </>
             ) : (
@@ -85,7 +86,7 @@ export function VariantE({ data }: { data: DashboardData }) {
               <span>{plural(data.streak, 'day')}</span>
             </div>
             <p className="we-streak-note">Consecutive days with landed work.</p>
-            <div className="we-dots" aria-label="Last 14 days">
+            <div className="we-dots" role="img" aria-label="Last 14 days landed work">
               {recentDays.map((day) => (
                 <span
                   className={`we-dot${day.landedWork > 0 ? ' is-on' : ''}${day.day === data.today ? ' is-today' : ''}`}
@@ -103,7 +104,8 @@ export function VariantE({ data }: { data: DashboardData }) {
             </header>
             <div className="we-bars">
               {data.weeks.map((week) => {
-                const height = week.landedWork === 0 ? 2 : Math.max(8, Math.round((week.landedWork / maxWeek) * 100))
+                const height =
+                  week.landedWork === 0 ? 2 : Math.max(8, Math.round((week.landedWork / maxWeek) * 100))
                 return (
                   <div
                     className={`we-bar-col${week.startDay === data.weeks[data.weeks.length - 1]?.startDay ? ' is-current' : ''}`}

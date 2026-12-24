@@ -48,7 +48,10 @@ async function ghFetch<T>(apiPath: string): Promise<T> {
         : response.status === 403 || response.status === 429
           ? ' GitHub rate limit or permission problem.'
           : ''
-    throw new GitHubApiError(response.status, `GitHub ${response.status} on ${apiPath}.${hint} ${body}`.trim())
+    throw new GitHubApiError(
+      response.status,
+      `GitHub ${response.status} on ${apiPath}.${hint} ${body}`.trim(),
+    )
   }
   return (await response.json()) as T
 }
@@ -119,8 +122,10 @@ export async function listTrackedRepos(now = new Date()): Promise<RepoInfo[]> {
     const key = fullName.toLowerCase()
     if (tracked.has(key)) continue
     try {
-      const repo = await cached(`repo:${key}`, { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 }, () =>
-        fetchRepo(fullName),
+      const repo = await cached(
+        `repo:${key}`,
+        { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
+        () => fetchRepo(fullName),
       )
       tracked.set(key, repo)
     } catch (error) {

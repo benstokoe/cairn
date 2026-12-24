@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { VariantD } from '~/components/variants/VariantD'
+import { getDashboard } from '~/server/fns'
 import variantsCss from '~/styles/design-variants.css?url'
 import variantsTwoCss from '~/styles/design-variants-2.css?url'
-import { getDashboard } from '~/server/fns'
 
 export const Route = createFileRoute('/design/d')({
   head: () => ({

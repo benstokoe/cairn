@@ -32,7 +32,10 @@ export function VariantD({ data }: { data: DashboardData }) {
   const yesterday = data.days.length > 1 ? data.days[data.days.length - 2] : undefined
   const totalWork = data.overall.landedWork
   const avgDay = data.days.length ? Math.round(totalWork / data.days.length) : 0
-  const bestDay = data.days.reduce((best, day) => (day.landedWork > best.landedWork ? day : best), data.days[0])
+  const bestDay = data.days.reduce(
+    (best, day) => (day.landedWork > best.landedWork ? day : best),
+    data.days[0],
+  )
   const maxRepoWork = Math.max(1, ...today.repos.map((repo) => repo.landedWork))
 
   return (
@@ -143,7 +146,10 @@ export function VariantD({ data }: { data: DashboardData }) {
                           key={day}
                           href={`/history?day=${day}`}
                           title={`${formatDayLabel(day)}: ${count === 0 ? 'quiet day — nothing landed' : `${count} merged`}`}
-                        />
+                          aria-label={`${formatDayLabel(day)}: ${count === 0 ? 'quiet day — nothing landed' : `${count} merged`}`}
+                        >
+                          <span className="wd-cell-label">{formatDayLabel(day)}</span>
+                        </a>
                       )
                     })}
                   </div>
@@ -189,9 +195,7 @@ export function VariantD({ data }: { data: DashboardData }) {
                           key={day.day}
                         >
                           <span className="wd-week-letter">{LETTERS[index]}</span>
-                          <span className="wd-week-count">
-                            {day.isFuture ? '–' : day.landedWork}
-                          </span>
+                          <span className="wd-week-count">{day.isFuture ? '–' : day.landedWork}</span>
                         </div>
                       ))}
                     </div>
@@ -264,7 +268,10 @@ export function VariantD({ data }: { data: DashboardData }) {
                     <td className="num">{formatNumber(today.landedLines)}</td>
                     <td className="bar-col">
                       <span className="wd-share">
-                        <span className="wd-share-fill is-full" style={{ transform: `scaleX(${quiet ? 0 : 1})` }} />
+                        <span
+                          className="wd-share-fill is-full"
+                          style={{ transform: `scaleX(${quiet ? 0 : 1})` }}
+                        />
                       </span>
                     </td>
                   </tr>

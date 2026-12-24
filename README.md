@@ -14,24 +14,24 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 
 Stills from the web app (Ops console skin):
 
-| History | Quiet day |
-| --- | --- |
+| History                                       | Quiet day                                      |
+| --------------------------------------------- | ---------------------------------------------- |
 | ![History view](docs/screenshots/history.png) | ![Quiet day](docs/screenshots/today-quiet.png) |
 
 Stills from the SwiftUI glance client:
 
-| Today | History | Quiet day |
-| --- | --- | --- |
+| Today                                        | History                                          | Quiet day                                                |
+| -------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
 | ![iOS Today](docs/screenshots/ios-today.png) | ![iOS History](docs/screenshots/ios-history.png) | ![iOS quiet day](docs/screenshots/ios-history-quiet.png) |
 
 ## Run
 
 ```sh
-pnpm install
-GITHUB_TOKEN=... pnpm dev
+bun install
+GITHUB_TOKEN=... bun dev
 ```
 
-Open http://127.0.0.1:5173.
+Open http://127.0.0.1:5173. The project uses Bun for installs and all everyday commands.
 
 ## Environment
 
@@ -60,9 +60,12 @@ Days are bucketed as Europe/London calendar days. A day with no merged PR is a Q
 ## Checks
 
 ```sh
-pnpm test        # domain unit tests: London days, line filtering, streak, heat levels
-pnpm typecheck
-pnpm build
+bun dev          # local dev server on http://127.0.0.1:5173
+bun test         # domain unit tests: London days, line filtering, streak, heat levels
+bun run test     # same tests through Vitest
+bun typecheck    # tsc --noEmit
+bun build        # production build
+bun lint         # Biome lint + format check (biome.json)
 ```
 
 ## Notes

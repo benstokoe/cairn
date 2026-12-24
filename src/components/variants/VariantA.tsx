@@ -17,15 +17,7 @@ function TallyGroup({ groupIndex }: { groupIndex: number }) {
     const yTop = 4 + seeded(groupIndex * 13 + i) * 3
     const yBottom = 44 - seeded(groupIndex * 17 + i) * 2
     return (
-      <line
-        key={i}
-        x1={x}
-        y1={yTop}
-        x2={x + lean}
-        y2={yBottom}
-        strokeWidth={5.2}
-        strokeLinecap="round"
-      />
+      <line key={i} x1={x} y1={yTop} x2={x + lean} y2={yBottom} strokeWidth={5.2} strokeLinecap="round" />
     )
   })
   const slashLean = (seeded(groupIndex * 23 + 5) - 0.5) * 2
@@ -103,8 +95,8 @@ export function VariantA({ data }: { data: DashboardData }) {
                 <p className="wa-title">{plural(today.landedWork, 'pull request')} merged today</p>
                 <TallyMarks count={today.landedWork} />
                 <p className="wa-receipt">
-                  <span className="wa-receipt-label">receipt</span>{' '}
-                  {formatNumber(today.landedLines)} landed {plural(today.landedLines, 'line')}
+                  <span className="wa-receipt-label">receipt</span> {formatNumber(today.landedLines)} landed{' '}
+                  {plural(today.landedLines, 'line')}
                 </p>
               </>
             )}
@@ -128,7 +120,8 @@ export function VariantA({ data }: { data: DashboardData }) {
                   ))}
                 </div>
                 <p className="wa-week-sum">
-                  {formatNumber(data.weekSoFar.landedWork)} landed · {formatNumber(data.weekSoFar.landedLines)} lines
+                  {formatNumber(data.weekSoFar.landedWork)} landed ·{' '}
+                  {formatNumber(data.weekSoFar.landedLines)} lines
                 </p>
               </section>
             ) : (

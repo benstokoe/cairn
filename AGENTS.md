@@ -1,5 +1,16 @@
 # cairn
 
+## Commands
+
+Bun is the package manager and task runner:
+
+- `bun install` — install dependencies (`bun.lock`).
+- `bun dev` — dev server on http://127.0.0.1:5173 (`GITHUB_TOKEN` required to load data).
+- `bun test` — unit tests (Bun test runner; also `bun run test` for Vitest).
+- `bun typecheck` — `tsc --noEmit`.
+- `bun build` — production build.
+- `bun lint` — Biome lint and format check (`biome.json`); `bunx biome check --write .` to fix.
+
 ## Agent skills
 
 ### Issue tracker

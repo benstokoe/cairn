@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { errorMessage } from '~/server/fns'
 import { loadDashboard } from '~/server/dashboard'
+import { errorMessage } from '~/server/fns'
 
 export const Route = createFileRoute('/api/today')({
   server: {
