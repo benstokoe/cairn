@@ -1,9 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { CairnMark } from '~/components/CairnMark'
 import { IconChart, IconHome } from '~/components/variants/icons'
 
 export function OpsShell({ active, children }: { active: 'today' | 'history'; children: ReactNode }) {
+  useEffect(() => {
+    const noop = () => {}
+    document.addEventListener('touchstart', noop, { passive: true })
+    return () => document.removeEventListener('touchstart', noop)
+  }, [])
+
   return (
     <div className="ops">
       <div className="ops-shell">
