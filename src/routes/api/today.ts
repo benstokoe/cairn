@@ -1,13 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { loadDashboard } from '~/server/dashboard'
 import { errorMessage } from '~/server/fns'
+import { sessionFromCookieHeader } from '~/server/session'
 
 export const Route = createFileRoute('/api/today')({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
+        const session = sessionFromCookieHeader(request.headers.get('cookie'))
+        if (!session) return Response.json({ error: 'Not signed in' }, { status: 401 })
         try {
-          const data = await loadDashboard()
+          const data = await loadDashboard(session.token)
           return Response.json({
             generatedAt: data.generatedAt,
             day: data.today,

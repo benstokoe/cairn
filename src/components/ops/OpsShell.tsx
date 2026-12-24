@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
-import { IconChart, IconHome } from '~/components/variants/icons'
+import { IconChart, IconHome, IconLogout } from '~/components/variants/icons'
 
 export function OpsShell({ active, children }: { active: 'today' | 'history'; children: ReactNode }) {
   useEffect(() => {
@@ -36,9 +36,11 @@ export function OpsShell({ active, children }: { active: 'today' | 'history'; ch
               <span className="ops-sr">History</span>
             </Link>
           </nav>
-          <div className="ops-rail-foot" aria-hidden="true">
-            <span />
-          </div>
+          <form className="ops-rail-foot" method="post" action="/auth/logout">
+            <button className="ops-logout" type="submit" title="Sign out" aria-label="Sign out">
+              <IconLogout />
+            </button>
+          </form>
         </aside>
         <div className="ops-main">{children}</div>
       </div>
@@ -46,19 +48,15 @@ export function OpsShell({ active, children }: { active: 'today' | 'history'; ch
   )
 }
 
-export function OpsError({ message }: { message: string }) {
-  const tokenMissing = message.includes('GITHUB_TOKEN')
+export function OpsError({ message, active = 'today' }: { message: string; active?: 'today' | 'history' }) {
   return (
-    <OpsShell active="today">
+    <OpsShell active={active}>
       <div className="ops-error">
-        <h1>{tokenMissing ? 'Cairn needs a GitHub token' : 'Cairn could not load GitHub data'}</h1>
+        <h1>Cairn could not load GitHub data</h1>
         <p className="ops-error-message">{message}</p>
-        {tokenMissing ? (
-          <p className="ops-error-hint">
-            Start the server with <code>GITHUB_TOKEN=ghp_… bun dev</code>. The token stays on the server and
-            never reaches the browser.
-          </p>
-        ) : null}
+        <p className="ops-error-hint">
+          If your GitHub session expired, <a href="/auth/logout">sign out</a> and sign in again.
+        </p>
       </div>
     </OpsShell>
   )

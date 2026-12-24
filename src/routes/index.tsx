@@ -4,7 +4,7 @@ import { IconArrow, IconChart, IconFlame } from '~/components/variants/icons'
 import { addDays, formatDayLabel, heatLevel, plural } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
 import type { DashboardData } from '~/server/dashboard'
-import { getDashboard } from '~/server/fns'
+import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/')({
     meta: [{ title: 'Cairn — Today' }],
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
-  loader: () => getDashboard(),
+  loader: () => requireDashboard(),
   component: TodayPage,
 })
 
@@ -36,7 +36,8 @@ function Delta({ today, prev }: { today: number; prev: number | undefined }) {
 
 function TodayPage() {
   const result = Route.useLoaderData()
-  if (result.error !== null) return <OpsError message={result.error} />
+  if (result.error !== null || result.data === null)
+    return <OpsError message={result.error ?? 'Not signed in'} />
   return <TodayView data={result.data} />
 }
 

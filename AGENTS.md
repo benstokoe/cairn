@@ -5,7 +5,7 @@
 Bun is the package manager and task runner:
 
 - `bun install` — install dependencies (`bun.lock`).
-- `bun dev` — dev server on http://127.0.0.1:5173 (`GITHUB_TOKEN` required to load data).
+- `bun dev` — dev server on http://127.0.0.1:5173 (`GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` required for GitHub sign-in; callback `http://127.0.0.1:5173/auth/callback`).
 - `bun test` — unit tests (Bun test runner; also `bun run test` for Vitest).
 - `bun typecheck` — `tsc --noEmit`.
 - `bun build` — production build.

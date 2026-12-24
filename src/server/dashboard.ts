@@ -1,5 +1,5 @@
 import { addDays, computeStreak, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
-import { assertGitHubToken, listMergedPrs, listTrackedRepos } from './github'
+import { listMergedPrs, listTrackedRepos } from './github'
 
 export type PrSummary = {
   repo: string
@@ -56,18 +56,17 @@ const MEMO_TTL = 30 * 1000
 
 let memo: { today: string; loadedAt: number; data: DashboardData } | null = null
 
-export async function loadDashboard(now = new Date()): Promise<DashboardData> {
-  assertGitHubToken()
+export async function loadDashboard(token: string, now = new Date()): Promise<DashboardData> {
   const today = toDayString(now)
   if (memo && memo.today === today && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
 
   const gridStart = addDays(weekStart(today), -7 * (HISTORY_WEEKS - 1))
   const sinceIso = startOfDayUtc(gridStart).toISOString()
-  const repos = await listTrackedRepos(now)
+  const repos = await listTrackedRepos(token, now)
 
   const buckets = new Map<string, PrSummary[]>()
   for (const repo of repos) {
-    const pulls = await listMergedPrs(repo, sinceIso)
+    const pulls = await listMergedPrs(repo, sinceIso, token)
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt))
       if (day < gridStart || day > today) continue

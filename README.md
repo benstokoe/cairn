@@ -18,6 +18,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **History** — a 12-week day grid you can click, per-day merged PRs, weekly bars, and a per-repo breakdown of the window.
 - **GitHub only** — every merged pull request into a tracked repo's default branch counts as landed work; lines added by those PRs (excluding lockfiles, generated files and snapshots) are the receipt. Every landed PR counts, whoever or whatever authored it.
 - **One API** — the site is the dashboard of record; the JSON API at `/api/today` and `/api/history` feeds it and other clients.
+- **Sign in with GitHub** — the site is single-user and private: `/login` starts a GitHub OAuth flow, `/auth/callback` exchanges the code for a token stored only in a signed, httpOnly session cookie, and signing out clears it. Pages redirect to `/login` when signed out; `/api/*` returns 401.
 
 Stills from the web app (Ops console skin):
 
@@ -33,16 +34,26 @@ Stills from the SwiftUI glance client:
 
 ## Run
 
+Register a GitHub OAuth App (Settings → Developer settings → OAuth Apps → New OAuth App):
+
+- Homepage URL: `http://127.0.0.1:5173`
+- Authorization callback URL: `http://127.0.0.1:5173/auth/callback`
+
+Then start the server:
+
 ```sh
 bun install
-GITHUB_TOKEN=... bun dev
+GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... bun dev
 ```
 
-Open http://127.0.0.1:5173. The project uses Bun for installs and all everyday commands.
+Open http://127.0.0.1:5173 and press **Sign in with GitHub**. The project uses Bun for installs and all everyday commands.
 
 ## Environment
 
-- `GITHUB_TOKEN` (required): a read-only GitHub personal access token for the account named by `githubUser` in `cairn.config.json`. Private repos need classic `repo` scope, or a fine-grained token with Contents: Read, Pull requests: Read and Metadata: Read. Read on the server only; never sent to the browser. If it is missing, the app fails with a clear message naming it.
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (required for sign-in): from your GitHub OAuth App. Sign-in requests the `repo` and `read:user` scopes; the access token is read on the server only and never reaches the browser. If either variable is missing, the login page names what is missing.
+- `GITHUB_OAUTH_CALLBACK` (optional): callback URL to request from GitHub. Defaults to `/auth/callback` on the current host (`http://127.0.0.1:5173/auth/callback` in dev).
+- `SESSION_SECRET` (optional): HMAC key for the signed session cookie. If unset, a random secret is generated per boot, so a restart signs you out. Set it to keep sessions across restarts.
+- `GITHUB_OAUTH_BASE` and `GITHUB_API_URL` (optional): override `https://github.com` and `https://api.github.com`, for tests or GitHub Enterprise.
 - `CAIRN_CACHE_DIR` (optional): where GitHub responses are cached. Defaults to `.cache/cairn`.
 - `CAIRN_CONFIG` (optional): path to the config file. Defaults to `cairn.config.json`.
 
@@ -80,6 +91,7 @@ bun lint         # Biome lint + format check (biome.json)
 - Merged PR file lists are cached permanently; repo and PR lists use a 5-minute stale-while-revalidate cache.
 - First cold load fetches changed files for every merged PR in the 12-week window and can take a minute; later loads are fast.
 - Design variants explored for the Today view remain at `/design/a`–`/design/f` for reference.
+- The SwiftUI client in `ios/` still expects a token supplied locally and does not use the web sign-in; wiring it to the OAuth flow (e.g. via `ASWebAuthenticationSession` and a shared callback) is left for a follow-up.
 
 ## License
 

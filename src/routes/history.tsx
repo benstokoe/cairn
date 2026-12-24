@@ -5,7 +5,7 @@ import { IconCheck } from '~/components/variants/icons'
 import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import type { DashboardData } from '~/server/dashboard'
-import { getDashboard } from '~/server/fns'
+import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
 
 export const Route = createFileRoute('/history')({
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/history')({
     const day = search.day
     return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}
   },
-  loader: () => getDashboard(),
+  loader: () => requireDashboard(),
   component: HistoryPage,
 })
 
@@ -26,7 +26,8 @@ const WEEKDAY_LABELS: Record<number, string> = { 0: 'Mon', 2: 'Wed', 4: 'Fri' }
 function HistoryPage() {
   const result = Route.useLoaderData()
   const search = Route.useSearch()
-  if (result.error !== null) return <OpsError message={result.error} />
+  if (result.error !== null || result.data === null)
+    return <OpsError message={result.error ?? 'Not signed in'} />
   return <HistoryView data={result.data} initialDay={search.day} />
 }
 

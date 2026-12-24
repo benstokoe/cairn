@@ -11,8 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiTodayRouteImport } from './routes/api/today'
+import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthLogoutRouteImport } from './routes/auth/logout'
 import { Route as DesignIndexRouteImport } from './routes/design/index'
 import { Route as DesignARouteImport } from './routes/design/a'
 import { Route as DesignBRouteImport } from './routes/design/b'
@@ -31,6 +35,11 @@ const HistoryRoute = HistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHistoryRoute = ApiHistoryRouteImport.update({
   id: '/api/history',
   path: '/api/history',
@@ -39,6 +48,21 @@ const ApiHistoryRoute = ApiHistoryRouteImport.update({
 const ApiTodayRoute = ApiTodayRouteImport.update({
   id: '/api/today',
   path: '/api/today',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/auth/login',
+  path: '/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthLogoutRoute = AuthLogoutRouteImport.update({
+  id: '/auth/logout',
+  path: '/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesignIndexRoute = DesignIndexRouteImport.update({
@@ -80,8 +104,12 @@ const DesignFRoute = DesignFRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/logout': typeof AuthLogoutRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
@@ -93,8 +121,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/logout': typeof AuthLogoutRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
@@ -107,8 +139,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/logout': typeof AuthLogoutRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
@@ -122,8 +158,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/history'
+    | '/login'
     | '/api/history'
     | '/api/today'
+    | '/auth/callback'
+    | '/auth/login'
+    | '/auth/logout'
     | '/design/a'
     | '/design/b'
     | '/design/c'
@@ -135,8 +175,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/history'
+    | '/login'
     | '/api/history'
     | '/api/today'
+    | '/auth/callback'
+    | '/auth/login'
+    | '/auth/logout'
     | '/design/a'
     | '/design/b'
     | '/design/c'
@@ -148,8 +192,12 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/history'
+    | '/login'
     | '/api/history'
     | '/api/today'
+    | '/auth/callback'
+    | '/auth/login'
+    | '/auth/logout'
     | '/design/a'
     | '/design/b'
     | '/design/c'
@@ -162,8 +210,12 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HistoryRoute: typeof HistoryRoute
+  LoginRoute: typeof LoginRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiTodayRoute: typeof ApiTodayRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthLogoutRoute: typeof AuthLogoutRoute
   DesignARoute: typeof DesignARoute
   DesignBRoute: typeof DesignBRoute
   DesignCRoute: typeof DesignCRoute
@@ -189,6 +241,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/history': {
       id: '/api/history'
       path: '/api/history'
@@ -201,6 +260,27 @@ declare module '@tanstack/react-router' {
       path: '/api/today'
       fullPath: '/api/today'
       preLoaderRoute: typeof ApiTodayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/login': {
+      id: '/auth/login'
+      path: '/auth/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/logout': {
+      id: '/auth/logout'
+      path: '/auth/logout'
+      fullPath: '/auth/logout'
+      preLoaderRoute: typeof AuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/design/': {
@@ -258,8 +338,12 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HistoryRoute: HistoryRoute,
+  LoginRoute: LoginRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiTodayRoute: ApiTodayRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  AuthLoginRoute: AuthLoginRoute,
+  AuthLogoutRoute: AuthLogoutRoute,
   DesignARoute: DesignARoute,
   DesignBRoute: DesignBRoute,
   DesignCRoute: DesignCRoute,

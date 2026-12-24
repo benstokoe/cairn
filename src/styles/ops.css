@@ -130,10 +130,36 @@ body {
 
 .ops-rail-foot {
   margin-top: auto;
-  width: 22px;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  justify-content: center;
+}
+
+.ops-logout {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #9a958d;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ops-logout:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #f2eee8;
+  }
+}
+
+.ops-logout:active {
+  transform: scale(0.94);
 }
 
 .ops-main {
@@ -936,6 +962,105 @@ button.ops-cell:active {
 .ops-bar-label {
   font-size: 12px;
   color: #9a958d;
+}
+
+/* ---------- sign in ---------- */
+
+.ops-login {
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+}
+
+.ops-login-wrap {
+  width: 100%;
+  max-width: 420px;
+}
+
+.ops-login-card {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 40px 32px 32px;
+  border-radius: 24px;
+  background: #15171a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.7);
+}
+
+.ops-login-mark {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.ops-login-title {
+  margin: 0 0 10px;
+  font-family: 'Sora', ui-sans-serif, sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  color: #f4efe6;
+}
+
+.ops-login-sub {
+  margin: 0 0 26px;
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #9a958d;
+}
+
+.ops-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: #ff6b35;
+  color: #160f0a;
+  font-family: 'Gabarito', ui-sans-serif, sans-serif;
+  font-weight: 650;
+  font-size: 16px;
+  text-decoration: none;
+  transition:
+    background 160ms ease,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ops-login-btn:hover {
+    background: #ff7a45;
+  }
+}
+
+.ops-login-btn:active {
+  transform: scale(0.98);
+}
+
+.ops-login-btn:focus-visible {
+  outline: 2px solid #f4efe6;
+  outline-offset: 3px;
+}
+
+.ops-login-error {
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 107, 53, 0.1);
+  border: 1px solid rgba(255, 107, 53, 0.35);
+  font-size: 14px;
+  line-height: 1.45;
+  color: #ffc4a3;
+}
+
+.ops-login-note {
+  margin: 22px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6f6a63;
 }
 
 /* ---------- error ---------- */

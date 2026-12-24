@@ -2,13 +2,8 @@ import { countLandedLines } from '~/lib/domain'
 import { cached } from './cache'
 import { readConfig } from './config'
 
-const API = 'https://api.github.com'
-
-export class GitHubConfigError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'GitHubConfigError'
-  }
+function apiBase(): string {
+  return (process.env.GITHUB_API_URL?.trim() || 'https://api.github.com').replace(/\/$/, '')
 }
 
 export class GitHubApiError extends Error {
@@ -20,19 +15,8 @@ export class GitHubApiError extends Error {
   }
 }
 
-export function assertGitHubToken(): string {
-  const token = process.env.GITHUB_TOKEN?.trim()
-  if (!token) {
-    throw new GitHubConfigError(
-      'GITHUB_TOKEN is not set. Set GITHUB_TOKEN to a read-only GitHub personal access token for benstokoe, then restart the server.',
-    )
-  }
-  return token
-}
-
-async function ghFetch<T>(apiPath: string): Promise<T> {
-  const token = assertGitHubToken()
-  const response = await fetch(`${API}${apiPath}`, {
+async function ghFetch<T>(apiPath: string, token: string): Promise<T> {
+  const response = await fetch(`${apiBase()}${apiPath}`, {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'application/vnd.github+json',
@@ -44,7 +28,7 @@ async function ghFetch<T>(apiPath: string): Promise<T> {
     const body = (await response.text()).slice(0, 300)
     const hint =
       response.status === 401
-        ? ' GITHUB_TOKEN was rejected by GitHub.'
+        ? ' The GitHub sign-in token was rejected — sign in again.'
         : response.status === 403 || response.status === 429
           ? ' GitHub rate limit or permission problem.'
           : ''
@@ -75,11 +59,12 @@ const REPO_TTL = 60 * 60 * 1000
 const PULLS_TTL = 5 * 60 * 1000
 const PERSISTENT_TTL = 365 * 24 * 60 * 60 * 1000
 
-async function fetchOwnedRepos(user: string): Promise<RepoInfo[]> {
+async function fetchOwnedRepos(user: string, token: string): Promise<RepoInfo[]> {
   const all: RepoInfo[] = []
   for (let page = 1; page <= 10; page++) {
     const batch = await ghFetch<ApiRepo[]>(
       `/user/repos?affiliation=owner&visibility=all&sort=pushed&direction=desc&per_page=100&page=${page}`,
+      token,
     )
     for (const repo of batch) {
       if (repo.owner.login.toLowerCase() !== user.toLowerCase()) continue
@@ -95,8 +80,8 @@ async function fetchOwnedRepos(user: string): Promise<RepoInfo[]> {
   return all
 }
 
-async function fetchRepo(fullName: string): Promise<RepoInfo> {
-  const repo = await ghFetch<ApiRepo>(`/repos/${fullName}`)
+async function fetchRepo(fullName: string, token: string): Promise<RepoInfo> {
+  const repo = await ghFetch<ApiRepo>(`/repos/${fullName}`, token)
   return {
     fullName: repo.full_name,
     name: repo.name,
@@ -105,12 +90,12 @@ async function fetchRepo(fullName: string): Promise<RepoInfo> {
   }
 }
 
-export async function listTrackedRepos(now = new Date()): Promise<RepoInfo[]> {
+export async function listTrackedRepos(token: string, now = new Date()): Promise<RepoInfo[]> {
   const config = await readConfig()
   const owned = await cached(
     `repos:${config.githubUser}`,
     { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
-    () => fetchOwnedRepos(config.githubUser),
+    () => fetchOwnedRepos(config.githubUser, token),
   )
   const cutoff = now.getTime() - config.trackedWindowDays * 24 * 60 * 60 * 1000
   const tracked = new Map<string, RepoInfo>()
@@ -125,11 +110,10 @@ export async function listTrackedRepos(now = new Date()): Promise<RepoInfo[]> {
       const repo = await cached(
         `repo:${key}`,
         { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
-        () => fetchRepo(fullName),
+        () => fetchRepo(fullName, token),
       )
       tracked.set(key, repo)
     } catch (error) {
-      if (error instanceof GitHubConfigError) throw error
       console.warn(`cairn: pinned repo ${fullName} could not be loaded: ${(error as Error).message}`)
     }
   }
@@ -159,7 +143,7 @@ type ApiPull = {
 
 type ApiPullFile = { filename: string; additions: number }
 
-export async function listMergedPrs(repo: RepoInfo, sinceIso: string): Promise<MergedPull[]> {
+export async function listMergedPrs(repo: RepoInfo, sinceIso: string, token: string): Promise<MergedPull[]> {
   const pulls = await cached(
     `pulls:${repo.fullName}:${sinceIso.slice(0, 10)}`,
     { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
@@ -168,6 +152,7 @@ export async function listMergedPrs(repo: RepoInfo, sinceIso: string): Promise<M
       for (let page = 1; page <= 20; page++) {
         const batch = await ghFetch<ApiPull[]>(
           `/repos/${repo.fullName}/pulls?state=closed&base=${encodeURIComponent(repo.defaultBranch)}&sort=updated&direction=desc&per_page=100&page=${page}`,
+          token,
         )
         let passedSince = false
         for (const pull of batch) {
@@ -182,8 +167,8 @@ export async function listMergedPrs(repo: RepoInfo, sinceIso: string): Promise<M
     },
   )
 
-  const withLines = await mapPool(pulls, 8, async (pull) => {
-    const stats = await getPrLineStats(repo.fullName, pull.number)
+  return mapPool(pulls, 8, async (pull) => {
+    const stats = await getPrLineStats(repo.fullName, pull.number, token)
     return {
       repo: repo.fullName,
       repoName: repo.name,
@@ -195,10 +180,13 @@ export async function listMergedPrs(repo: RepoInfo, sinceIso: string): Promise<M
       landedLines: stats.landedLines,
     } satisfies MergedPull
   })
-  return withLines
 }
 
-async function getPrLineStats(fullName: string, number: number): Promise<{ landedLines: number }> {
+async function getPrLineStats(
+  fullName: string,
+  number: number,
+  token: string,
+): Promise<{ landedLines: number }> {
   return cached(
     `files:${fullName}#${number}`,
     { ttlMs: PERSISTENT_TTL, maxAgeMs: 3650 * 24 * 60 * 60 * 1000 },
@@ -207,6 +195,7 @@ async function getPrLineStats(fullName: string, number: number): Promise<{ lande
       for (let page = 1; page <= 30; page++) {
         const batch = await ghFetch<ApiPullFile[]>(
           `/repos/${fullName}/pulls/${number}/files?per_page=100&page=${page}`,
+          token,
         )
         files.push(...batch)
         if (batch.length < 100) break
