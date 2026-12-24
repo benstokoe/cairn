@@ -47,7 +47,7 @@ struct TodayView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text("Today")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.custom("Sora-Bold", size: 28))
                     .foregroundStyle(Ops.bright)
                 if let dayLabel {
                     Text("\(dayLabel) · Europe/London")

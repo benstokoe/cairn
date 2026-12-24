@@ -48,7 +48,7 @@ struct HistoryView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text("History")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.custom("Sora-Bold", size: 28))
                     .foregroundStyle(Ops.bright)
                 if let subtitle {
                     Text(subtitle)
