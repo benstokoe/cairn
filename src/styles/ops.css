@@ -398,14 +398,17 @@ button.ops-cell:active {
   margin: 0 -6px;
   padding: 0;
   display: grid;
-  gap: 1px;
-  max-height: 236px;
+  gap: 2px;
+  max-height: 258px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .ops-merge {
   display: grid;
+  align-content: center;
   gap: 2px;
+  height: 50px;
   padding: 6px 8px;
   border-radius: 12px;
   transition: background-color 140ms ease;
@@ -808,7 +811,7 @@ button.ops-cell:active {
 }
 
 .ops-day-detail .ops-merges {
-  max-height: 300px;
+  max-height: 310px;
 }
 
 .ops-day-detail .ops-quiet {
