@@ -17,6 +17,9 @@ import { Route as DesignIndexRouteImport } from './routes/design/index'
 import { Route as DesignARouteImport } from './routes/design/a'
 import { Route as DesignBRouteImport } from './routes/design/b'
 import { Route as DesignCRouteImport } from './routes/design/c'
+import { Route as DesignDRouteImport } from './routes/design/d'
+import { Route as DesignERouteImport } from './routes/design/e'
+import { Route as DesignFRouteImport } from './routes/design/f'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +61,21 @@ const DesignCRoute = DesignCRouteImport.update({
   path: '/design/c',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignDRoute = DesignDRouteImport.update({
+  id: '/design/d',
+  path: '/design/d',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignERoute = DesignERouteImport.update({
+  id: '/design/e',
+  path: '/design/e',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignFRoute = DesignFRouteImport.update({
+  id: '/design/f',
+  path: '/design/f',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -67,6 +85,9 @@ export interface FileRoutesByFullPath {
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
+  '/design/d': typeof DesignDRoute
+  '/design/e': typeof DesignERoute
+  '/design/f': typeof DesignFRoute
   '/design/': typeof DesignIndexRoute
 }
 export interface FileRoutesByTo {
@@ -77,6 +98,9 @@ export interface FileRoutesByTo {
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
+  '/design/d': typeof DesignDRoute
+  '/design/e': typeof DesignERoute
+  '/design/f': typeof DesignFRoute
   '/design': typeof DesignIndexRoute
 }
 export interface FileRoutesById {
@@ -88,6 +112,9 @@ export interface FileRoutesById {
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
+  '/design/d': typeof DesignDRoute
+  '/design/e': typeof DesignERoute
+  '/design/f': typeof DesignFRoute
   '/design/': typeof DesignIndexRoute
 }
 export interface FileRouteTypes {
@@ -100,6 +127,9 @@ export interface FileRouteTypes {
     | '/design/a'
     | '/design/b'
     | '/design/c'
+    | '/design/d'
+    | '/design/e'
+    | '/design/f'
     | '/design/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -110,6 +140,9 @@ export interface FileRouteTypes {
     | '/design/a'
     | '/design/b'
     | '/design/c'
+    | '/design/d'
+    | '/design/e'
+    | '/design/f'
     | '/design'
   id:
     | '__root__'
@@ -120,6 +153,9 @@ export interface FileRouteTypes {
     | '/design/a'
     | '/design/b'
     | '/design/c'
+    | '/design/d'
+    | '/design/e'
+    | '/design/f'
     | '/design/'
   fileRoutesById: FileRoutesById
 }
@@ -131,6 +167,9 @@ export interface RootRouteChildren {
   DesignARoute: typeof DesignARoute
   DesignBRoute: typeof DesignBRoute
   DesignCRoute: typeof DesignCRoute
+  DesignDRoute: typeof DesignDRoute
+  DesignERoute: typeof DesignERoute
+  DesignFRoute: typeof DesignFRoute
   DesignIndexRoute: typeof DesignIndexRoute
 }
 
@@ -192,6 +231,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignCRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/design/d': {
+      id: '/design/d'
+      path: '/design/d'
+      fullPath: '/design/d'
+      preLoaderRoute: typeof DesignDRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/e': {
+      id: '/design/e'
+      path: '/design/e'
+      fullPath: '/design/e'
+      preLoaderRoute: typeof DesignERouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/f': {
+      id: '/design/f'
+      path: '/design/f'
+      fullPath: '/design/f'
+      preLoaderRoute: typeof DesignFRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -203,6 +263,9 @@ const rootRouteChildren: RootRouteChildren = {
   DesignARoute: DesignARoute,
   DesignBRoute: DesignBRoute,
   DesignCRoute: DesignCRoute,
+  DesignDRoute: DesignDRoute,
+  DesignERoute: DesignERoute,
+  DesignFRoute: DesignFRoute,
   DesignIndexRoute: DesignIndexRoute,
 }
 export const routeTree = rootRouteImport

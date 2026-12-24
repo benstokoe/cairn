@@ -4,9 +4,14 @@ const VARIANTS = [
   { id: 'a', to: '/design/a', label: 'A · Chalkboard' },
   { id: 'b', to: '/design/b', label: 'B · Flight deck' },
   { id: 'c', to: '/design/c', label: 'C · Morning paper' },
+  { id: 'd', to: '/design/d', label: 'D · Ops console' },
+  { id: 'e', to: '/design/e', label: 'E · Bento' },
+  { id: 'f', to: '/design/f', label: 'F · Coach' },
 ] as const
 
-export function DesignSwitcher({ current }: { current: 'a' | 'b' | 'c' }) {
+export type VariantId = (typeof VARIANTS)[number]['id']
+
+export function DesignSwitcher({ current }: { current: VariantId }) {
   return (
     <nav className="dv-switch" aria-label="Design variants">
       <span className="dv-switch-label">Variant</span>
