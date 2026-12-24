@@ -58,12 +58,16 @@ body {
 .ops-logo {
   width: 42px;
   height: 42px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: #1b1e22;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  color: #ff8a54;
+  border-radius: 13px;
+  display: block;
+  overflow: hidden;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ops-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .ops-nav {
