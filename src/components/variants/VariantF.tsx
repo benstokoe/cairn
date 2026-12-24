@@ -72,8 +72,8 @@ export function VariantF({ data }: { data: DashboardData }) {
                     {plural(today.landedWork, 'PR')} today.
                   </h1>
                   <p className="wf-hero-sub">
-                    {formatNumber(today.landedLines)} lines landed across{' '}
-                    {today.repos.length} {plural(today.repos.length, 'repo')}.
+                    {formatNumber(today.landedLines)} lines landed across {today.repos.length}{' '}
+                    {plural(today.repos.length, 'repo')}.
                   </p>
                   <span className="wf-receipt">
                     <span className="wf-receipt-label">Receipt</span>
@@ -89,7 +89,12 @@ export function VariantF({ data }: { data: DashboardData }) {
                 <span>30-day ring</span>
               </header>
               <div className="wf-ring-wrap">
-                <svg viewBox="0 0 120 120" className="wf-ring" role="img" aria-label={`${data.streak} day streak`}>
+                <svg
+                  viewBox="0 0 120 120"
+                  className="wf-ring"
+                  role="img"
+                  aria-label={`${data.streak} day streak`}
+                >
                   <circle cx="60" cy="60" r={RING_RADIUS} className="wf-ring-track" />
                   {data.streak > 0 ? (
                     <circle
@@ -144,8 +149,8 @@ export function VariantF({ data }: { data: DashboardData }) {
             </header>
             {quiet ? (
               <p className="wf-mod-empty">
-                Quiet day — nothing landed. The week so far is{' '}
-                {formatNumber(data.weekSoFar.landedWork)} landed; earlier weeks are in History.
+                Quiet day — nothing landed. The week so far is {formatNumber(data.weekSoFar.landedWork)}{' '}
+                landed; earlier weeks are in History.
               </p>
             ) : (
               <ul className="wf-mod-list">

@@ -388,6 +388,15 @@
   background: #ff8a54;
 }
 
+.world-d .wd-cell-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .world-d .wd-cell.is-future {
   background: transparent;
   border: 1px dashed rgba(255, 255, 255, 0.07);
@@ -796,7 +805,12 @@
   width: 280px;
   height: 280px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.05) 60%, transparent 72%);
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0.05) 60%,
+    transparent 72%
+  );
   pointer-events: none;
 }
 

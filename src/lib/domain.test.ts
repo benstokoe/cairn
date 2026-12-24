@@ -31,11 +31,7 @@ describe('Europe/London days', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
     expect(dayOfWeek('2026-12-23')).toBe(2)
     expect(weekStart('2026-12-23')).toBe('2026-12-21')
-    expect(daysBetween('2026-12-21', '2026-12-23')).toEqual([
-      '2026-12-21',
-      '2026-12-22',
-      '2026-12-23',
-    ])
+    expect(daysBetween('2026-12-21', '2026-12-23')).toEqual(['2026-12-21', '2026-12-22', '2026-12-23'])
     expect(formatDayLabel('2026-12-23')).toBe('Wed 23 Dec')
   })
 })

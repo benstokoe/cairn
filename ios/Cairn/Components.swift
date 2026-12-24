@@ -231,7 +231,7 @@ struct ErrorCard: View {
                 .foregroundStyle(Ops.body)
                 .fixedSize(horizontal: false, vertical: true)
             if tokenMissing {
-                Text("Start the server with GITHUB_TOKEN=ghp_… pnpm dev. The token stays on the server and never reaches the app.")
+                Text("Start the server with GITHUB_TOKEN=ghp_… bun dev. The token stays on the server and never reaches the app.")
                     .font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(Ops.faint)
             } else {

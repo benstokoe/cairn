@@ -62,7 +62,8 @@ export function VariantC({ data }: { data: DashboardData }) {
                 <div className="wc-ticket">
                   <span className="wc-ticket-label">Receipt</span>
                   <span className="wc-ticket-value">
-                    {formatNumber(today.landedLines)} <small>landed {plural(today.landedLines, 'line')}</small>
+                    {formatNumber(today.landedLines)}{' '}
+                    <small>landed {plural(today.landedLines, 'line')}</small>
                   </span>
                 </div>
               )}
@@ -121,8 +122,8 @@ export function VariantC({ data }: { data: DashboardData }) {
                       >
                         <span className="wc-repo-name">{repo.repoName}</span>
                         <span className="wc-repo-stats">
-                          {repo.landedWork} {plural(repo.landedWork, 'PR')} ·{' '}
-                          {formatNumber(repo.landedLines)} lines
+                          {repo.landedWork} {plural(repo.landedWork, 'PR')} · {formatNumber(repo.landedLines)}{' '}
+                          lines
                         </span>
                       </div>
                     </li>
@@ -132,8 +133,8 @@ export function VariantC({ data }: { data: DashboardData }) {
                   <div className="wc-repo-bar is-overall" style={{ width: '100%' }}>
                     <span className="wc-repo-name">Overall</span>
                     <span className="wc-repo-stats">
-                      {today.landedWork} {plural(today.landedWork, 'PR')} ·{' '}
-                      {formatNumber(today.landedLines)} lines
+                      {today.landedWork} {plural(today.landedWork, 'PR')} · {formatNumber(today.landedLines)}{' '}
+                      lines
                     </span>
                   </div>
                 </li>

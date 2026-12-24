@@ -47,7 +47,10 @@ function TodayView({ data }: { data: DashboardData }) {
   const yesterday = data.days.length > 1 ? data.days[data.days.length - 2] : undefined
   const totalWork = data.overall.landedWork
   const avgDay = data.days.length ? Math.round(totalWork / data.days.length) : 0
-  const bestDay = data.days.reduce((best, day) => (day.landedWork > best.landedWork ? day : best), data.days[0])
+  const bestDay = data.days.reduce(
+    (best, day) => (day.landedWork > best.landedWork ? day : best),
+    data.days[0],
+  )
   const maxRepoWork = Math.max(1, ...today.repos.map((repo) => repo.landedWork))
 
   return (
@@ -84,7 +87,9 @@ function TodayView({ data }: { data: DashboardData }) {
           <div className="ops-tile-value">{formatNumber(today.landedLines)}</div>
           <div className="ops-tile-foot">
             <Delta today={today.landedLines} prev={yesterday?.landedLines} />
-            <span className="ops-tile-sub ops-tile-quiet">excluding lockfiles, generated &amp; snapshots</span>
+            <span className="ops-tile-sub ops-tile-quiet">
+              excluding lockfiles, generated &amp; snapshots
+            </span>
           </div>
         </div>
 

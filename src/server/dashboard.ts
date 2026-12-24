@@ -1,11 +1,4 @@
-import {
-  addDays,
-  computeStreak,
-  daysBetween,
-  startOfDayUtc,
-  toDayString,
-  weekStart,
-} from '~/lib/domain'
+import { addDays, computeStreak, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
 import { assertGitHubToken, listMergedPrs, listTrackedRepos } from './github'
 
 export type PrSummary = {
@@ -93,7 +86,9 @@ export async function loadDashboard(now = new Date()): Promise<DashboardData> {
     }
   }
 
-  const days: DaySummary[] = daysBetween(gridStart, today).map((day) => summarizeDay(day, buckets.get(day) ?? []))
+  const days: DaySummary[] = daysBetween(gridStart, today).map((day) =>
+    summarizeDay(day, buckets.get(day) ?? []),
+  )
 
   const weeks: WeekSummary[] = []
   for (let i = 0; i < HISTORY_WEEKS; i++) {
@@ -152,7 +147,10 @@ export async function loadDashboard(now = new Date()): Promise<DashboardData> {
   )
 
   const overall = repoTotals.reduce(
-    (acc, repo) => ({ landedWork: acc.landedWork + repo.landedWork, landedLines: acc.landedLines + repo.landedLines }),
+    (acc, repo) => ({
+      landedWork: acc.landedWork + repo.landedWork,
+      landedLines: acc.landedLines + repo.landedLines,
+    }),
     { landedWork: 0, landedLines: 0 },
   )
 

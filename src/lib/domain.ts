@@ -106,13 +106,7 @@ export function formatWeekLabel(day: string): string {
   }).format(new Date(Date.UTC(year, month - 1, date)))
 }
 
-const LOCKFILES = new Set([
-  'pnpm-lock.yaml',
-  'package-lock.json',
-  'yarn.lock',
-  'bun.lock',
-  'bun.lockb',
-])
+const LOCKFILES = new Set(['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'bun.lockb'])
 
 export function isExcludedPath(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, '/')

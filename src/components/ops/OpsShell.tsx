@@ -1,15 +1,9 @@
-import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { CairnMark } from '~/components/CairnMark'
 import { IconChart, IconHome } from '~/components/variants/icons'
 
-export function OpsShell({
-  active,
-  children,
-}: {
-  active: 'today' | 'history'
-  children: ReactNode
-}) {
+export function OpsShell({ active, children }: { active: 'today' | 'history'; children: ReactNode }) {
   return (
     <div className="ops">
       <div className="ops-shell">
@@ -56,8 +50,8 @@ export function OpsError({ message }: { message: string }) {
         <p className="ops-error-message">{message}</p>
         {tokenMissing ? (
           <p className="ops-error-hint">
-            Start the server with <code>GITHUB_TOKEN=ghp_… pnpm dev</code>. The token stays on the server and never
-            reaches the browser.
+            Start the server with <code>GITHUB_TOKEN=ghp_… bun dev</code>. The token stays on the server and
+            never reaches the browser.
           </p>
         ) : null}
       </div>

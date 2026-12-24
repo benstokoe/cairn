@@ -1,9 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
-import { loadDashboard, type DashboardData } from './dashboard'
+import { type DashboardData, loadDashboard } from './dashboard'
 
-export type DashboardResult =
-  | { data: DashboardData; error: null }
-  | { data: null; error: string }
+export type DashboardResult = { data: DashboardData; error: null } | { data: null; error: string }
 
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message

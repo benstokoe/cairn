@@ -8,7 +8,7 @@ export function ErrorPanel({ message }: { message: string }) {
       <p className="error-message">{message}</p>
       {tokenMissing ? (
         <p className="error-hint">
-          Start the server with <code>GITHUB_TOKEN=ghp_… pnpm dev</code>. The token stays on the server and
+          Start the server with <code>GITHUB_TOKEN=ghp_… bun dev</code>. The token stays on the server and
           never reaches the browser.
         </p>
       ) : null}

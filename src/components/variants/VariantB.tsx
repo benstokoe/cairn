@@ -29,11 +29,7 @@ function ClockRuler({ prs }: { prs: PrSummary[] }) {
     <div className="wb-clock">
       <div className="wb-clock-field">
         {HOURS.map((hour) => (
-          <span
-            className="wb-clock-gridline"
-            key={hour}
-            style={{ left: `${(hour / 24) * 100}%` }}
-          />
+          <span className="wb-clock-gridline" key={hour} style={{ left: `${(hour / 24) * 100}%` }} />
         ))}
         {prs.map((pr) => {
           const time = londonTime(pr.mergedAt)
@@ -92,7 +88,7 @@ function TraceStrip({ data }: { data: DashboardData }) {
   const recent = data.days.slice(-14)
   const max = Math.max(1, ...recent.map((day) => day.landedWork))
   return (
-    <div className="wb-strip" aria-label="Last 14 days landed work">
+    <div className="wb-strip" role="img" aria-label="Last 14 days landed work">
       {recent.map((day) => {
         const height = day.landedWork === 0 ? 2 : Math.max(8, Math.round((day.landedWork / max) * 100))
         return (

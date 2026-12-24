@@ -2,14 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { OpsError, OpsShell } from '~/components/ops/OpsShell'
 import { IconCheck } from '~/components/variants/icons'
-import {
-  addDays,
-  formatDayLabel,
-  formatWeekLabel,
-  heatLevel,
-  plural,
-  weekStart,
-} from '~/lib/domain'
+import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import type { DashboardData } from '~/server/dashboard'
 import { getDashboard } from '~/server/fns'
@@ -32,8 +25,9 @@ const WEEKDAY_LABELS: Record<number, string> = { 0: 'Mon', 2: 'Wed', 4: 'Fri' }
 
 function HistoryPage() {
   const result = Route.useLoaderData()
+  const search = Route.useSearch()
   if (result.error !== null) return <OpsError message={result.error} />
-  return <HistoryView data={result.data} initialDay={Route.useSearch().day} />
+  return <HistoryView data={result.data} initialDay={search.day} />
 }
 
 function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: string }) {
@@ -43,12 +37,11 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
   )
   const selectedDay = dayIndex.get(selected) ?? data.todaySummary
   const selectedWeekStart = weekStart(selectedDay.day)
-  const selectedWeek =
-    data.weeks.find((week) => week.startDay === selectedWeekStart) ?? {
-      startDay: selectedWeekStart,
-      landedWork: 0,
-      landedLines: 0,
-    }
+  const selectedWeek = data.weeks.find((week) => week.startDay === selectedWeekStart) ?? {
+    startDay: selectedWeekStart,
+    landedWork: 0,
+    landedLines: 0,
+  }
 
   const maxWeekWork = Math.max(1, ...data.weeks.map((week) => week.landedWork))
   const maxRepoWork = Math.max(1, ...data.repoTotals.map((repo) => repo.landedWork))
@@ -59,9 +52,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
       <header className="ops-head">
         <div className="ops-title-wrap">
           <h1 className="ops-title">History</h1>
-          <span className="ops-date">
-            12 weeks to {formatDayLabel(data.today)} · Europe/London
-          </span>
+          <span className="ops-date">12 weeks to {formatDayLabel(data.today)} · Europe/London</span>
         </div>
       </header>
 
@@ -71,7 +62,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
             <h2>Last 12 weeks</h2>
             <span>Merged PRs per day — pick a day</span>
           </header>
-          <div className="ops-hist-heat" role="grid" aria-label="Merged pull requests per day">
+          <div className="ops-hist-heat">
             <div className="ops-hist-weekdays" aria-hidden="true">
               {Array.from({ length: 7 }, (_, index) => (
                 <span className="ops-hist-weekday" key={index}>
@@ -150,8 +141,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                 <div>
                   <span>Merged</span>
                   <strong>
-                    {formatNumber(selectedDay.landedWork)}{' '}
-                    <em>{plural(selectedDay.landedWork, 'PR')}</em>
+                    {formatNumber(selectedDay.landedWork)} <em>{plural(selectedDay.landedWork, 'PR')}</em>
                   </strong>
                 </div>
                 <div>
