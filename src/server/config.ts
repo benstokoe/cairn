@@ -5,12 +5,14 @@ export type CairnConfig = {
   githubUser: string
   trackedWindowDays: number
   pinnedRepos: string[]
+  weeklyGoalPrs: number
 }
 
 const DEFAULTS: CairnConfig = {
   githubUser: 'benstokoe',
   trackedWindowDays: 90,
   pinnedRepos: [],
+  weeklyGoalPrs: 20,
 }
 
 export async function readConfig(): Promise<CairnConfig> {
@@ -22,6 +24,10 @@ export async function readConfig(): Promise<CairnConfig> {
       githubUser: parsed.githubUser ?? DEFAULTS.githubUser,
       trackedWindowDays: parsed.trackedWindowDays ?? DEFAULTS.trackedWindowDays,
       pinnedRepos: Array.isArray(parsed.pinnedRepos) ? parsed.pinnedRepos : DEFAULTS.pinnedRepos,
+      weeklyGoalPrs:
+        typeof parsed.weeklyGoalPrs === 'number' && parsed.weeklyGoalPrs > 0
+          ? parsed.weeklyGoalPrs
+          : DEFAULTS.weeklyGoalPrs,
     }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return DEFAULTS

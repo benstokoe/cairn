@@ -205,6 +205,49 @@ async function getPrLineStats(
   )
 }
 
+async function fetchAllMergedPullHeaders(repo: RepoInfo, token: string): Promise<ApiPull[]> {
+  return cached(
+    `pulls-all:${repo.fullName}`,
+    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
+    async () => {
+      const found: ApiPull[] = []
+      for (let page = 1; page <= 50; page++) {
+        const batch = await ghFetch<ApiPull[]>(
+          `/repos/${repo.fullName}/pulls?state=closed&base=${encodeURIComponent(repo.defaultBranch)}&sort=updated&direction=desc&per_page=100&page=${page}`,
+          token,
+        )
+        for (const pull of batch) {
+          if (pull.merged_at && pull.base.ref === repo.defaultBranch) found.push(pull)
+        }
+        if (batch.length < 100) break
+      }
+      return found
+    },
+  )
+}
+
+export async function listAllMergedPrs(repo: RepoInfo, token: string): Promise<MergedPull[]> {
+  const pulls = await fetchAllMergedPullHeaders(repo, token)
+  return mapPool(pulls, 8, async (pull) => {
+    const stats = await getPrLineStats(repo.fullName, pull.number, token)
+    return {
+      repo: repo.fullName,
+      repoName: repo.name,
+      number: pull.number,
+      title: pull.title,
+      url: pull.html_url,
+      mergedAt: pull.merged_at as string,
+      author: pull.user?.login ?? 'unknown',
+      landedLines: stats.landedLines,
+    } satisfies MergedPull
+  })
+}
+
+export async function listAllMergedPullDays(repo: RepoInfo, token: string): Promise<string[]> {
+  const pulls = await fetchAllMergedPullHeaders(repo, token)
+  return pulls.map((pull) => pull.merged_at as string)
+}
+
 export async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length)
   let next = 0

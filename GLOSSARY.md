@@ -28,8 +28,12 @@ _Avoid_: zero day, missed day, inactive day
 A calendar day in Europe/London.
 
 **Streak**:
-Consecutive **Days** with **Landed Work**, counted back from today. A **Quiet Day** today does not break a streak still running up to yesterday.
+Consecutive **Days** with **Landed Work**, ending today or yesterday. Any London **Day** with no **Landed Work** breaks the Streak: the run resets the next day at 1. A **Quiet Day** today does not yet break a run that reached yesterday. Streaks are uncapped and counted over all-time history.
 _Avoid_: streak count, streak run
+
+**Weekly Goal**:
+A target number of **Landed Work** per Monday-to-Sunday software week, set by `weeklyGoalPrs` in `cairn.config.json`. Shown on Today as "18 of 20 PRs". Progress resets each Monday.
+_Avoid_: quota, target score
 
 ### Views
 
@@ -37,7 +41,19 @@ _Avoid_: streak count, streak run
 The current **Day**'s landed work; the home view.
 
 **History**:
-The trailing 12 weeks of landed work; the second view.
+The trailing 12 weeks of landed work; the second view. Toggles to **All time** for every merge Cairn has seen, including before the 12-week window.
+
+**Day View**:
+A single **Day**'s page: every merged pull request that Day, grouped by repo, reachable from Today, History or a repo page.
+
+**Repo View**:
+A single **Tracked Repo**'s pages: all-time totals, weeks, and its pull requests grouped by day.
+
+**Weekly Digest**:
+Last Monday-to-Sunday week's numbers — PRs, lines, repos, best day and streak — shown at `/digest`, in the email from `bun run digest`, and in the weekly share card.
+
+**Share Card**:
+A server-rendered PNG of today's or this week's totals (`/share/today.png`, `/share/week.png`) in the Ops palette, used for link previews.
 
 **Overall**:
 The all-repos total, shown alongside the per-repo breakdown.

@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { shareMeta } from '~/lib/meta'
 import { getAuthInfo } from '~/server/fns'
 import opsCss from '~/styles/ops.css?url'
 
@@ -11,7 +12,7 @@ const ERROR_COPY: Record<string, string> = {
 
 export const Route = createFileRoute('/login')({
   head: () => ({
-    meta: [{ title: 'Cairn — Sign in' }],
+    meta: shareMeta('Sign in', 'A private dashboard for how much software you have shipped.', 'today.png'),
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   validateSearch: (search: Record<string, unknown>): { error?: string } => {
