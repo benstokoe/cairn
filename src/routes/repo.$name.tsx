@@ -113,10 +113,7 @@ function RepoPage() {
                 <span className="ops-bar-track">
                   <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
                 </span>
-                <span className="ops-bar-label">
-                  <span className="ops-bar-label-long">{formatWeekLabel(week.startDay)}</span>
-                  <span className="ops-bar-label-short">{formatWeekLabel(week.startDay).split(' ')[0]}</span>
-                </span>
+                <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
               </div>
             )
           })}

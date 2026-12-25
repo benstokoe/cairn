@@ -286,6 +286,10 @@ body {
   box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.8);
 }
 
+.ops-tiles-today {
+  grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+}
+
 .ops-tiles-three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -524,9 +528,8 @@ body {
 
 .ops-heat {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: auto repeat(12, minmax(0, 1fr));
   gap: 4px;
-  max-width: 470px;
 }
 
 .ops-heat-col {
@@ -544,6 +547,11 @@ body {
   transition:
     transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
     box-shadow 130ms ease;
+}
+
+.ops-heat .ops-cell {
+  aspect-ratio: auto;
+  height: 30px;
 }
 
 .ops-cell.heat-0 {
@@ -822,8 +830,8 @@ button.ops-cell:active {
   padding-left: 12px;
 }
 
-.ops-table th.bar-col,
-.ops-table td.bar-col {
+.ops-table th.ops-share-col,
+.ops-table td.ops-share-col {
   width: 30%;
   text-align: right;
   padding-left: 16px;
@@ -904,18 +912,6 @@ button.ops-cell:active {
 
 .ops-table tfoot td.repo {
   color: #ffb07c;
-}
-
-.ops-check {
-  display: inline-grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  margin-left: 8px;
-  border-radius: 6px;
-  background: #ff6b35;
-  color: #1b100a;
-  vertical-align: middle;
 }
 
 /* ---------- history ---------- */
@@ -1102,7 +1098,7 @@ button.ops-cell:active {
 }
 
 .ops-bars-months .ops-bar-col {
-  flex: 0 0 42px;
+  flex: 1 0 56px;
 }
 
 .ops-bar-value {
@@ -1151,10 +1147,6 @@ button.ops-cell:active {
   font-variant-numeric: tabular-nums;
 }
 
-.ops-bar-label-short {
-  display: none;
-}
-
 /* ---------- deep history & digest ---------- */
 
 .ops-toggle {
@@ -1199,6 +1191,37 @@ button.ops-cell:active {
   margin: 0;
 }
 
+@media (min-width: 900px) {
+  .ops-merges-full .ops-merge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 36px;
+  }
+  .ops-merges-full .ops-merge-top {
+    display: contents;
+  }
+  .ops-merges-full .ops-merge-repo {
+    order: 0;
+    flex: none;
+  }
+  .ops-merges-full .ops-merge-num {
+    order: 1;
+    flex: none;
+    min-width: 64px;
+    font-size: 12px;
+  }
+  .ops-merges-full .ops-merge-title {
+    order: 2;
+    flex: 1;
+    min-width: 0;
+  }
+  .ops-merges-full .ops-merge-lines {
+    order: 3;
+    font-size: 12px;
+  }
+}
+
 .ops-repo-days {
   display: grid;
   gap: 18px;
@@ -1232,6 +1255,24 @@ button.ops-cell:active {
   margin-bottom: 14px;
 }
 
+.ops-digest-days {
+  display: flex;
+  flex-direction: column;
+}
+
+.ops-digest-days .ops-bars {
+  flex: 1;
+  align-items: stretch;
+}
+
+.ops-digest-days .ops-bar-col {
+  grid-template-rows: auto minmax(96px, 1fr) auto;
+}
+
+.ops-digest-days .ops-bar-track {
+  height: 100%;
+}
+
 .ops-digest-best {
   margin: 14px 0 0;
   font-size: 13px;
@@ -1241,7 +1282,7 @@ button.ops-cell:active {
 .ops-digest-foot {
   margin: 4px 0 0;
   font-size: 12px;
-  color: #6f6a63;
+  color: #918c84;
 }
 
 .ops-digest-foot code {
@@ -1344,7 +1385,7 @@ button.ops-cell:active {
   margin: 22px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #6f6a63;
+  color: #918c84;
 }
 
 /* ---------- error ---------- */
@@ -1391,12 +1432,12 @@ button.ops-cell:active {
   .ops-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .ops-tiles-today .ops-tile-primary {
+    grid-column: 1 / -1;
+  }
   .ops-mid,
   .ops-hist-top {
     grid-template-columns: 1fr;
-  }
-  .ops-heat {
-    max-width: 560px;
   }
   .ops-merges {
     max-height: 300px;
@@ -1405,11 +1446,31 @@ button.ops-cell:active {
 
 @media (max-width: 720px) {
   .ops-shell {
-    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   .ops-rail {
-    padding-left: 7px;
-    padding-right: 7px;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 10;
+    height: auto;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 0;
+    padding: 8px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+    border-right: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .ops-logo {
+    display: none;
+  }
+  .ops-nav {
+    flex: 1;
+    flex-direction: row;
+    justify-content: space-around;
+  }
+  .ops-rail-foot {
+    margin: 0;
   }
   .ops-head {
     margin-bottom: 16px;
@@ -1423,6 +1484,16 @@ button.ops-cell:active {
   }
   .ops-tiles-three {
     grid-template-columns: 1fr;
+  }
+  .ops-tiles-today {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops-tiles-today .ops-tile-primary {
+    grid-column: 1 / -1;
+  }
+  .ops-heat .ops-cell {
+    height: auto;
+    aspect-ratio: 1;
   }
   .ops-tile {
     padding: 14px 14px 13px;
@@ -1496,12 +1567,6 @@ button.ops-cell:active {
   .ops-bar-value {
     font-size: 10px;
   }
-  .ops-bar-label-long {
-    display: none;
-  }
-  .ops-bar-label-short {
-    display: inline;
-  }
   .ops-bar-label {
     font-size: 11px;
   }
@@ -1527,25 +1592,21 @@ button.ops-cell:active {
     gap: 2px 10px;
   }
   .ops-bars-months .ops-bar-col {
-    flex-basis: 38px;
+    flex-basis: 56px;
   }
 
   .ops-main {
     padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-      max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      calc(84px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   .ops-head .ops-title-wrap {
     display: grid;
     gap: 2px;
   }
-  .ops-rail {
-    padding-top: max(16px, env(safe-area-inset-top));
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-  }
-  .ops-logo,
-  .ops-nav-item {
-    width: 38px;
-    height: 38px;
+  .ops-nav-item,
+  .ops-logout {
+    width: 56px;
+    height: 44px;
   }
   .ops-hist-heat {
     gap: 3px;
@@ -1554,8 +1615,8 @@ button.ops-cell:active {
   .ops-hist-col {
     gap: 3px;
   }
-  .ops-table th.bar-col,
-  .ops-table td.bar-col {
+  .ops-table th.ops-share-col,
+  .ops-table td.ops-share-col {
     display: none;
   }
   .ops-analytics-stats strong {
@@ -1564,7 +1625,7 @@ button.ops-cell:active {
   .ops-bars {
     gap: 6px;
   }
-  .ops-bar-col:nth-child(even) .ops-bar-label {
+  .ops-bars:not(.ops-bars-seven):not(.ops-bars-months) .ops-bar-col:not(:nth-child(3n + 1)) .ops-bar-label {
     visibility: hidden;
   }
   .ops-bar-label {

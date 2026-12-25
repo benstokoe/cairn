@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { IconCheck } from '~/components/variants/icons'
 import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
@@ -200,10 +199,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                 <span className="ops-bar-track">
                   <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
                 </span>
-                <span className="ops-bar-label">
-                  <span className="ops-bar-label-long">{formatWeekLabel(week.startDay)}</span>
-                  <span className="ops-bar-label-short">{formatWeekLabel(week.startDay).split(' ')[0]}</span>
-                </span>
+                <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
               </div>
             )
           })}
@@ -221,7 +217,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
               <th>Repo</th>
               <th className="num">PRs</th>
               <th className="num">Landed lines</th>
-              <th className="bar-col">Share</th>
+              <th className="ops-share-col">Share</th>
             </tr>
           </thead>
           <tbody>
@@ -231,13 +227,10 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                   <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
                     {repo.repoName}
                   </Link>
-                  <span className="ops-check" aria-hidden="true">
-                    <IconCheck size={11} />
-                  </span>
                 </td>
                 <td className="num">{formatNumber(repo.landedWork)}</td>
                 <td className="num">{formatNumber(repo.landedLines)}</td>
-                <td className="bar-col">
+                <td className="ops-share-col">
                   <span className="ops-table-share">
                     <span
                       className="ops-share-fill"
@@ -254,7 +247,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
               <td className="repo">Overall</td>
               <td className="num">{formatNumber(data.overall.landedWork)}</td>
               <td className="num">{formatNumber(data.overall.landedLines)}</td>
-              <td className="bar-col">
+              <td className="ops-share-col">
                 <span className="ops-table-share">
                   <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
                   <em>100%</em>

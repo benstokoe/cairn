@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { IconArrow, IconChart, IconFlame } from '~/components/variants/icons'
+import { IconFlame } from '~/components/variants/icons'
 import { addDays, formatDayLabel, heatLevel, plural } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
@@ -89,13 +89,10 @@ function TodayView({ data }: { data: DashboardData }) {
         </div>
       </header>
 
-      <section className="ops-tiles" aria-label="Today at a glance">
+      <section className="ops-tiles ops-tiles-today" aria-label="Today at a glance">
         <div className="ops-tile ops-tile-primary">
           <div className="ops-tile-top">
             <span className="ops-tile-label">PRs merged</span>
-            <span className="ops-tile-icon">
-              <IconArrow />
-            </span>
           </div>
           <div className="ops-tile-value">{formatNumber(today.landedWork)}</div>
           <div className="ops-tile-foot">
@@ -108,27 +105,12 @@ function TodayView({ data }: { data: DashboardData }) {
         <div className="ops-tile">
           <div className="ops-tile-top">
             <span className="ops-tile-label">Receipt · landed lines</span>
-            <span className="ops-tile-icon">
-              <IconChart />
-            </span>
           </div>
           <div className="ops-tile-value">{formatNumber(today.landedLines)}</div>
           <div className="ops-tile-foot">
             <Delta today={today.landedLines} prev={yesterday?.landedLines} />
             <span className="ops-tile-sub ops-tile-quiet">
               excluding lockfiles, generated &amp; snapshots
-            </span>
-          </div>
-        </div>
-
-        <div className="ops-tile">
-          <div className="ops-tile-top">
-            <span className="ops-tile-label">Tracked repos</span>
-          </div>
-          <div className="ops-tile-value">{formatNumber(data.trackedRepos.length)}</div>
-          <div className="ops-tile-foot">
-            <span className="ops-tile-sub">
-              {today.repos.length} {plural(today.repos.length, 'repo')} landed work today
             </span>
           </div>
         </div>
@@ -157,6 +139,13 @@ function TodayView({ data }: { data: DashboardData }) {
             <span>Merged PRs per day</span>
           </header>
           <div className="ops-heat">
+            <div className="ops-hist-weekdays" aria-hidden="true">
+              {LETTERS.map((_, index) => (
+                <span className="ops-hist-weekday" key={index}>
+                  {index === 0 ? 'Mon' : index === 2 ? 'Wed' : index === 4 ? 'Fri' : ''}
+                </span>
+              ))}
+            </div>
             {data.weeks.map((week) => (
               <div className="ops-heat-col" key={week.startDay}>
                 {Array.from({ length: 7 }, (_, index) => {
@@ -254,7 +243,9 @@ function TodayView({ data }: { data: DashboardData }) {
       <section className="ops-card ops-repos">
         <header className="ops-card-head">
           <h2>By repo</h2>
-          <span>Today</span>
+          <span>
+            Today · {today.repos.length} of {formatNumber(data.trackedRepos.length)} tracked repos
+          </span>
         </header>
         <table className="ops-table">
           <thead>
@@ -262,7 +253,7 @@ function TodayView({ data }: { data: DashboardData }) {
               <th>Repo</th>
               <th className="num">PRs</th>
               <th className="num">Landed lines</th>
-              <th className="bar-col">Share</th>
+              <th className="ops-share-col">Share</th>
             </tr>
           </thead>
           <tbody>
@@ -275,7 +266,7 @@ function TodayView({ data }: { data: DashboardData }) {
                 </td>
                 <td className="num">{formatNumber(repo.landedWork)}</td>
                 <td className="num">{formatNumber(repo.landedLines)}</td>
-                <td className="bar-col">
+                <td className="ops-share-col">
                   <span className="ops-share">
                     <span
                       className="ops-share-fill"
@@ -298,7 +289,7 @@ function TodayView({ data }: { data: DashboardData }) {
               <td className="repo">Overall</td>
               <td className="num">{formatNumber(today.landedWork)}</td>
               <td className="num">{formatNumber(today.landedLines)}</td>
-              <td className="bar-col">
+              <td className="ops-share-col">
                 <span className="ops-share">
                   <span
                     className="ops-share-fill is-full"

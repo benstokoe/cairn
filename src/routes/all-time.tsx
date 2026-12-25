@@ -23,7 +23,7 @@ type MonthTotal = { month: string; label: string; landedWork: number; landedLine
 
 function monthLabel(month: string): string {
   const [year, m] = month.split('-').map(Number)
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', year: '2-digit' }).format(
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' }).format(
     new Date(Date.UTC(year, m - 1, 1)),
   )
 }
@@ -149,7 +149,7 @@ function AllTimePage() {
               <th>Repo</th>
               <th className="num">PRs</th>
               <th className="num">Landed lines</th>
-              <th className="bar-col">Share</th>
+              <th className="ops-share-col">Share</th>
             </tr>
           </thead>
           <tbody>
@@ -162,7 +162,7 @@ function AllTimePage() {
                 </td>
                 <td className="num">{formatNumber(repo.landedWork)}</td>
                 <td className="num">{formatNumber(repo.landedLines)}</td>
-                <td className="bar-col">
+                <td className="ops-share-col">
                   <span className="ops-table-share">
                     <span
                       className="ops-share-fill"
@@ -179,7 +179,7 @@ function AllTimePage() {
               <td className="repo">Overall</td>
               <td className="num">{formatNumber(data.overall.landedWork)}</td>
               <td className="num">{formatNumber(data.overall.landedLines)}</td>
-              <td className="bar-col">
+              <td className="ops-share-col">
                 <span className="ops-table-share">
                   <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
                   <em>100%</em>
