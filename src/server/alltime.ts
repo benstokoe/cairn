@@ -1,0 +1,309 @@
+import { addDays, computeStreak, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
+import type { DaySummary, PrSummary, RepoTotal, WeekSummary } from './dashboard'
+import { listAllMergedPrs, listAllMergedPullDays, listTrackedRepos } from './github'
+
+export type AllTimeData = {
+  generatedAt: string
+  today: string
+  earliestDay: string
+  days: DaySummary[]
+  weeks: WeekSummary[]
+  repoTotals: RepoTotal[]
+  overall: { landedWork: number; landedLines: number }
+  bestDay: DaySummary | null
+  activeDays: number
+  streak: number
+}
+
+export type RepoDetail = {
+  repo: string
+  repoName: string
+  today: string
+  prs: PrSummary[]
+  days: DaySummary[]
+  weeks: WeekSummary[]
+  overall: { landedWork: number; landedLines: number }
+  bestDay: DaySummary | null
+}
+
+export type DigestData = {
+  weekStart: string
+  weekEnd: string
+  landedWork: number
+  landedLines: number
+  repos: RepoTotal[]
+  bestDay: DaySummary | null
+  streak: number
+  days: { day: string; landedWork: number; landedLines: number }[]
+}
+
+const MEMO_TTL = 30 * 1000
+const HISTORY_WEEKS = 12
+
+let allTimeMemo: { today: string; loadedAt: number; data: AllTimeData } | null = null
+let streakMemo: { today: string; loadedAt: number; streak: number } | null = null
+
+function summarizeDay(day: string, prs: PrSummary[]): DaySummary {
+  const sorted = [...prs].sort((a, b) => b.mergedAt.localeCompare(a.mergedAt))
+  const repoMap = new Map<string, RepoTotal>()
+  for (const pr of sorted) {
+    const current = repoMap.get(pr.repo) ?? {
+      repo: pr.repo,
+      repoName: pr.repoName,
+      landedWork: 0,
+      landedLines: 0,
+    }
+    current.landedWork += 1
+    current.landedLines += pr.landedLines
+    repoMap.set(pr.repo, current)
+  }
+  return {
+    day,
+    landedWork: sorted.length,
+    landedLines: sorted.reduce((sum, pr) => sum + pr.landedLines, 0),
+    repos: [...repoMap.values()].sort(
+      (a, b) => b.landedWork - a.landedWork || b.landedLines - a.landedLines || a.repo.localeCompare(b.repo),
+    ),
+    prs: sorted,
+  }
+}
+
+function weekTotals(days: DaySummary[], fromStart: string, toEnd: string): WeekSummary[] {
+  const dayMap = new Map(days.map((d) => [d.day, d]))
+  const weeks: WeekSummary[] = []
+  let cursor = weekStart(fromStart)
+  const lastStart = weekStart(toEnd)
+  while (cursor <= lastStart) {
+    let landedWork = 0
+    let landedLines = 0
+    for (const weekDay of daysBetween(cursor, addDays(cursor, 6))) {
+      const summary = dayMap.get(weekDay)
+      if (!summary) continue
+      landedWork += summary.landedWork
+      landedLines += summary.landedLines
+    }
+    weeks.push({ startDay: cursor, landedWork, landedLines })
+    cursor = addDays(cursor, 7)
+  }
+  return weeks
+}
+
+function repoAndOverall(days: DaySummary[]): {
+  repoTotals: RepoTotal[]
+  overall: { landedWork: number; landedLines: number }
+} {
+  const totals = new Map<string, RepoTotal>()
+  for (const day of days) {
+    for (const pr of day.prs) {
+      const current = totals.get(pr.repo) ?? {
+        repo: pr.repo,
+        repoName: pr.repoName,
+        landedWork: 0,
+        landedLines: 0,
+      }
+      current.landedWork += 1
+      current.landedLines += pr.landedLines
+      totals.set(pr.repo, current)
+    }
+  }
+  const repoTotals = [...totals.values()].sort(
+    (a, b) => b.landedWork - a.landedWork || b.landedLines - a.landedLines || a.repo.localeCompare(b.repo),
+  )
+  const overall = repoTotals.reduce(
+    (acc, repo) => ({
+      landedWork: acc.landedWork + repo.landedWork,
+      landedLines: acc.landedLines + repo.landedLines,
+    }),
+    { landedWork: 0, landedLines: 0 },
+  )
+  return { repoTotals, overall }
+}
+
+function bestOf(days: DaySummary[]): DaySummary | null {
+  let best: DaySummary | null = null
+  for (const day of days) {
+    if (day.landedWork === 0) continue
+    if (
+      !best ||
+      day.landedWork > best.landedWork ||
+      (day.landedWork === best.landedWork && day.landedLines > best.landedLines)
+    ) {
+      best = day
+    }
+  }
+  return best
+}
+
+export async function loadAllTime(token: string, now = new Date()): Promise<AllTimeData> {
+  const today = toDayString(now)
+  if (allTimeMemo && allTimeMemo.today === today && Date.now() - allTimeMemo.loadedAt < MEMO_TTL) {
+    return allTimeMemo.data
+  }
+
+  const repos = await listTrackedRepos(token, now)
+  const buckets = new Map<string, PrSummary[]>()
+  let earliestDay = today
+  for (const repo of repos) {
+    const pulls = await listAllMergedPrs(repo, token)
+    for (const pull of pulls) {
+      const day = toDayString(new Date(pull.mergedAt))
+      if (day > today) continue
+      if (day < earliestDay) earliestDay = day
+      const list = buckets.get(day) ?? []
+      list.push({
+        repo: pull.repo,
+        repoName: pull.repoName,
+        number: pull.number,
+        title: pull.title,
+        url: pull.url,
+        mergedAt: pull.mergedAt,
+        author: pull.author,
+        landedLines: pull.landedLines,
+      })
+      buckets.set(day, list)
+    }
+  }
+
+  const days = daysBetween(weekStart(earliestDay), today).map((day) =>
+    summarizeDay(day, buckets.get(day) ?? []),
+  )
+  const dayMap = new Map(days.map((d) => [d.day, d]))
+  const streak = computeStreak((day) => (dayMap.get(day)?.landedWork ?? 0) > 0, today)
+  const { repoTotals, overall } = repoAndOverall(days)
+
+  const data: AllTimeData = {
+    generatedAt: new Date().toISOString(),
+    today,
+    earliestDay,
+    days,
+    weeks: weekTotals(days, earliestDay, today),
+    repoTotals,
+    overall,
+    bestDay: bestOf(days),
+    activeDays: days.filter((d) => d.landedWork > 0).length,
+    streak,
+  }
+  allTimeMemo = { today, loadedAt: Date.now(), data }
+  return data
+}
+
+export async function loadAllTimeStreak(token: string, now = new Date()): Promise<number> {
+  const today = toDayString(now)
+  if (streakMemo && streakMemo.today === today && Date.now() - streakMemo.loadedAt < MEMO_TTL) {
+    return streakMemo.streak
+  }
+  const repos = await listTrackedRepos(token, now)
+  const worked = new Set<string>()
+  for (const repo of repos) {
+    const days = await listAllMergedPullDays(repo, token)
+    for (const mergedAt of days) {
+      const day = toDayString(new Date(mergedAt))
+      if (day <= today) worked.add(day)
+    }
+  }
+  const streak = computeStreak((day) => worked.has(day), today)
+  streakMemo = { today, loadedAt: Date.now(), streak }
+  return streak
+}
+
+export async function loadRepoDetail(
+  token: string,
+  repoName: string,
+  now = new Date(),
+): Promise<RepoDetail | null> {
+  const today = toDayString(now)
+  const repos = await listTrackedRepos(token, now)
+  const repo = repos.find(
+    (candidate) =>
+      candidate.name.toLowerCase() === repoName.toLowerCase() ||
+      candidate.fullName.toLowerCase() === repoName.toLowerCase(),
+  )
+  if (!repo) return null
+
+  const pulls = await listAllMergedPrs(repo, token)
+  const buckets = new Map<string, PrSummary[]>()
+  for (const pull of pulls) {
+    const day = toDayString(new Date(pull.mergedAt))
+    if (day > today) continue
+    const list = buckets.get(day) ?? []
+    list.push({
+      repo: pull.repo,
+      repoName: pull.repoName,
+      number: pull.number,
+      title: pull.title,
+      url: pull.url,
+      mergedAt: pull.mergedAt,
+      author: pull.author,
+      landedLines: pull.landedLines,
+    })
+    buckets.set(day, list)
+  }
+  const days = [...buckets.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([day, prs]) => summarizeDay(day, prs))
+  const prs = days.flatMap((day) => day.prs)
+  const gridStart = addDays(weekStart(today), -7 * (HISTORY_WEEKS - 1))
+  const recentDays = days.filter((day) => day.day >= gridStart)
+  const weeks = weekTotals(recentDays, gridStart, today)
+  const earliest = days.length ? days[days.length - 1].day : today
+  const allDays = daysBetween(weekStart(earliest), today).map((day) =>
+    summarizeDay(day, buckets.get(day) ?? []),
+  )
+
+  return {
+    repo: repo.fullName,
+    repoName: repo.name,
+    today,
+    prs,
+    days,
+    weeks,
+    overall: {
+      landedWork: prs.length,
+      landedLines: prs.reduce((sum, pr) => sum + pr.landedLines, 0),
+    },
+    bestDay: bestOf(allDays),
+  }
+}
+
+export async function loadDayDetail(token: string, day: string, now = new Date()): Promise<DaySummary> {
+  const data = await loadAllTime(token, now)
+  const found = data.days.find((entry) => entry.day === day)
+  return found ?? summarizeDay(day, [])
+}
+
+export async function loadDigest(token: string, now = new Date()): Promise<DigestData> {
+  const today = toDayString(now)
+  const data = await loadAllTime(token, now)
+  const start = addDays(weekStart(today), -7)
+  const end = addDays(start, 6)
+  const dayMap = new Map(data.days.map((d) => [d.day, d]))
+  const days = daysBetween(start, end).map((day) => {
+    const summary = dayMap.get(day)
+    return {
+      day,
+      landedWork: summary?.landedWork ?? 0,
+      landedLines: summary?.landedLines ?? 0,
+    }
+  })
+  const buckets = new Map<string, PrSummary[]>()
+  for (const day of daysBetween(start, end)) {
+    const summary = dayMap.get(day)
+    if (summary) buckets.set(day, summary.prs)
+  }
+  const daySummaries = daysBetween(start, end).map((day) => summarizeDay(day, buckets.get(day) ?? []))
+  const { repoTotals, overall } = repoAndOverall(daySummaries)
+  return {
+    weekStart: start,
+    weekEnd: end,
+    landedWork: overall.landedWork,
+    landedLines: overall.landedLines,
+    repos: repoTotals,
+    bestDay: bestOf(daySummaries),
+    streak: data.streak,
+    days,
+  }
+}
+
+export function startOfDayIso(day: string): string {
+  return startOfDayUtc(day).toISOString()
+}

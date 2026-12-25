@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AllTimeRouteImport } from './routes/all-time'
+import { Route as DigestRouteImport } from './routes/digest'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
@@ -17,6 +19,7 @@ import { Route as ApiTodayRouteImport } from './routes/api/today'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthLogoutRouteImport } from './routes/auth/logout'
+import { Route as DayDayRouteImport } from './routes/day.$day'
 import { Route as DesignIndexRouteImport } from './routes/design/index'
 import { Route as DesignARouteImport } from './routes/design/a'
 import { Route as DesignBRouteImport } from './routes/design/b'
@@ -24,10 +27,22 @@ import { Route as DesignCRouteImport } from './routes/design/c'
 import { Route as DesignDRouteImport } from './routes/design/d'
 import { Route as DesignERouteImport } from './routes/design/e'
 import { Route as DesignFRouteImport } from './routes/design/f'
+import { Route as RepoNameRouteImport } from './routes/repo.$name'
+import { Route as ShareKindRouteImport } from './routes/share/$kind'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllTimeRoute = AllTimeRouteImport.update({
+  id: '/all-time',
+  path: '/all-time',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DigestRoute = DigestRouteImport.update({
+  id: '/digest',
+  path: '/digest',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -65,6 +80,11 @@ const AuthLogoutRoute = AuthLogoutRouteImport.update({
   path: '/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DayDayRoute = DayDayRouteImport.update({
+  id: '/day/$day',
+  path: '/day/$day',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DesignIndexRoute = DesignIndexRouteImport.update({
   id: '/design/',
   path: '/design/',
@@ -100,9 +120,21 @@ const DesignFRoute = DesignFRouteImport.update({
   path: '/design/f',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RepoNameRoute = RepoNameRouteImport.update({
+  id: '/repo/$name',
+  path: '/repo/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShareKindRoute = ShareKindRouteImport.update({
+  id: '/share/$kind',
+  path: '/share/$kind',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/all-time': typeof AllTimeRoute
+  '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/api/history': typeof ApiHistoryRoute
@@ -110,16 +142,21 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/day/$day': typeof DayDayRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
   '/design/d': typeof DesignDRoute
   '/design/e': typeof DesignERoute
   '/design/f': typeof DesignFRoute
+  '/repo/$name': typeof RepoNameRoute
+  '/share/$kind': typeof ShareKindRoute
   '/design/': typeof DesignIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/all-time': typeof AllTimeRoute
+  '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/api/history': typeof ApiHistoryRoute
@@ -127,17 +164,22 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/day/$day': typeof DayDayRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
   '/design/d': typeof DesignDRoute
   '/design/e': typeof DesignERoute
   '/design/f': typeof DesignFRoute
+  '/repo/$name': typeof RepoNameRoute
+  '/share/$kind': typeof ShareKindRoute
   '/design': typeof DesignIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/all-time': typeof AllTimeRoute
+  '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/api/history': typeof ApiHistoryRoute
@@ -145,18 +187,23 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/day/$day': typeof DayDayRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
   '/design/c': typeof DesignCRoute
   '/design/d': typeof DesignDRoute
   '/design/e': typeof DesignERoute
   '/design/f': typeof DesignFRoute
+  '/repo/$name': typeof RepoNameRoute
+  '/share/$kind': typeof ShareKindRoute
   '/design/': typeof DesignIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/all-time'
+    | '/digest'
     | '/history'
     | '/login'
     | '/api/history'
@@ -164,16 +211,21 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/day/$day'
     | '/design/a'
     | '/design/b'
     | '/design/c'
     | '/design/d'
     | '/design/e'
     | '/design/f'
+    | '/repo/$name'
+    | '/share/$kind'
     | '/design/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/all-time'
+    | '/digest'
     | '/history'
     | '/login'
     | '/api/history'
@@ -181,16 +233,21 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/day/$day'
     | '/design/a'
     | '/design/b'
     | '/design/c'
     | '/design/d'
     | '/design/e'
     | '/design/f'
+    | '/repo/$name'
+    | '/share/$kind'
     | '/design'
   id:
     | '__root__'
     | '/'
+    | '/all-time'
+    | '/digest'
     | '/history'
     | '/login'
     | '/api/history'
@@ -198,17 +255,22 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/day/$day'
     | '/design/a'
     | '/design/b'
     | '/design/c'
     | '/design/d'
     | '/design/e'
     | '/design/f'
+    | '/repo/$name'
+    | '/share/$kind'
     | '/design/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AllTimeRoute: typeof AllTimeRoute
+  DigestRoute: typeof DigestRoute
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
@@ -216,12 +278,15 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthLogoutRoute: typeof AuthLogoutRoute
+  DayDayRoute: typeof DayDayRoute
   DesignARoute: typeof DesignARoute
   DesignBRoute: typeof DesignBRoute
   DesignCRoute: typeof DesignCRoute
   DesignDRoute: typeof DesignDRoute
   DesignERoute: typeof DesignERoute
   DesignFRoute: typeof DesignFRoute
+  RepoNameRoute: typeof RepoNameRoute
+  ShareKindRoute: typeof ShareKindRoute
   DesignIndexRoute: typeof DesignIndexRoute
 }
 
@@ -232,6 +297,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/all-time': {
+      id: '/all-time'
+      path: '/all-time'
+      fullPath: '/all-time'
+      preLoaderRoute: typeof AllTimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/digest': {
+      id: '/digest'
+      path: '/digest'
+      fullPath: '/digest'
+      preLoaderRoute: typeof DigestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -283,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/day/$day': {
+      id: '/day/$day'
+      path: '/day/$day'
+      fullPath: '/day/$day'
+      preLoaderRoute: typeof DayDayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/design/': {
       id: '/design/'
       path: '/design'
@@ -332,11 +418,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignFRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/repo/$name': {
+      id: '/repo/$name'
+      path: '/repo/$name'
+      fullPath: '/repo/$name'
+      preLoaderRoute: typeof RepoNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/share/$kind': {
+      id: '/share/$kind'
+      path: '/share/$kind'
+      fullPath: '/share/$kind'
+      preLoaderRoute: typeof ShareKindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AllTimeRoute: AllTimeRoute,
+  DigestRoute: DigestRoute,
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,
   ApiHistoryRoute: ApiHistoryRoute,
@@ -344,12 +446,15 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthLogoutRoute: AuthLogoutRoute,
+  DayDayRoute: DayDayRoute,
   DesignARoute: DesignARoute,
   DesignBRoute: DesignBRoute,
   DesignCRoute: DesignCRoute,
   DesignDRoute: DesignDRoute,
   DesignERoute: DesignERoute,
   DesignFRoute: DesignFRoute,
+  RepoNameRoute: RepoNameRoute,
+  ShareKindRoute: ShareKindRoute,
   DesignIndexRoute: DesignIndexRoute,
 }
 export const routeTree = rootRouteImport

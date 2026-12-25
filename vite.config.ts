@@ -11,6 +11,12 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  ssr: {
+    external: ['@resvg/resvg-js'],
+  },
+  optimizeDeps: {
+    exclude: ['@resvg/resvg-js'],
+  },
   plugins: [
     tanstackStart({
       srcDirectory: 'src',

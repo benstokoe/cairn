@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
+import { loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
 import { type DashboardData, loadDashboard } from './dashboard'
 import { currentSession, oauthConfig } from './session'
 
@@ -18,14 +19,43 @@ export function errorMessage(error: unknown): string {
   return String(error)
 }
 
-export const getDashboard = createServerFn({ method: 'GET' }).handler(async (): Promise<DashboardResult> => {
+async function guarded<T>(load: (token: string) => Promise<T>): Promise<DashboardResultOf<T>> {
   const session = currentSession()
   if (!session) return { data: null, error: null, unauthenticated: true }
   try {
-    return { data: await loadDashboard(session.token), error: null, unauthenticated: false }
+    return { data: await load(session.token), error: null, unauthenticated: false }
   } catch (error) {
     return { data: null, error: errorMessage(error), unauthenticated: false }
   }
+}
+
+export type DashboardResultOf<T> =
+  | { data: T; error: null; unauthenticated: false }
+  | { data: null; error: string; unauthenticated: false }
+  | { data: null; error: null; unauthenticated: true }
+
+export const getDashboard = createServerFn({ method: 'GET' }).handler(async (): Promise<DashboardResult> => {
+  return guarded((token) => loadDashboard(token))
+})
+
+export const getAllTime = createServerFn({ method: 'GET' }).handler(async () => {
+  return guarded((token) => loadAllTime(token))
+})
+
+export const getRepoDetail = createServerFn({ method: 'GET' })
+  .validator((input: { name: string }) => input)
+  .handler(async ({ data }) => {
+    return guarded((token) => loadRepoDetail(token, data.name))
+  })
+
+export const getDayDetail = createServerFn({ method: 'GET' })
+  .validator((input: { day: string }) => input)
+  .handler(async ({ data }) => {
+    return guarded((token) => loadDayDetail(token, data.day))
+  })
+
+export const getDigest = createServerFn({ method: 'GET' }).handler(async () => {
+  return guarded((token) => loadDigest(token))
 })
 
 export const getAuthInfo = createServerFn({ method: 'GET' }).handler(async (): Promise<AuthInfo> => {

@@ -1,16 +1,17 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { OpsError, OpsShell } from '~/components/ops/OpsShell'
 import { IconCheck } from '~/components/variants/icons'
 import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
+import { shareMeta } from '~/lib/meta'
 import type { DashboardData } from '~/server/dashboard'
 import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
 
 export const Route = createFileRoute('/history')({
   head: () => ({
-    meta: [{ title: 'Cairn — History' }],
+    meta: shareMeta('History', 'The trailing 12 weeks of landed work, day by day.', 'week.png'),
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   validateSearch: (search: Record<string, unknown>): { day?: string } => {
@@ -55,6 +56,12 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
           <h1 className="ops-title">History</h1>
           <span className="ops-date">12 weeks to {formatDayLabel(data.today)} · Europe/London</span>
         </div>
+        <nav className="ops-toggle" aria-label="History range">
+          <Link to="/history" className="is-active" aria-current="page">
+            12 weeks
+          </Link>
+          <Link to="/all-time">All time</Link>
+        </nav>
       </header>
 
       <div className="ops-hist-top">
@@ -124,7 +131,12 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
         <section className="ops-card ops-day-detail" aria-live="polite">
           <div className="ops-day-head">
             <h2>{formatDayLabel(selectedDay.day)}</h2>
-            {selectedDay.day === data.today ? <span className="ops-badge">Today</span> : null}
+            <span className="ops-day-head-right">
+              {selectedDay.day === data.today ? <span className="ops-badge">Today</span> : null}
+              <Link className="ops-inline-link" to="/day/$day" params={{ day: selectedDay.day }}>
+                Open day
+              </Link>
+            </span>
           </div>
           {selectedDay.landedWork === 0 ? (
             <div className="ops-quiet">
@@ -188,7 +200,10 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                 <span className="ops-bar-track">
                   <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
                 </span>
-                <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
+                <span className="ops-bar-label">
+                  <span className="ops-bar-label-long">{formatWeekLabel(week.startDay)}</span>
+                  <span className="ops-bar-label-short">{formatWeekLabel(week.startDay).split(' ')[0]}</span>
+                </span>
               </div>
             )
           })}
@@ -213,7 +228,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
             {data.repoTotals.map((repo) => (
               <tr key={repo.repo}>
                 <td className="repo">
-                  {repo.repoName}
+                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                    {repo.repoName}
+                  </Link>
                   <span className="ops-check" aria-hidden="true">
                     <IconCheck size={11} />
                   </span>

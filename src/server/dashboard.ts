@@ -1,4 +1,8 @@
-import { addDays, computeStreak, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { addDays, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
+import { loadAllTimeStreak } from './alltime'
+import { cacheDir, readConfig } from './config'
 import { listMergedPrs, listTrackedRepos } from './github'
 
 export type PrSummary = {
@@ -49,6 +53,7 @@ export type DashboardData = {
   repoTotals: RepoTotal[]
   overall: { landedWork: number; landedLines: number }
   trackedRepos: string[]
+  goal: { target: number; landedWork: number }
 }
 
 const HISTORY_WEEKS = 12
@@ -107,7 +112,8 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   const todaySummary: DaySummary = days[days.length - 1] ?? summarizeDay(today, [])
 
   const dayMap = new Map(days.map((d) => [d.day, d]))
-  const streak = computeStreak((day) => (dayMap.get(day)?.landedWork ?? 0) > 0, today)
+  const streak = await loadAllTimeStreak(token, now)
+  const config = await readConfig()
 
   const monday = weekStart(today)
   const weekDays = daysBetween(monday, addDays(monday, 6))
@@ -165,9 +171,33 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     repoTotals,
     overall,
     trackedRepos: repos.map((repo) => repo.fullName),
+    goal: { target: config.weeklyGoalPrs, landedWork: weekSoFar.landedWork },
   }
   memo = { today, loadedAt: Date.now(), data }
+  await writeSnapshot(data)
   return data
+}
+
+export async function writeSnapshot(data: DashboardData): Promise<void> {
+  try {
+    const file = path.join(cacheDir(), 'dashboard-snapshot.json')
+    await fs.mkdir(path.dirname(file), { recursive: true })
+    const tmp = `${file}.${process.pid}.tmp`
+    await fs.writeFile(tmp, JSON.stringify(data))
+    await fs.rename(tmp, file)
+  } catch {
+    // snapshot is best-effort for public share cards
+  }
+}
+
+export async function readSnapshot(): Promise<DashboardData | null> {
+  try {
+    const raw = await fs.readFile(path.join(cacheDir(), 'dashboard-snapshot.json'), 'utf8')
+    const data = JSON.parse(raw) as DashboardData
+    return data && typeof data.today === 'string' ? data : null
+  } catch {
+    return null
+  }
 }
 
 function summarizeDay(day: string, prs: PrSummary[]): DaySummary {

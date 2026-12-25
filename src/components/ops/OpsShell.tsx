@@ -1,8 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
-import { IconChart, IconHome, IconLogout } from '~/components/variants/icons'
+import { IconChart, IconDoc, IconHome, IconLogout } from '~/components/variants/icons'
 
-export function OpsShell({ active, children }: { active: 'today' | 'history'; children: ReactNode }) {
+export function OpsShell({
+  active,
+  children,
+}: {
+  active: 'today' | 'history' | 'digest'
+  children: ReactNode
+}) {
   useEffect(() => {
     const noop = () => {}
     document.addEventListener('touchstart', noop, { passive: true })
@@ -35,6 +41,15 @@ export function OpsShell({ active, children }: { active: 'today' | 'history'; ch
               <IconChart />
               <span className="ops-sr">History</span>
             </Link>
+            <Link
+              className={`ops-nav-item${active === 'digest' ? ' is-active' : ''}`}
+              to="/digest"
+              title="Weekly digest"
+              aria-current={active === 'digest' ? 'page' : undefined}
+            >
+              <IconDoc />
+              <span className="ops-sr">Weekly digest</span>
+            </Link>
           </nav>
           <form className="ops-rail-foot" method="post" action="/auth/logout">
             <button className="ops-logout" type="submit" title="Sign out" aria-label="Sign out">
@@ -48,7 +63,13 @@ export function OpsShell({ active, children }: { active: 'today' | 'history'; ch
   )
 }
 
-export function OpsError({ message, active = 'today' }: { message: string; active?: 'today' | 'history' }) {
+export function OpsError({
+  message,
+  active = 'today',
+}: {
+  message: string
+  active?: 'today' | 'history' | 'digest'
+}) {
   return (
     <OpsShell active={active}>
       <div className="ops-error">

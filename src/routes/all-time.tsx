@@ -1,0 +1,194 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { OpsError, OpsShell } from '~/components/ops/OpsShell'
+import { formatDayLabel, plural } from '~/lib/domain'
+import { formatNumber } from '~/lib/format'
+import { shareMeta } from '~/lib/meta'
+import { requireAllTime } from '~/server/guards'
+import opsCss from '~/styles/ops.css?url'
+
+export const Route = createFileRoute('/all-time')({
+  head: () => ({
+    meta: shareMeta(
+      'All time',
+      'Every merged pull request Cairn has seen, beyond the 12-week window.',
+      'week.png',
+    ),
+    links: [{ rel: 'stylesheet', href: opsCss }],
+  }),
+  loader: () => requireAllTime(),
+  component: AllTimePage,
+})
+
+type MonthTotal = { month: string; label: string; landedWork: number; landedLines: number }
+
+function monthLabel(month: string): string {
+  const [year, m] = month.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', year: '2-digit' }).format(
+    new Date(Date.UTC(year, m - 1, 1)),
+  )
+}
+
+function AllTimePage() {
+  const result = Route.useLoaderData()
+  if (result.error !== null || result.data === null) {
+    return <OpsError message={result.error ?? 'Not signed in'} active="history" />
+  }
+  const data = result.data
+  const monthMap = new Map<string, MonthTotal>()
+  for (const day of data.days) {
+    const month = day.day.slice(0, 7)
+    const current = monthMap.get(month) ?? { month, label: monthLabel(month), landedWork: 0, landedLines: 0 }
+    current.landedWork += day.landedWork
+    current.landedLines += day.landedLines
+    monthMap.set(month, current)
+  }
+  const months = [...monthMap.values()].sort((a, b) => a.month.localeCompare(b.month))
+  const maxMonth = Math.max(1, ...months.map((month) => month.landedWork))
+  const maxRepo = Math.max(1, ...data.repoTotals.map((repo) => repo.landedWork))
+
+  return (
+    <OpsShell active="history">
+      <header className="ops-head">
+        <div className="ops-title-wrap">
+          <h1 className="ops-title">All time</h1>
+          <span className="ops-date">
+            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · Europe/London
+          </span>
+        </div>
+        <nav className="ops-toggle" aria-label="History range">
+          <Link to="/history">12 weeks</Link>
+          <Link to="/all-time" className="is-active" aria-current="page">
+            All time
+          </Link>
+        </nav>
+      </header>
+
+      <section className="ops-tiles" aria-label="All-time totals">
+        <div className="ops-tile ops-tile-primary">
+          <div className="ops-tile-top">
+            <span className="ops-tile-label">PRs merged · all time</span>
+          </div>
+          <div className="ops-tile-value">{formatNumber(data.overall.landedWork)}</div>
+          <div className="ops-tile-foot">
+            <span className="ops-tile-sub">{plural(data.overall.landedWork, 'pull request')}</span>
+          </div>
+        </div>
+        <div className="ops-tile">
+          <div className="ops-tile-top">
+            <span className="ops-tile-label">Landed lines · all time</span>
+          </div>
+          <div className="ops-tile-value">{formatNumber(data.overall.landedLines)}</div>
+          <div className="ops-tile-foot">
+            <span className="ops-tile-sub ops-tile-quiet">
+              excluding lockfiles, generated &amp; snapshots
+            </span>
+          </div>
+        </div>
+        <div className="ops-tile">
+          <div className="ops-tile-top">
+            <span className="ops-tile-label">Active days</span>
+          </div>
+          <div className="ops-tile-value">{formatNumber(data.activeDays)}</div>
+          <div className="ops-tile-foot">
+            <span className="ops-tile-sub">days with landed work</span>
+          </div>
+        </div>
+        <div className="ops-tile">
+          <div className="ops-tile-top">
+            <span className="ops-tile-label">Streak</span>
+          </div>
+          <div className="ops-tile-value">
+            {formatNumber(data.streak)}
+            <span className="ops-tile-unit">{plural(data.streak, 'day')}</span>
+          </div>
+          <div className="ops-tile-foot">
+            <span className="ops-tile-sub">consecutive days with landed work</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="ops-card ops-weeks">
+        <header className="ops-card-head">
+          <h2>Month by month</h2>
+          <span>
+            Best day:{' '}
+            {data.bestDay
+              ? `${formatNumber(data.bestDay.landedWork)} on ${formatDayLabel(data.bestDay.day)}`
+              : '—'}
+          </span>
+        </header>
+        <div className="ops-bars ops-bars-months">
+          {months.map((month) => {
+            const height =
+              month.landedWork === 0 ? 2 : Math.max(8, Math.round((month.landedWork / maxMonth) * 100))
+            return (
+              <div
+                className="ops-bar-col"
+                key={month.month}
+                title={`${month.label}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines`}
+              >
+                <span className="ops-bar-value">{month.landedWork}</span>
+                <span className="ops-bar-track">
+                  <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
+                </span>
+                <span className="ops-bar-label">{month.label}</span>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="ops-card ops-repos">
+        <header className="ops-card-head">
+          <h2>By repo</h2>
+          <span>All time</span>
+        </header>
+        <table className="ops-table">
+          <thead>
+            <tr>
+              <th>Repo</th>
+              <th className="num">PRs</th>
+              <th className="num">Landed lines</th>
+              <th className="bar-col">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.repoTotals.map((repo) => (
+              <tr key={repo.repo}>
+                <td className="repo">
+                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                    {repo.repoName}
+                  </Link>
+                </td>
+                <td className="num">{formatNumber(repo.landedWork)}</td>
+                <td className="num">{formatNumber(repo.landedLines)}</td>
+                <td className="bar-col">
+                  <span className="ops-table-share">
+                    <span
+                      className="ops-share-fill"
+                      style={{ transform: `scaleX(${repo.landedWork / maxRepo})` }}
+                    />
+                    <em>{Math.round((repo.landedWork / Math.max(1, data.overall.landedWork)) * 100)}%</em>
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td className="repo">Overall</td>
+              <td className="num">{formatNumber(data.overall.landedWork)}</td>
+              <td className="num">{formatNumber(data.overall.landedLines)}</td>
+              <td className="bar-col">
+                <span className="ops-table-share">
+                  <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
+                  <em>100%</em>
+                </span>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+    </OpsShell>
+  )
+}

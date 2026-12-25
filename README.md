@@ -19,6 +19,10 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **GitHub only** — every merged pull request into a tracked repo's default branch counts as landed work; lines added by those PRs (excluding lockfiles, generated files and snapshots) are the receipt. Every landed PR counts, whoever or whatever authored it.
 - **One API** — the site is the dashboard of record; the JSON API at `/api/today` and `/api/history` feeds it and other clients.
 - **Sign in with GitHub** — the site is single-user and private: `/login` starts a GitHub OAuth flow, `/auth/callback` exchanges the code for a token stored only in a signed, httpOnly session cookie, and signing out clears it. Pages redirect to `/login` when signed out; `/api/*` returns 401.
+- **Deeper history** — History keeps 12 weeks as the default and adds **All time** (month-by-month totals and repo shares). Click a repo for its own page (`/repo/<name>`), or a day for every PR merged that day (`/day/<YYYY-MM-DD>`).
+- **Weekly goal + streak** — Today shows weekly progress against `weeklyGoalPrs` ("18 of 20 PRs"). A streak is consecutive London days with landed work, uncapped; a quiet day breaks it (see [GLOSSARY.md](GLOSSARY.md)).
+- **Share cards** — server-rendered 1200×630 PNGs at `/share/today.png` and `/share/week.png` in the Ops palette, plus Open Graph/Twitter tags so links preview with the card. Cards show totals only, never PR titles or repo names.
+- **Weekly digest** — `/digest` shows last week's numbers; `bun run digest` renders the same digest as text/HTML and emails it through Resend when configured.
 
 Stills from the web app (Ops console skin):
 
@@ -56,6 +60,9 @@ Open http://127.0.0.1:5173 and press **Sign in with GitHub**. The project uses B
 - `GITHUB_OAUTH_BASE` and `GITHUB_API_URL` (optional): override `https://github.com` and `https://api.github.com`, for tests or GitHub Enterprise.
 - `CAIRN_CACHE_DIR` (optional): where GitHub responses are cached. Defaults to `.cache/cairn`.
 - `CAIRN_CONFIG` (optional): path to the config file. Defaults to `cairn.config.json`.
+- `VITE_CAIRN_PUBLIC_URL` (optional): public origin used for Open Graph image URLs in link previews. Defaults to `http://127.0.0.1:5173`.
+- `GITHUB_TOKEN` (CLI only, optional): read-only token used by `bun run digest`; the web app does not read it.
+- `RESEND_API_KEY`, `DIGEST_TO`, `DIGEST_FROM` (optional): let `bun run digest` email the digest through Resend. Without `RESEND_API_KEY` (or `DIGEST_TO`) the script prints the digest instead. `DIGEST_FROM` defaults to Resend's onboarding sender.
 
 ## Config
 
@@ -65,13 +72,15 @@ Open http://127.0.0.1:5173 and press **Sign in with GitHub**. The project uses B
 {
   "githubUser": "your-github-username",
   "trackedWindowDays": 90,
-  "pinnedRepos": []
+  "pinnedRepos": [],
+  "weeklyGoalPrs": 20
 }
 ```
 
 - `githubUser`: the GitHub account whose repos are measured. Repos owned by this account and pushed within `trackedWindowDays` are Tracked Repos.
 - `trackedWindowDays`: how recent a push must be for a repo to be tracked. Defaults to 90.
 - `pinnedRepos`: array of `owner/name` strings; add a pin by adding an entry, remove one by deleting it. Pinned repos are tracked regardless of when they were last pushed.
+- `weeklyGoalPrs`: Monday-to-Sunday PR target shown on Today. Defaults to 20.
 
 Days are bucketed as Europe/London calendar days. A day with no merged PR is a Quiet Day; a Streak counts consecutive days with landed work.
 
@@ -84,12 +93,16 @@ bun run test     # same tests through Vitest
 bun typecheck    # tsc --noEmit
 bun build        # production build
 bun lint         # Biome lint + format check (biome.json)
+bun run digest   # weekly digest: prints, or emails via Resend if RESEND_API_KEY + DIGEST_TO are set
 ```
+
+CI runs `bun install`, `bun lint`, `bun typecheck`, `bun test` and `bun run build` on Ubuntu, plus a signing-free iOS Simulator build on macOS (`.github/workflows/ci.yml`).
 
 ## Notes
 
 - Merged PR file lists are cached permanently; repo and PR lists use a 5-minute stale-while-revalidate cache.
-- First cold load fetches changed files for every merged PR in the 12-week window and can take a minute; later loads are fast.
+- First cold load fetches changed files for every merged PR in the 12-week window and can take a minute; later loads are fast. The first All time load fetches the full merged-PR history (including per-PR files) and can take several minutes; it is cached afterwards.
+- Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only.
 - Design variants explored for the Today view remain at `/design/a`–`/design/f` for reference.
 - The SwiftUI client in `ios/` still expects a token supplied locally and does not use the web sign-in; wiring it to the OAuth flow (e.g. via `ASWebAuthenticationSession` and a shared callback) is left for a follow-up.
 

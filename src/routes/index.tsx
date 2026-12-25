@@ -3,6 +3,7 @@ import { OpsError, OpsShell } from '~/components/ops/OpsShell'
 import { IconArrow, IconChart, IconFlame } from '~/components/variants/icons'
 import { addDays, formatDayLabel, heatLevel, plural } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
+import { shareMeta } from '~/lib/meta'
 import type { DashboardData } from '~/server/dashboard'
 import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
@@ -11,7 +12,7 @@ const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 export const Route = createFileRoute('/')({
   head: () => ({
-    meta: [{ title: 'Cairn — Today' }],
+    meta: shareMeta('Today', 'How much software landed today, measured from GitHub.'),
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: () => requireDashboard(),
@@ -31,6 +32,31 @@ function Delta({ today, prev }: { today: number; prev: number | undefined }) {
       {up ? '+' : '−'}
       {formatNumber(Math.abs(diff))} vs yesterday
     </span>
+  )
+}
+
+function GoalProgress({ goal }: { goal: { target: number; landedWork: number } }) {
+  const pct = Math.max(0, Math.min(1, goal.landedWork / Math.max(1, goal.target)))
+  const met = goal.landedWork >= goal.target
+  return (
+    <div className={`ops-goal${met ? ' is-met' : ''}`}>
+      <div className="ops-goal-row">
+        <span className="ops-goal-label">Weekly goal</span>
+        <span className="ops-goal-count">
+          {formatNumber(goal.landedWork)} of {formatNumber(goal.target)} PRs
+        </span>
+      </div>
+      <span
+        className="ops-goal-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={goal.target}
+        aria-valuenow={Math.min(goal.landedWork, goal.target)}
+        aria-label="Weekly PR goal"
+      >
+        <span className="ops-goal-fill" style={{ transform: `scaleX(${pct})` }} />
+      </span>
+    </div>
   )
 }
 
@@ -75,6 +101,7 @@ function TodayView({ data }: { data: DashboardData }) {
           <div className="ops-tile-foot">
             <Delta today={today.landedWork} prev={yesterday?.landedWork} />
             <span className="ops-tile-sub">{plural(today.landedWork, 'pull request')} today</span>
+            <GoalProgress goal={data.goal} />
           </div>
         </div>
 
@@ -174,15 +201,18 @@ function TodayView({ data }: { data: DashboardData }) {
         <section className="ops-card ops-today">
           <header className="ops-card-head">
             <h2>{quiet ? 'Today' : "Today's merges"}</h2>
-            <span>
+            <span className="ops-card-meta">
               {today.landedWork} {plural(today.landedWork, 'PR')}
+              <Link className="ops-inline-link" to="/day/$day" params={{ day: data.today }}>
+                Day view
+              </Link>
             </span>
           </header>
           {quiet ? (
             <div className="ops-quiet">
               <div className="ops-quiet-num">0</div>
               <p className="ops-quiet-title">Quiet day — nothing landed</p>
-              <p className="ops-quiet-sub">No merged pull requests today.</p>
+              <p className="ops-quiet-sub">A calm day. The week so far is still here.</p>
               <div className="ops-week">
                 <span className="ops-week-label">This week so far</span>
                 <div className="ops-week-row">
@@ -238,7 +268,11 @@ function TodayView({ data }: { data: DashboardData }) {
           <tbody>
             {today.repos.map((repo) => (
               <tr key={repo.repo}>
-                <td className="repo">{repo.repoName}</td>
+                <td className="repo">
+                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                    {repo.repoName}
+                  </Link>
+                </td>
                 <td className="num">{formatNumber(repo.landedWork)}</td>
                 <td className="num">{formatNumber(repo.landedLines)}</td>
                 <td className="bar-col">
