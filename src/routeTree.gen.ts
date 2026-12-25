@@ -29,6 +29,8 @@ import { Route as DesignERouteImport } from './routes/design/e'
 import { Route as DesignFRouteImport } from './routes/design/f'
 import { Route as RepoNameRouteImport } from './routes/repo.$name'
 import { Route as ShareKindRouteImport } from './routes/share/$kind'
+import { Route as DesignGIndexRouteImport } from './routes/design/g/index'
+import { Route as DesignGHistoryRouteImport } from './routes/design/g/history'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -130,6 +132,16 @@ const ShareKindRoute = ShareKindRouteImport.update({
   path: '/share/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignGIndexRoute = DesignGIndexRouteImport.update({
+  id: '/design/g/',
+  path: '/design/g/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignGHistoryRoute = DesignGHistoryRouteImport.update({
+  id: '/design/g/history',
+  path: '/design/g/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -152,6 +164,8 @@ export interface FileRoutesByFullPath {
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
   '/design/': typeof DesignIndexRoute
+  '/design/g/history': typeof DesignGHistoryRoute
+  '/design/g/': typeof DesignGIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -174,6 +188,8 @@ export interface FileRoutesByTo {
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
   '/design': typeof DesignIndexRoute
+  '/design/g/history': typeof DesignGHistoryRoute
+  '/design/g': typeof DesignGIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -197,6 +213,8 @@ export interface FileRoutesById {
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
   '/design/': typeof DesignIndexRoute
+  '/design/g/history': typeof DesignGHistoryRoute
+  '/design/g/': typeof DesignGIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -221,6 +239,8 @@ export interface FileRouteTypes {
     | '/repo/$name'
     | '/share/$kind'
     | '/design/'
+    | '/design/g/history'
+    | '/design/g/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -243,6 +263,8 @@ export interface FileRouteTypes {
     | '/repo/$name'
     | '/share/$kind'
     | '/design'
+    | '/design/g/history'
+    | '/design/g'
   id:
     | '__root__'
     | '/'
@@ -265,6 +287,8 @@ export interface FileRouteTypes {
     | '/repo/$name'
     | '/share/$kind'
     | '/design/'
+    | '/design/g/history'
+    | '/design/g/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -288,6 +312,8 @@ export interface RootRouteChildren {
   RepoNameRoute: typeof RepoNameRoute
   ShareKindRoute: typeof ShareKindRoute
   DesignIndexRoute: typeof DesignIndexRoute
+  DesignGHistoryRoute: typeof DesignGHistoryRoute
+  DesignGIndexRoute: typeof DesignGIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -432,6 +458,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareKindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/design/g/': {
+      id: '/design/g/'
+      path: '/design/g'
+      fullPath: '/design/g/'
+      preLoaderRoute: typeof DesignGIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/g/history': {
+      id: '/design/g/history'
+      path: '/design/g/history'
+      fullPath: '/design/g/history'
+      preLoaderRoute: typeof DesignGHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -456,6 +496,8 @@ const rootRouteChildren: RootRouteChildren = {
   RepoNameRoute: RepoNameRoute,
   ShareKindRoute: ShareKindRoute,
   DesignIndexRoute: DesignIndexRoute,
+  DesignGHistoryRoute: DesignGHistoryRoute,
+  DesignGIndexRoute: DesignGIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
