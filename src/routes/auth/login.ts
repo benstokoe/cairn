@@ -10,7 +10,8 @@ export const Route = createFileRoute('/auth/login')({
         if (config.missing.length > 0) {
           return new Response(null, { status: 302, headers: { Location: '/login?error=config' } })
         }
-        const state = randomState()
+        const app = new URL(request.url).searchParams.get('app') === '1'
+        const state = app ? `${randomState()}.app` : randomState()
         const authorize = new URL(`${config.oauthBase}/login/oauth/authorize`)
         authorize.searchParams.set('client_id', config.clientId)
         authorize.searchParams.set('redirect_uri', callbackUrl(request.url))

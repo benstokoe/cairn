@@ -71,9 +71,13 @@ export function currentSession(): SessionPayload | null {
   return sessionFromCookieHeader(cookieHeaderFrom(getRequestHeaders()))
 }
 
-export function createSessionCookie(token: string): string {
+export function createSessionValue(token: string): string {
   const now = Math.floor(Date.now() / 1000)
-  const value = signSession({ token, iat: now, exp: now + SESSION_TTL_SECONDS }, sessionSecret())
+  return signSession({ token, iat: now, exp: now + SESSION_TTL_SECONDS }, sessionSecret())
+}
+
+export function createSessionCookie(token: string): string {
+  const value = createSessionValue(token)
   return serializeCookie(SESSION_COOKIE, value, {
     maxAge: SESSION_TTL_SECONDS,
     path: '/',

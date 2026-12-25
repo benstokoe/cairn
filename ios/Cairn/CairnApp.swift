@@ -3,10 +3,27 @@ import UIKit
 
 @main
 struct CairnApp: App {
-    @StateObject private var store = DashboardStore()
+    @StateObject private var store: DashboardStore
+    @StateObject private var auth: AuthManager
     @State private var tab: Int = 0
 
     init() {
+#if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-session"), i + 1 < args.count {
+            KeychainStore.write(KeychainStore.sessionAccount, value: args[i + 1])
+        }
+        if let i = args.firstIndex(of: "-baseURL"), i + 1 < args.count {
+            KeychainStore.write(KeychainStore.baseURLAccount, value: args[i + 1])
+        }
+#endif
+        let store = DashboardStore()
+        _store = StateObject(wrappedValue: store)
+        _auth = StateObject(wrappedValue: AuthManager(store: store))
+        CairnApp.configureChrome()
+    }
+
+    private static func configureChrome() {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = UIColor(red: 0x0F / 255, green: 0x11 / 255, blue: 0x13 / 255, alpha: 1)
@@ -37,8 +54,11 @@ struct CairnApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(store: store, tab: $tab)
+            RootView(store: store, auth: auth, tab: $tab)
                 .preferredColorScheme(.dark)
+                .onOpenURL { url in
+                    auth.handle(callbackURL: url)
+                }
                 .onAppear {
                     let args = ProcessInfo.processInfo.arguments
                     if let idx = args.firstIndex(of: "-tab"), idx + 1 < args.count, args[idx + 1] == "history" {
@@ -51,17 +71,29 @@ struct CairnApp: App {
 
 struct RootView: View {
     @ObservedObject var store: DashboardStore
+    @ObservedObject var auth: AuthManager
     @Binding var tab: Int
 
     var body: some View {
-        TabView(selection: $tab) {
-            TodayView(store: store)
-                .tabItem { Label("Today", systemImage: "house.fill") }
-                .tag(0)
-            HistoryView(store: store)
-                .tabItem { Label("History", systemImage: "chart.bar.fill") }
-                .tag(1)
+        Group {
+            if auth.isAuthenticated && !store.unauthorized {
+                TabView(selection: $tab) {
+                    TodayView(store: store, auth: auth)
+                        .tabItem { Label("Today", systemImage: "house.fill") }
+                        .tag(0)
+                    HistoryView(store: store, auth: auth)
+                        .tabItem { Label("History", systemImage: "chart.bar.fill") }
+                        .tag(1)
+                }
+                .tint(Ops.orange)
+            } else {
+                LoginView(auth: auth, store: store)
+            }
         }
-        .tint(Ops.orange)
+        .task(id: auth.isAuthenticated) {
+            if auth.isAuthenticated {
+                await store.refreshIfNeeded()
+            }
+        }
     }
 }

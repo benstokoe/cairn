@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsSheet: View {
     @ObservedObject var store: DashboardStore
+    var auth: AuthManager? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var draft: String = ""
 
@@ -61,6 +62,27 @@ struct SettingsSheet: View {
                         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Ops.orange))
                 }
                 .buttonStyle(.plain)
+                if let auth, auth.isAuthenticated {
+                    Button {
+                        auth.signOut()
+                        dismiss()
+                    } label: {
+                        Text("Sign out")
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Ops.orangeWarm)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color.white.opacity(0.05))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(Ops.cardBorder, lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
                 Spacer()
             }
             .padding(20)

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HistoryView: View {
     @ObservedObject var store: DashboardStore
+    @ObservedObject var auth: AuthManager
     @State private var selectedDay: String?
     @State private var showSettings = false
 
@@ -34,7 +35,7 @@ struct HistoryView: View {
             .refreshable { await store.load() }
         }
         .sheet(isPresented: $showSettings) {
-            SettingsSheet(store: store)
+            SettingsSheet(store: store, auth: auth)
         }
         .task { await store.refreshIfNeeded() }
     }

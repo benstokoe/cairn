@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TodayView: View {
     @ObservedObject var store: DashboardStore
+    @ObservedObject var auth: AuthManager
     @State private var showSettings = false
 
     var body: some View {
@@ -33,7 +34,7 @@ struct TodayView: View {
             .refreshable { await store.load() }
         }
         .sheet(isPresented: $showSettings) {
-            SettingsSheet(store: store)
+            SettingsSheet(store: store, auth: auth)
         }
         .task { await store.refreshIfNeeded() }
     }

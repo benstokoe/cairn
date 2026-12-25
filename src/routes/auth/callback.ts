@@ -6,6 +6,7 @@ import {
   clearStateCookie,
   cookieHeaderFrom,
   createSessionCookie,
+  createSessionValue,
   oauthConfig,
 } from '~/server/session'
 
@@ -46,8 +47,14 @@ export const Route = createFileRoute('/auth/callback')({
         if (!token) return fail('token')
 
         const headers = new Headers()
-        headers.set('Location', '/')
-        headers.append('Set-Cookie', createSessionCookie(token))
+        if (state.endsWith('.app')) {
+          const target = new URL('cairn://auth')
+          target.searchParams.set('session', createSessionValue(token))
+          headers.set('Location', target.toString())
+        } else {
+          headers.set('Location', '/')
+          headers.append('Set-Cookie', createSessionCookie(token))
+        }
         headers.append('Set-Cookie', clearStateCookie())
         return new Response(null, { status: 302, headers })
       },

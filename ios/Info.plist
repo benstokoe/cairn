@@ -18,6 +18,21 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.benstokoe.cairn</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>cairn</string>
+			</array>
+		</dict>
+	</array>
+	<key>CairnKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)com.benstokoe.cairn.shared</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Sora-Bold.ttf</string>

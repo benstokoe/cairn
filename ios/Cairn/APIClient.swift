@@ -2,6 +2,7 @@ import Foundation
 
 enum APIError: LocalizedError {
     case unreachable(baseURL: String, detail: String)
+    case unauthorized
     case server(status: Int, message: String)
     case decoding(String)
 
@@ -9,6 +10,8 @@ enum APIError: LocalizedError {
         switch self {
         case let .unreachable(baseURL, detail):
             return "Could not reach \(baseURL). \(detail)"
+        case .unauthorized:
+            return "Not signed in. Sign in with GitHub to load your data."
         case let .server(status, message):
             return message.isEmpty ? "Server returned HTTP \(status)." : message
         case let .decoding(detail):
@@ -18,7 +21,7 @@ enum APIError: LocalizedError {
 }
 
 struct APIClient {
-    private static var defaultBase: String {
+    static var defaultBase: String {
 #if targetEnvironment(simulator)
         return "http://127.0.0.1:5173"
 #else
@@ -27,9 +30,9 @@ struct APIClient {
     }
 
     var baseURL: String {
-        let stored = UserDefaults.standard.string(forKey: "cairn.baseURL") ?? ""
+        let stored = KeychainStore.baseURL ?? ""
         let trimmed = stored.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (trimmed.isEmpty ? APIClient.defaultBase : trimmed)
+        return trimmed.isEmpty ? APIClient.defaultBase : trimmed
     }
 
     private func url(_ path: String) -> URL? {
@@ -53,6 +56,9 @@ struct APIClient {
         var request = URLRequest(url: target)
         request.timeoutInterval = 12
         request.cachePolicy = .reloadIgnoringLocalCacheData
+        if let session = KeychainStore.session, !session.isEmpty {
+            request.setValue("cairn_session=\(session)", forHTTPHeaderField: "Cookie")
+        }
         let data: Data
         let response: URLResponse
         do {
@@ -62,6 +68,9 @@ struct APIClient {
             throw APIError.unreachable(baseURL: baseURL, detail: detail)
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 401 {
+            throw APIError.unauthorized
+        }
         guard (200..<300).contains(status) else {
             if let payload = try? JSONDecoder().decode(APIErrorPayload.self, from: data) {
                 throw APIError.server(status: status, message: payload.error)
@@ -82,21 +91,35 @@ final class DashboardStore: ObservableObject {
     @Published var history: HistoryResponse?
     @Published var isLoading = false
     @Published var errorMessage: String?
+    @Published var unauthorized = false
     @Published var baseURL: String = APIClient().baseURL
 
     private let client = APIClient()
 
     var hasData: Bool { today != nil && history != nil }
 
+    func reloadBaseURL() {
+        baseURL = APIClient().baseURL
+    }
+
     func setBaseURL(_ value: String) {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        UserDefaults.standard.set(trimmed.isEmpty ? "http://127.0.0.1:5173" : trimmed, forKey: "cairn.baseURL")
-        baseURL = client.baseURL
+        let target = trimmed.isEmpty ? APIClient.defaultBase : trimmed
+        KeychainStore.write(KeychainStore.baseURLAccount, value: target)
+        baseURL = target
+    }
+
+    func clear() {
+        today = nil
+        history = nil
+        errorMessage = nil
+        unauthorized = false
     }
 
     func load() async {
         isLoading = true
         errorMessage = nil
+        unauthorized = false
         do {
             async let todayTask = client.fetchToday()
             async let historyTask = client.fetchHistory()
@@ -109,6 +132,9 @@ final class DashboardStore: ObservableObject {
         } catch let urlError as URLError where urlError.code == .cancelled {
             isLoading = false
             return
+        } catch APIError.unauthorized {
+            unauthorized = true
+            errorMessage = nil
         } catch {
             errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
         }
