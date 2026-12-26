@@ -6,7 +6,7 @@ export function OpsShell({
   active,
   children,
 }: {
-  active: 'today' | 'history' | 'digest'
+  active?: 'today' | 'history' | 'digest'
   children: ReactNode
 }) {
   useEffect(() => {
@@ -30,7 +30,7 @@ export function OpsShell({
               aria-current={active === 'today' ? 'page' : undefined}
             >
               <IconHome />
-              <span className="ops-sr">Today</span>
+              <span className="ops-nav-label">Today</span>
             </Link>
             <Link
               className={`ops-nav-item${active === 'history' ? ' is-active' : ''}`}
@@ -39,7 +39,7 @@ export function OpsShell({
               aria-current={active === 'history' ? 'page' : undefined}
             >
               <IconChart />
-              <span className="ops-sr">History</span>
+              <span className="ops-nav-label">History</span>
             </Link>
             <Link
               className={`ops-nav-item${active === 'digest' ? ' is-active' : ''}`}
@@ -48,7 +48,7 @@ export function OpsShell({
               aria-current={active === 'digest' ? 'page' : undefined}
             >
               <IconDoc />
-              <span className="ops-sr">Weekly digest</span>
+              <span className="ops-nav-label">Digest</span>
             </Link>
           </nav>
           <form className="ops-rail-foot" method="post" action="/auth/logout">
@@ -60,6 +60,29 @@ export function OpsShell({
         <div className="ops-main">{children}</div>
       </div>
     </div>
+  )
+}
+
+export function OpsLoading({ active }: { active?: 'today' | 'history' | 'digest' }) {
+  return (
+    <OpsShell active={active}>
+      <div className="ops-loading" role="status" aria-live="polite">
+        <div className="ops-loading-head">
+          <span className="ops-skeleton ops-skeleton-title" />
+          <span className="ops-skeleton ops-skeleton-date" />
+        </div>
+        <div className="ops-loading-tiles">
+          {[0, 1, 2, 3].map((index) => (
+            <span className="ops-skeleton ops-skeleton-tile" key={index} />
+          ))}
+        </div>
+        <div className="ops-loading-cards">
+          <span className="ops-skeleton ops-skeleton-card" />
+          <span className="ops-skeleton ops-skeleton-card" />
+        </div>
+        <span className="ops-sr">Loading landed work…</span>
+      </div>
+    </OpsShell>
   )
 }
 

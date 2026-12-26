@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { formatDayLabel, plural } from '~/lib/domain'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { requireAllTime } from '~/server/guards'
@@ -16,6 +16,9 @@ export const Route = createFileRoute('/all-time')({
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: () => requireAllTime(),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="history" />,
   component: AllTimePage,
 })
 
@@ -52,7 +55,7 @@ function AllTimePage() {
         <div className="ops-title-wrap">
           <h1 className="ops-title">All time</h1>
           <span className="ops-date">
-            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · Europe/London
+            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
           </span>
         </div>
         <nav className="ops-toggle" aria-label="History range">

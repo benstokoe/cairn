@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, formatWeekLabel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
@@ -15,6 +15,9 @@ export const Route = createFileRoute('/repo/$name')({
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: ({ params }) => requireRepoDetail(params.name),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="history" />,
   component: RepoPage,
 })
 
@@ -29,7 +32,7 @@ function RepoPage() {
     return (
       <OpsShell active="history">
         <header className="ops-head">
-          <div className="ops-title-wrap">
+          <div className="ops-title-wrap ops-title-inline">
             <Link className="ops-back" to="/history">
               <IconBack /> History
             </Link>
@@ -50,7 +53,7 @@ function RepoPage() {
   return (
     <OpsShell active="history">
       <header className="ops-head">
-        <div className="ops-title-wrap">
+        <div className="ops-title-wrap ops-title-inline">
           <Link className="ops-back" to="/history">
             <IconBack /> History
           </Link>
@@ -97,7 +100,7 @@ function RepoPage() {
       <section className="ops-card ops-weeks">
         <header className="ops-card-head">
           <h2>Week by week</h2>
-          <span>Last 12 weeks</span>
+          <span>Merged PRs per week · outline = this week</span>
         </header>
         <div className="ops-bars">
           {detail.weeks.map((week) => {
@@ -141,7 +144,8 @@ function RepoPage() {
                     {formatDayLabel(day.day)}
                   </Link>
                   <span>
-                    {day.landedWork} {plural(day.landedWork, 'PR')} · {formatNumber(day.landedLines)} lines
+                    {day.landedWork} {plural(day.landedWork, 'PR')} · {formatNumber(day.landedLines)} landed
+                    lines
                   </span>
                 </div>
                 <ul className="ops-merges ops-merges-full">

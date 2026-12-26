@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { ActivityHeatmap, HeatmapFooter } from '~/components/ops/Heatmap'
 import { MergePills } from '~/components/ops/MergePills'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { IconArrow, IconChart, IconFlame } from '~/components/variants/icons'
-import { addDays, formatDayLabel, heatLevel, plural } from '~/lib/domain'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { IconArrow, IconChart, IconFlame, IconRepo } from '~/components/variants/icons'
+import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { DashboardData } from '~/server/dashboard'
@@ -17,6 +18,9 @@ export const Route = createFileRoute('/')({
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: () => requireDashboard(),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="today" />,
   component: TodayPage,
 })
 
@@ -44,6 +48,7 @@ function GoalProgress({ goal }: { goal: { target: number; landedWork: number } }
       <div className="ops-goal-row">
         <span className="ops-goal-label">Weekly goal</span>
         <span className="ops-goal-count">
+          {met ? 'Goal met · ' : ''}
           {formatNumber(goal.landedWork)} of {formatNumber(goal.target)} PRs
         </span>
       </div>
@@ -86,7 +91,9 @@ function TodayView({ data }: { data: DashboardData }) {
       <header className="ops-head">
         <div className="ops-title-wrap">
           <h1 className="ops-title">Today</h1>
-          <span className="ops-date">{formatDayLabel(data.today)} · Europe/London</span>
+          <span className="ops-date">
+            {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
+          </span>
         </div>
       </header>
 
@@ -108,7 +115,7 @@ function TodayView({ data }: { data: DashboardData }) {
 
         <div className="ops-tile">
           <div className="ops-tile-top">
-            <span className="ops-tile-label">Receipt · landed lines</span>
+            <span className="ops-tile-label">Landed lines</span>
             <span className="ops-tile-icon">
               <IconChart />
             </span>
@@ -125,6 +132,9 @@ function TodayView({ data }: { data: DashboardData }) {
         <div className="ops-tile">
           <div className="ops-tile-top">
             <span className="ops-tile-label">Tracked repos</span>
+            <span className="ops-tile-icon">
+              <IconRepo />
+            </span>
           </div>
           <div className="ops-tile-value">{formatNumber(data.trackedRepos.length)}</div>
           <div className="ops-tile-foot">
@@ -157,29 +167,8 @@ function TodayView({ data }: { data: DashboardData }) {
             <h2>12-week activity</h2>
             <span>Merged PRs per day</span>
           </header>
-          <div className="ops-heat">
-            {data.weeks.map((week) => (
-              <div className="ops-heat-col" key={week.startDay}>
-                {Array.from({ length: 7 }, (_, index) => {
-                  const day = addDays(week.startDay, index)
-                  const summary = dayIndex.get(day)
-                  const isFuture = day > data.today || !summary
-                  const count = summary?.landedWork ?? 0
-                  if (isFuture) return <span className="ops-cell is-future" key={day} />
-                  return (
-                    <Link
-                      className={`ops-cell heat-${heatLevel(count)}${day === data.today ? ' is-today' : ''}`}
-                      key={day}
-                      to="/history"
-                      search={{ day }}
-                      title={`${formatDayLabel(day)}: ${count === 0 ? 'quiet day — nothing landed' : `${count} merged`}`}
-                      aria-label={`${formatDayLabel(day)}: ${count} merged`}
-                    />
-                  )
-                })}
-              </div>
-            ))}
-          </div>
+          <ActivityHeatmap weeks={data.weeks} days={dayIndex} today={data.today} />
+          <HeatmapFooter start={data.gridStart} end={data.today} />
           <div className="ops-analytics-stats">
             <div>
               <span className="ops-stat-label">Total landed</span>
@@ -205,7 +194,7 @@ function TodayView({ data }: { data: DashboardData }) {
             <span className="ops-card-meta">
               {today.landedWork} {plural(today.landedWork, 'PR')}
               <Link className="ops-inline-link" to="/day/$day" params={{ day: data.today }}>
-                Day view
+                Open day
               </Link>
             </span>
           </header>
@@ -229,7 +218,7 @@ function TodayView({ data }: { data: DashboardData }) {
                 </div>
                 <p className="ops-week-sum">
                   {formatNumber(data.weekSoFar.landedWork)} landed ·{' '}
-                  {formatNumber(data.weekSoFar.landedLines)} lines
+                  {formatNumber(data.weekSoFar.landedLines)} landed lines
                 </p>
               </div>
             </div>

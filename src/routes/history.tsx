@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
+import { ActivityHeatmap, HeatmapFooter } from '~/components/ops/Heatmap'
 import { MergePills } from '~/components/ops/MergePills'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { IconCheck } from '~/components/variants/icons'
-import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { formatDayLabel, formatWeekLabel, plural, TIME_ZONE_LABEL, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { DashboardData } from '~/server/dashboard'
@@ -20,10 +20,11 @@ export const Route = createFileRoute('/history')({
     return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}
   },
   loader: () => requireDashboard(),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="history" />,
   component: HistoryPage,
 })
-
-const WEEKDAY_LABELS: Record<number, string> = { 0: 'Mon', 2: 'Wed', 4: 'Fri' }
 
 function HistoryPage() {
   const result = Route.useLoaderData()
@@ -55,7 +56,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
       <header className="ops-head">
         <div className="ops-title-wrap">
           <h1 className="ops-title">History</h1>
-          <span className="ops-date">12 weeks to {formatDayLabel(data.today)} · Europe/London</span>
+          <span className="ops-date">
+            12 weeks to {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
+          </span>
         </div>
         <nav className="ops-toggle" aria-label="History range">
           <Link to="/history" className="is-active" aria-current="page">
@@ -68,65 +71,17 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
       <div className="ops-hist-top">
         <section className="ops-card ops-heat-card">
           <header className="ops-card-head">
-            <h2>Last 12 weeks</h2>
-            <span>Merged PRs per day — pick a day</span>
+            <h2>Pick a day</h2>
+            <span>Merged PRs per day</span>
           </header>
-          <div className="ops-hist-heat">
-            <div className="ops-hist-weekdays" aria-hidden="true">
-              {Array.from({ length: 7 }, (_, index) => (
-                <span className="ops-hist-weekday" key={index}>
-                  {WEEKDAY_LABELS[index] ?? ''}
-                </span>
-              ))}
-            </div>
-            {data.weeks.map((week) => (
-              <div className="ops-hist-col" key={week.startDay}>
-                {Array.from({ length: 7 }, (_, index) => {
-                  const day = addDays(week.startDay, index)
-                  const summary = dayIndex.get(day)
-                  const isFuture = day > data.today || !summary
-                  const landedWork = summary?.landedWork ?? 0
-                  const classes = [
-                    'ops-cell',
-                    `heat-${heatLevel(landedWork)}`,
-                    isFuture ? 'is-future' : '',
-                    day === selectedDay.day ? 'is-selected' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
-                  const label = isFuture
-                    ? formatDayLabel(day)
-                    : landedWork === 0
-                      ? `${formatDayLabel(day)}: quiet day — nothing landed`
-                      : `${formatDayLabel(day)}: ${landedWork} ${plural(landedWork, 'pull request')} merged`
-                  return (
-                    <button
-                      type="button"
-                      className={classes}
-                      key={day}
-                      disabled={isFuture}
-                      aria-label={label}
-                      aria-pressed={day === selectedDay.day}
-                      title={label}
-                      onClick={() => setSelected(day)}
-                    />
-                  )
-                })}
-              </div>
-            ))}
-          </div>
-          <div className="ops-heat-foot">
-            <span>
-              {formatDayLabel(data.gridStart)} – {formatDayLabel(data.today)}
-            </span>
-            <span className="ops-legend" aria-hidden="true">
-              <span>Less</span>
-              {([0, 1, 2, 3, 4] as const).map((level) => (
-                <span className={`ops-swatch heat-${level}`} key={level} />
-              ))}
-              <span>More</span>
-            </span>
-          </div>
+          <ActivityHeatmap
+            weeks={data.weeks}
+            days={dayIndex}
+            today={data.today}
+            selected={selectedDay.day}
+            onPick={setSelected}
+          />
+          <HeatmapFooter start={data.gridStart} end={data.today} />
         </section>
 
         <section className="ops-card ops-day-detail" aria-live="polite">
@@ -174,7 +129,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
       <section className="ops-card ops-weeks">
         <header className="ops-card-head">
           <h2>Week by week</h2>
-          <span>Last 12 weeks</span>
+          <span>Merged PRs per week · outline = this week</span>
         </header>
         <div className="ops-bars">
           {data.weeks.map((week) => {
@@ -221,9 +176,6 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                   <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
                     {repo.repoName}
                   </Link>
-                  <span className="ops-check" aria-hidden="true">
-                    <IconCheck size={11} />
-                  </span>
                 </td>
                 <td className="num">{formatNumber(repo.landedWork)}</td>
                 <td className="num">{formatNumber(repo.landedLines)}</td>

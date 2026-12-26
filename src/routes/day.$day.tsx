@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { MergePills } from '~/components/ops/MergePills'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, plural } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
@@ -19,6 +19,9 @@ export const Route = createFileRoute('/day/$day')({
     }
   },
   loader: ({ params }) => requireDayDetail(params.day),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="history" />,
   component: DayPage,
 })
 
@@ -32,7 +35,7 @@ function DayPage() {
   return (
     <OpsShell active="history">
       <header className="ops-head">
-        <div className="ops-title-wrap">
+        <div className="ops-title-wrap ops-title-inline">
           <Link className="ops-back" to="/history" search={{ day }}>
             <IconBack /> History
           </Link>
@@ -40,58 +43,85 @@ function DayPage() {
         </div>
         <span className="ops-date">
           {formatNumber(summary.landedWork)} {plural(summary.landedWork, 'PR')} ·{' '}
-          {formatNumber(summary.landedLines)} lines
+          {formatNumber(summary.landedLines)} landed lines
         </span>
       </header>
 
-      {summary.landedWork === 0 ? (
-        <section className="ops-card ops-quiet ops-quiet-page">
-          <div className="ops-quiet-num">0</div>
-          <p className="ops-quiet-title">Quiet day — nothing landed</p>
-          <p className="ops-quiet-sub">No merged pull requests this day.</p>
-        </section>
-      ) : (
-        <>
-          <section className="ops-card ops-repos ops-day-repos">
-            <header className="ops-card-head">
-              <h2>By repo</h2>
-              <span>{formatDayLabel(day)}</span>
-            </header>
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>Repo</th>
-                  <th className="num">PRs</th>
-                  <th className="num">Landed lines</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.repos.map((repo) => (
-                  <tr key={repo.repo}>
-                    <td className="repo">
-                      <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
-                        {repo.repoName}
-                      </Link>
-                    </td>
-                    <td className="num">{formatNumber(repo.landedWork)}</td>
-                    <td className="num">{formatNumber(repo.landedLines)}</td>
+      {(() => {
+        const maxRepoWork = Math.max(1, ...summary.repos.map((repo) => repo.landedWork))
+        const dayTotal = Math.max(1, summary.landedWork)
+        return summary.landedWork === 0 ? (
+          <section className="ops-card ops-quiet ops-quiet-page">
+            <div className="ops-quiet-num">0</div>
+            <p className="ops-quiet-title">Quiet day — nothing landed</p>
+            <p className="ops-quiet-sub">No merged pull requests this day.</p>
+          </section>
+        ) : (
+          <>
+            <section className="ops-card ops-repos ops-day-repos">
+              <header className="ops-card-head">
+                <h2>By repo</h2>
+                <span>{formatDayLabel(day)}</span>
+              </header>
+              <table className="ops-table">
+                <thead>
+                  <tr>
+                    <th>Repo</th>
+                    <th className="num">PRs</th>
+                    <th className="num">Landed lines</th>
+                    <th className="bar-col">Share</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+                </thead>
+                <tbody>
+                  {summary.repos.map((repo) => (
+                    <tr key={repo.repo}>
+                      <td className="repo">
+                        <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                          {repo.repoName}
+                        </Link>
+                      </td>
+                      <td className="num">{formatNumber(repo.landedWork)}</td>
+                      <td className="num">{formatNumber(repo.landedLines)}</td>
+                      <td className="bar-col">
+                        <span className="ops-table-share">
+                          <span
+                            className="ops-share-fill"
+                            style={{ transform: `scaleX(${repo.landedWork / maxRepoWork})` }}
+                          />
+                          <em>{Math.round((repo.landedWork / dayTotal) * 100)}%</em>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td className="repo">Overall</td>
+                    <td className="num">{formatNumber(summary.landedWork)}</td>
+                    <td className="num">{formatNumber(summary.landedLines)}</td>
+                    <td className="bar-col">
+                      <span className="ops-table-share">
+                        <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
+                        <em>100%</em>
+                      </span>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </section>
 
-          <section className="ops-card ops-merges-card">
-            <header className="ops-card-head">
-              <h2>Every merge</h2>
-              <span>
-                {summary.landedWork} {plural(summary.landedWork, 'PR')}
-              </span>
-            </header>
-            <MergePills prs={summary.prs} />
-          </section>
-        </>
-      )}
+            <section className="ops-card ops-merges-card">
+              <header className="ops-card-head">
+                <h2>Every merge</h2>
+                <span>
+                  {summary.landedWork} {plural(summary.landedWork, 'PR')}
+                </span>
+              </header>
+              <MergePills prs={summary.prs} />
+            </section>
+          </>
+        )
+      })()}
     </OpsShell>
   )
 }

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { formatDayLabel, plural } from '~/lib/domain'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { IconBack } from '~/components/variants/icons'
+import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { requireDigest } from '~/server/guards'
@@ -16,6 +17,9 @@ export const Route = createFileRoute('/digest')({
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: () => requireDigest(),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="digest" />,
   component: DigestPage,
 })
 
@@ -30,13 +34,13 @@ function DigestPage() {
   return (
     <OpsShell active="digest">
       <header className="ops-head">
-        <div className="ops-title-wrap">
+        <div className="ops-title-wrap ops-title-inline">
           <Link className="ops-back" to="/history">
-            ← History
+            <IconBack /> History
           </Link>
           <h1 className="ops-title">Weekly digest</h1>
           <span className="ops-date">
-            {formatDayLabel(digest.weekStart)} – {formatDayLabel(digest.weekEnd)} · Europe/London
+            {formatDayLabel(digest.weekStart)} – {formatDayLabel(digest.weekEnd)} · {TIME_ZONE_LABEL}
           </span>
         </div>
       </header>
