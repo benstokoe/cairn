@@ -781,16 +781,6 @@ button.ops-cell:active {
   white-space: nowrap;
 }
 
-.ops-today .ops-pills {
-  max-height: 258px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: -4px;
-  padding: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
-}
-
 .ops-day-detail .ops-pill,
 .ops-merges-card .ops-pill {
   padding-inline: 20px;
