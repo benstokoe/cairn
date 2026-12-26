@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsShell } from '~/components/ops/OpsShell'
 import { IconArrow, IconChart, IconFlame } from '~/components/variants/icons'
 import { addDays, formatDayLabel, heatLevel, plural } from '~/lib/domain'
@@ -233,20 +234,7 @@ function TodayView({ data }: { data: DashboardData }) {
               </div>
             </div>
           ) : (
-            <ul className="ops-merges">
-              {today.prs.map((pr) => (
-                <li key={`${pr.repo}#${pr.number}`}>
-                  <a className="ops-merge" href={pr.url} target="_blank" rel="noreferrer">
-                    <span className="ops-merge-top">
-                      <span className="ops-merge-repo">{pr.repoName}</span>
-                      <span className="ops-merge-num">#{pr.number}</span>
-                      <span className="ops-merge-lines">+{formatNumber(pr.landedLines)}</span>
-                    </span>
-                    <span className="ops-merge-title">{pr.title}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <MergePills prs={today.prs} />
           )}
         </section>
       </div>

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
+import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsShell } from '~/components/ops/OpsShell'
 import { IconCheck } from '~/components/variants/icons'
 import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
@@ -162,20 +163,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                   <strong>{formatNumber(selectedDay.landedLines)}</strong>
                 </div>
               </div>
-              <ul className="ops-merges">
-                {selectedDay.prs.map((pr) => (
-                  <li key={`${pr.repo}#${pr.number}`}>
-                    <a className="ops-merge" href={pr.url} target="_blank" rel="noreferrer">
-                      <span className="ops-merge-top">
-                        <span className="ops-merge-repo">{pr.repoName}</span>
-                        <span className="ops-merge-num">#{pr.number}</span>
-                        <span className="ops-merge-lines">+{formatNumber(pr.landedLines)}</span>
-                      </span>
-                      <span className="ops-merge-title">{pr.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <div className="ops-day-pills">
+                <MergePills prs={selectedDay.prs} />
+              </div>
             </>
           )}
         </section>

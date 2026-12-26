@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, plural } from '~/lib/domain'
@@ -87,20 +88,7 @@ function DayPage() {
                 {summary.landedWork} {plural(summary.landedWork, 'PR')}
               </span>
             </header>
-            <ul className="ops-merges ops-merges-full">
-              {summary.prs.map((pr) => (
-                <li key={`${pr.repo}#${pr.number}`}>
-                  <a className="ops-merge" href={pr.url} target="_blank" rel="noreferrer">
-                    <span className="ops-merge-top">
-                      <span className="ops-merge-repo">{pr.repoName}</span>
-                      <span className="ops-merge-num">#{pr.number}</span>
-                      <span className="ops-merge-lines">+{formatNumber(pr.landedLines)}</span>
-                    </span>
-                    <span className="ops-merge-title">{pr.title}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <MergePills prs={summary.prs} />
           </section>
         </>
       )}
