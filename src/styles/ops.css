@@ -1847,6 +1847,10 @@ button.ops-cell:active {
   gap: 14px;
 }
 
+.ops-loading-tiles.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .ops-skeleton-tile {
   height: 168px;
   border-radius: 22px;

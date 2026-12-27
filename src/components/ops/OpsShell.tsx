@@ -63,12 +63,12 @@ export function OpsShell({
   )
 }
 
-export type OpsLoadingVariant = 'today' | 'history' | 'all-time' | 'digest' | 'detail'
+export type OpsLoadingVariant = 'today' | 'history' | 'all-time' | 'digest' | 'repo' | 'day'
 
-function LoadingTiles() {
+function LoadingTiles({ count = 4 }: { count?: number }) {
   return (
-    <div className="ops-loading-tiles">
-      {[0, 1, 2, 3].map((index) => (
+    <div className={`ops-loading-tiles${count === 3 ? ' is-three' : ''}`}>
+      {Array.from({ length: count }, (_, index) => (
         <span className="ops-skeleton ops-skeleton-tile" key={index} />
       ))}
     </div>
@@ -82,7 +82,7 @@ export function OpsLoading({
   active?: 'today' | 'history' | 'digest'
   variant?: OpsLoadingVariant
 }) {
-  const back = variant === 'digest' || variant === 'detail'
+  const back = variant === 'digest' || variant === 'repo' || variant === 'day'
   const toggle = variant === 'history' || variant === 'all-time'
   return (
     <OpsShell active={active}>
@@ -121,7 +121,13 @@ export function OpsLoading({
               <span className="ops-skeleton ops-skeleton-card" />
             </div>
           </>
-        ) : variant === 'detail' ? (
+        ) : variant === 'repo' ? (
+          <>
+            <LoadingTiles count={3} />
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : variant === 'day' ? (
           <>
             <span className="ops-skeleton ops-skeleton-card is-chart" />
             <span className="ops-skeleton ops-skeleton-card" />
