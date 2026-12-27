@@ -2650,10 +2650,26 @@ button.ops-cell:active {
 
 /* wave 11: weekday gutter at 390, week tick format, 44px tap boxes */
 @media (max-width: 640px) {
+  .ops-hist-heat {
+    scroll-snap-type: x proximity;
+  }
   .ops-hist-row {
     grid-template-columns: auto repeat(12, 44px);
     width: max-content;
     min-width: 100%;
+  }
+  .ops-hist-col {
+    scroll-snap-align: end;
+  }
+  .ops-hist-scroll::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 8px;
+    left: 24px;
+    width: 14px;
+    pointer-events: none;
+    background: linear-gradient(to right, var(--ops-surface), transparent);
   }
   .ops-hist-row .ops-hist-weekdays {
     display: grid;
@@ -2665,18 +2681,24 @@ button.ops-cell:active {
     padding-right: 6px;
     background: var(--ops-surface);
   }
+  .ops-bars-weeks {
+    position: relative;
+    padding-bottom: 20px;
+  }
   .ops-bars-weeks .ops-bar-tick {
     display: none;
+    position: absolute;
+    bottom: 0;
   }
   .ops-bars-weeks .ops-bar-col:first-child .ops-bar-tick,
   .ops-bars-weeks .ops-bar-col:last-child .ops-bar-tick {
     display: block;
   }
   .ops-bars-weeks .ops-bar-col:first-child .ops-bar-tick {
-    justify-self: start;
+    left: 0;
   }
   .ops-bars-weeks .ops-bar-col:last-child .ops-bar-tick {
-    justify-self: end;
+    right: 0;
   }
   .ops-back,
   .ops-toggle a,
