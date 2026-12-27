@@ -48,7 +48,6 @@ function DayPage() {
       </header>
 
       {(() => {
-        const maxRepoWork = Math.max(1, ...summary.repos.map((repo) => repo.landedWork))
         const dayTotal = Math.max(1, summary.landedWork)
         return summary.landedWork === 0 ? (
           <section className="ops-card ops-quiet ops-quiet-page">
@@ -94,7 +93,7 @@ function DayPage() {
                         <span className="ops-table-share">
                           <span
                             className="ops-share-fill"
-                            style={{ transform: `scaleX(${repo.landedWork / maxRepoWork})` }}
+                            style={{ transform: `scaleX(${repo.landedWork / dayTotal})` }}
                           />
                           <em>{Math.round((repo.landedWork / dayTotal) * 100)}%</em>
                         </span>

@@ -2085,15 +2085,15 @@ button.ops-cell:active {
 @media (max-width: 640px) {
   .ops-hist-heat {
     padding-bottom: 6px;
+    overflow-x: visible;
   }
   .ops-hist-row {
-    grid-template-columns: auto repeat(12, 44px);
-    gap: 5px;
+    gap: 3px;
   }
   .ops-hist-heat .ops-cell {
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 8px;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 5px;
   }
 }
 .ops-hist-top {
@@ -2230,4 +2230,44 @@ button.ops-cell:active {
   .ops-digest-days .ops-bar-col {
     grid-template-rows: auto 76px auto;
   }
+}
+
+/* wave 4: real table cells, honest share scale, full-width months, compact today */
+.ops-table th.bar-col,
+.ops-table td.bar-col {
+  display: table-cell;
+}
+.ops-table-share .ops-share-fill {
+  min-width: 0;
+  max-width: none;
+}
+.ops-months {
+  max-width: none;
+}
+.ops-bars-months {
+  justify-content: space-between;
+  gap: 6px;
+}
+.ops-bars-months .ops-bar-col {
+  flex: 1 1 0;
+  max-width: 96px;
+}
+.ops-months .ops-bar-track {
+  max-width: none;
+}
+.ops-today > .ops-pills {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.ops-tile {
+  display: flex;
+  flex-direction: column;
+}
+.ops-tile-foot {
+  margin-top: auto;
+}
+.ops-table-share .ops-share-fill {
+  transform-origin: right center;
 }

@@ -84,7 +84,6 @@ function TodayView({ data }: { data: DashboardData }) {
     (best, day) => (day.landedWork > best.landedWork ? day : best),
     data.days[0],
   )
-  const maxRepoWork = Math.max(1, ...today.repos.map((repo) => repo.landedWork))
 
   return (
     <OpsShell active="today">
@@ -256,7 +255,7 @@ function TodayView({ data }: { data: DashboardData }) {
                   <span className="ops-table-share">
                     <span
                       className="ops-share-fill"
-                      style={{ transform: `scaleX(${repo.landedWork / maxRepoWork})` }}
+                      style={{ transform: `scaleX(${repo.landedWork / Math.max(1, today.landedWork)})` }}
                     />
                     <em>{Math.round((repo.landedWork / Math.max(1, today.landedWork)) * 100)}%</em>
                   </span>

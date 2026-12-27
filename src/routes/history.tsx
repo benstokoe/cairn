@@ -48,7 +48,6 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
   }
 
   const maxWeekWork = Math.max(1, ...data.weeks.map((week) => week.landedWork))
-  const maxRepoWork = Math.max(1, ...data.repoTotals.map((repo) => repo.landedWork))
   const currentWeekStart = weekStart(data.today)
 
   return (
@@ -180,7 +179,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                   <span className="ops-table-share">
                     <span
                       className="ops-share-fill"
-                      style={{ transform: `scaleX(${repo.landedWork / maxRepoWork})` }}
+                      style={{
+                        transform: `scaleX(${repo.landedWork / Math.max(1, data.overall.landedWork)})`,
+                      }}
                     />
                     <em>{Math.round((repo.landedWork / Math.max(1, data.overall.landedWork)) * 100)}%</em>
                   </span>

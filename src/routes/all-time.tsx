@@ -47,7 +47,6 @@ function AllTimePage() {
   }
   const months = [...monthMap.values()].sort((a, b) => a.month.localeCompare(b.month))
   const maxMonth = Math.max(1, ...months.map((month) => month.landedWork))
-  const maxRepo = Math.max(1, ...data.repoTotals.map((repo) => repo.landedWork))
 
   return (
     <OpsShell active="history">
@@ -169,7 +168,9 @@ function AllTimePage() {
                   <span className="ops-table-share">
                     <span
                       className="ops-share-fill"
-                      style={{ transform: `scaleX(${repo.landedWork / maxRepo})` }}
+                      style={{
+                        transform: `scaleX(${repo.landedWork / Math.max(1, data.overall.landedWork)})`,
+                      }}
                     />
                     <em>{Math.round((repo.landedWork / Math.max(1, data.overall.landedWork)) * 100)}%</em>
                   </span>
