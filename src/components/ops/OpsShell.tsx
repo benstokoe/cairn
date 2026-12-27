@@ -95,12 +95,23 @@ export function OpsError({
 }) {
   return (
     <OpsShell active={active}>
-      <div className="ops-error">
-        <h1>Cairn could not load GitHub data</h1>
-        <p className="ops-error-message">{message}</p>
-        <p className="ops-error-hint">
-          If your GitHub session expired, <a href="/auth/logout">sign out</a> and sign in again.
+      <div className="ops-error" role="alert">
+        <h1>GitHub is having a moment</h1>
+        <p className="ops-error-lede">
+          Cairn could not load your merged pull requests. Try again in a minute.
         </p>
+        <div className="ops-error-actions">
+          <button className="ops-btn" type="button" onClick={() => window.location.reload()}>
+            Retry
+          </button>
+          <a className="ops-inline-link" href="/auth/logout">
+            Sign out
+          </a>
+        </div>
+        <details className="ops-error-details">
+          <summary>Technical details</summary>
+          <p className="ops-error-message">{message}</p>
+        </details>
       </div>
     </OpsShell>
   )

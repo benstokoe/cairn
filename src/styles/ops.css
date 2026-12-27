@@ -2067,3 +2067,119 @@ button.ops-cell:active {
     gap: 8px;
   }
 }
+
+/* wave 2: single-row heatmap, error state, quiet page, month chart, repo list */
+.ops-hist-heat {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.ops-hist-row {
+  display: grid;
+  grid-template-columns: auto repeat(12, minmax(0, 1fr));
+  gap: 5px;
+  align-items: stretch;
+}
+.ops-hist-col {
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  min-width: 0;
+}
+.ops-hist-heat .ops-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+}
+.ops-hist-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (max-width: 640px) {
+  .ops-hist-heat {
+    padding-bottom: 6px;
+  }
+  .ops-hist-row {
+    grid-template-columns: auto repeat(12, 44px);
+    gap: 5px;
+  }
+  .ops-hist-heat .ops-cell {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+}
+.ops-hist-top {
+  align-items: start;
+}
+.ops-day-detail .ops-pills {
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.ops-error {
+  max-width: 560px;
+  display: grid;
+  gap: 12px;
+}
+.ops-error-lede {
+  margin: 0;
+}
+.ops-error-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ops-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ops-pill-bg);
+  color: var(--ops-pill-meta);
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 20px;
+  cursor: pointer;
+}
+.ops-btn:hover {
+  background: var(--ops-pill-hover);
+}
+.ops-error-details {
+  font-size: 13px;
+  color: var(--ops-muted);
+}
+.ops-error-details summary {
+  cursor: pointer;
+}
+.ops-error-details .ops-error-message {
+  margin-top: 8px;
+}
+.ops-quiet-page {
+  min-height: 360px;
+}
+.ops-quiet-links {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.ops-months {
+  max-width: 680px;
+}
+.ops-repo-prs .ops-merges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .ops-head {
+    flex-wrap: wrap;
+  }
+  .ops-head .ops-date,
+  .ops-head .ops-title-wrap .ops-date {
+    flex-basis: 100%;
+  }
+  .ops-bars .ops-bar-col:nth-child(even) .ops-bar-label {
+    visibility: hidden;
+  }
+}

@@ -110,7 +110,7 @@ function AllTimePage() {
         </div>
       </section>
 
-      <section className="ops-card ops-weeks">
+      <section className="ops-card ops-weeks ops-months">
         <header className="ops-card-head">
           <h2>Month by month</h2>
           <span>

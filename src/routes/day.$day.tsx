@@ -55,6 +55,14 @@ function DayPage() {
             <div className="ops-quiet-num">0</div>
             <p className="ops-quiet-title">Quiet day — nothing landed</p>
             <p className="ops-quiet-sub">No merged pull requests this day.</p>
+            <div className="ops-quiet-links">
+              <Link className="ops-inline-link" to="/history">
+                Back to History
+              </Link>
+              <Link className="ops-inline-link" to="/all-time">
+                See all time
+              </Link>
+            </div>
           </section>
         ) : (
           <>

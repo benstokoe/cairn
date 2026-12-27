@@ -152,10 +152,7 @@ function DigestPage() {
         </section>
       </div>
 
-      <p className="ops-digest-foot">
-        Same numbers in your inbox with <code>bun run digest</code> — sends via Resend when{' '}
-        <code>RESEND_API_KEY</code> is set, otherwise prints.
-      </p>
+      <p className="ops-digest-foot">These are the same numbers that go out in the weekly digest.</p>
     </OpsShell>
   )
 }

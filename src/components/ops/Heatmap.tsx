@@ -4,7 +4,6 @@ import type { DaySummary } from '~/server/dashboard'
 
 const WEEKDAY_LABELS: Record<number, string> = { 0: 'Mon', 2: 'Wed', 4: 'Fri' }
 const WEEKDAY_SHORT: Record<number, string> = { 0: 'M', 2: 'W', 4: 'F' }
-const WEEKS_PER_ROW = 6
 
 export function ActivityHeatmap({
   weeks,
@@ -19,71 +18,68 @@ export function ActivityHeatmap({
   selected?: string
   onPick?: (day: string) => void
 }) {
-  const rows = [weeks.slice(0, WEEKS_PER_ROW), weeks.slice(WEEKS_PER_ROW)].filter((row) => row.length > 0)
   return (
     <div className="ops-hist-heat">
-      {rows.map((row, rowIndex) => (
-        <div className="ops-hist-row" key={row[0]?.startDay ?? rowIndex}>
-          <div className="ops-hist-weekdays" aria-hidden="true">
-            {Array.from({ length: 7 }, (_, index) => (
-              <span className="ops-hist-weekday" key={index}>
-                {WEEKDAY_LABELS[index] ? (
-                  <>
-                    <span className="ops-hist-weekday-full">{WEEKDAY_LABELS[index]}</span>
-                    <span className="ops-hist-weekday-short">{WEEKDAY_SHORT[index]}</span>
-                  </>
-                ) : null}
-              </span>
-            ))}
-          </div>
-          {row.map((week) => (
-            <div className="ops-hist-col" key={week.startDay}>
-              {Array.from({ length: 7 }, (_, index) => {
-                const day = addDays(week.startDay, index)
-                const summary = days.get(day)
-                const isFuture = day > today || !summary
-                const count = summary?.landedWork ?? 0
-                const classes = [
-                  'ops-cell',
-                  isFuture ? 'is-future' : `heat-${heatLevel(count)}`,
-                  day === today ? 'is-today' : '',
-                  day === selected ? 'is-selected' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')
-                if (isFuture) return <span className={classes} key={day} />
-                const label =
-                  count === 0
-                    ? `${formatDayLabel(day)}: quiet day — nothing landed`
-                    : `${formatDayLabel(day)}: ${count} ${plural(count, 'pull request')} merged`
-                if (onPick) {
-                  return (
-                    <button
-                      type="button"
-                      className={classes}
-                      key={day}
-                      aria-label={label}
-                      aria-pressed={day === selected}
-                      title={label}
-                      onClick={() => onPick(day)}
-                    />
-                  )
-                }
-                return (
-                  <Link
-                    className={classes}
-                    key={day}
-                    to="/history"
-                    search={{ day }}
-                    title={label}
-                    aria-label={label}
-                  />
-                )
-              })}
-            </div>
+      <div className="ops-hist-row">
+        <div className="ops-hist-weekdays" aria-hidden="true">
+          {Array.from({ length: 7 }, (_, index) => (
+            <span className="ops-hist-weekday" key={index}>
+              {WEEKDAY_LABELS[index] ? (
+                <>
+                  <span className="ops-hist-weekday-full">{WEEKDAY_LABELS[index]}</span>
+                  <span className="ops-hist-weekday-short">{WEEKDAY_SHORT[index]}</span>
+                </>
+              ) : null}
+            </span>
           ))}
         </div>
-      ))}
+        {weeks.map((week) => (
+          <div className="ops-hist-col" key={week.startDay}>
+            {Array.from({ length: 7 }, (_, index) => {
+              const day = addDays(week.startDay, index)
+              const summary = days.get(day)
+              const isFuture = day > today || !summary
+              const count = summary?.landedWork ?? 0
+              const classes = [
+                'ops-cell',
+                isFuture ? 'is-future' : `heat-${heatLevel(count)}`,
+                day === today ? 'is-today' : '',
+                day === selected ? 'is-selected' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+              if (isFuture) return <span className={classes} key={day} />
+              const label =
+                count === 0
+                  ? `${formatDayLabel(day)}: quiet day — nothing landed`
+                  : `${formatDayLabel(day)}: ${count} ${plural(count, 'pull request')} merged`
+              if (onPick) {
+                return (
+                  <button
+                    type="button"
+                    className={classes}
+                    key={day}
+                    aria-label={label}
+                    aria-pressed={day === selected}
+                    title={label}
+                    onClick={() => onPick(day)}
+                  />
+                )
+              }
+              return (
+                <Link
+                  className={classes}
+                  key={day}
+                  to="/history"
+                  search={{ day }}
+                  title={label}
+                  aria-label={label}
+                />
+              )
+            })}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

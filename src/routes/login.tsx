@@ -54,12 +54,13 @@ function LoginPage() {
             </a>
           ) : (
             <p className="ops-login-error" role="alert">
-              GitHub sign-in is not configured. Set {info.missing.join(' and ')} and restart the server.
+              GitHub sign-in is not available right now. Try again later.
             </p>
           )}
 
           <p className="ops-login-note">
-            Single-user, read-only. Your GitHub token stays in a signed, httpOnly cookie on this server.
+            Single-user and read-only. Cairn only reads the pull requests you merged and never writes to
+            GitHub.
           </p>
         </section>
       </main>
