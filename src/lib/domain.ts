@@ -109,6 +109,11 @@ export function formatWeekLabel(day: string): string {
 
 const LOCKFILES = new Set(['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'bun.lockb'])
 
+export function formatWeekTick(day: string): string {
+  const [, month, date] = parseDay(day)
+  return `${date}/${month}`
+}
+
 export function isExcludedPath(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, '/')
   const segments = normalized.split('/')

@@ -2151,7 +2151,7 @@ button.ops-cell:active {
   margin-top: 14px;
 }
 .ops-months {
-  max-width: 680px;
+  max-width: none;
 }
 .ops-repo-prs .ops-merges {
   display: grid;
@@ -2405,6 +2405,15 @@ button.ops-cell:active {
   font-size: 12px;
   color: var(--ops-muted);
 }
+.ops-months-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.ops-months-table {
+  margin-top: 0;
+}
 .ops-months-chart {
   overflow-x: auto;
   padding-bottom: 2px;
@@ -2515,5 +2524,82 @@ button.ops-cell:active {
   .ops-day-quiet {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+}
+
+/* wave 8: zero-count week bar, month detail, mobile week ticks, foot contrast, repo rows */
+.ops-week-day.is-today .ops-week-bar {
+  background: rgba(255, 255, 255, 0.3);
+}
+.ops-digest-foot {
+  color: var(--ops-muted);
+}
+.ops-bar-tick {
+  display: none;
+  font-size: 11px;
+  color: var(--ops-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ops-repo-pr-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ops-repo-pr {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--ops-line);
+  color: var(--ops-ink);
+  text-decoration: none;
+}
+.ops-repo-pr:hover .ops-repo-pr-title {
+  color: var(--ops-accent-ink);
+}
+.ops-repo-pr-num {
+  font-size: 13px;
+  color: var(--ops-muted);
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+.ops-repo-pr-title {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ops-repo-pr-lines {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ops-accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  .ops-months-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+@media (max-width: 640px) {
+  .ops-bars-weeks .ops-bar-label {
+    display: none;
+  }
+  .ops-bar-tick {
+    display: block;
+    font-size: 10px;
+  }
+  .ops-bars-weeks .ops-bar-value {
+    font-size: 10px;
+  }
+  .ops-bars-weeks .ops-bar-col:nth-child(odd) .ops-bar-tick {
+    visibility: hidden;
+  }
+  .ops-bars-weeks {
+    gap: 4px;
   }
 }

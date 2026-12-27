@@ -119,30 +119,50 @@ function AllTimePage() {
               : '—'}
           </span>
         </header>
-        <div className="ops-months-chart">
-          <div className="ops-months-bars">
-            {months.map((month) => {
-              const height =
-                month.landedWork === 0 ? 2 : Math.max(4, Math.round((month.landedWork / maxMonth) * 100))
-              return (
-                <div
-                  className="ops-month"
-                  key={month.month}
-                  title={`${month.label}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines`}
-                >
-                  <span className="ops-bar-value">{month.landedWork}</span>
-                  <span className="ops-month-track">
-                    <span className="ops-month-fill" style={{ transform: `scaleY(${height / 100})` }} />
-                  </span>
-                </div>
-              )
-            })}
+        <div className="ops-months-wrap">
+          <div className="ops-months-chart">
+            <div className="ops-months-bars">
+              {months.map((month) => {
+                const height =
+                  month.landedWork === 0 ? 0 : Math.max(4, Math.round((month.landedWork / maxMonth) * 100))
+                return (
+                  <div
+                    className="ops-month"
+                    key={month.month}
+                    title={`${month.label}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines`}
+                  >
+                    <span className="ops-bar-value">{month.landedWork}</span>
+                    <span className="ops-month-track">
+                      <span className="ops-month-fill" style={{ transform: `scaleY(${height / 100})` }} />
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="ops-months-labels" aria-hidden="true">
+              {months.map((month) => (
+                <span key={month.month}>{month.label}</span>
+              ))}
+            </div>
           </div>
-          <div className="ops-months-labels" aria-hidden="true">
-            {months.map((month) => (
-              <span key={month.month}>{month.label}</span>
-            ))}
-          </div>
+          <table className="ops-table ops-months-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th className="num">PRs</th>
+                <th className="num">Landed lines</th>
+              </tr>
+            </thead>
+            <tbody>
+              {months.map((month) => (
+                <tr key={month.month}>
+                  <td className="repo">{month.label}</td>
+                  <td className="num">{formatNumber(month.landedWork)}</td>
+                  <td className="num">{formatNumber(month.landedLines)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

@@ -9,6 +9,7 @@ import {
   daysBetween,
   formatDayLabel,
   formatWeekLabel,
+  formatWeekTick,
   plural,
   TIME_ZONE_LABEL,
   weekStart,
@@ -171,7 +172,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
           <h2>Week by week</h2>
           <span>Merged PRs per week · outline = this week</span>
         </header>
-        <div className="ops-bars">
+        <div className="ops-bars ops-bars-weeks">
           {data.weeks.map((week) => {
             const height =
               week.landedWork === 0 ? 2 : Math.max(8, Math.round((week.landedWork / maxWeekWork) * 100))
@@ -186,6 +187,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                   <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
                 </span>
                 <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
+                <span className="ops-bar-tick" aria-hidden="true">
+                  {formatWeekTick(week.startDay)}
+                </span>
               </div>
             )
           })}

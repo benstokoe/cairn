@@ -7,7 +7,7 @@ export function WeekStrip({ days, highlight }: { days: WeekStripDay[]; highlight
   return (
     <div className="ops-week-row">
       {days.map((day, index) => {
-        const height = day.landedWork === 0 ? 0.03 : Math.max(0.18, day.landedWork / max)
+        const height = day.landedWork === 0 ? 0 : Math.max(0.18, day.landedWork / max)
         return (
           <div
             className={`ops-week-day${day.day === highlight ? ' is-today' : ''}${day.isFuture ? ' is-future' : ''}`}
