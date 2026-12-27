@@ -2034,7 +2034,7 @@ button.ops-cell:active {
     gap: 10px;
   }
   .ops-merges-card .ops-pills,
-.ops-day-detail .ops-pills {
+  .ops-day-detail .ops-pills {
     grid-template-columns: 1fr;
     gap: 6px;
   }
