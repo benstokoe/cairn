@@ -2603,3 +2603,34 @@ button.ops-cell:active {
     gap: 4px;
   }
 }
+
+/* wave 9: zero tiles empty, tile meters, streak dots */
+.ops-week-day.is-zero .ops-week-bar,
+.ops-week-day.is-today.is-zero .ops-week-bar {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.ops-week-day.is-today.is-zero .ops-week-bar {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.ops-tile-meter {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ops-line);
+}
+.ops-streak-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ops-streak-dot {
+  width: 14px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ops-line);
+}
+.ops-streak-dot.is-on {
+  background: var(--ops-accent);
+}

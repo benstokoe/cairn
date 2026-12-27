@@ -100,7 +100,7 @@ function DigestPage() {
             <div className="ops-bars ops-bars-seven">
               {digest.days.map((day) => {
                 const height =
-                  day.landedWork === 0 ? 2 : Math.max(8, Math.round((day.landedWork / maxDay) * 100))
+                  day.landedWork === 0 ? 0 : Math.max(8, Math.round((day.landedWork / maxDay) * 100))
                 return (
                   <div className="ops-bar-col" key={day.day}>
                     <span className="ops-bar-value">{day.landedWork}</span>

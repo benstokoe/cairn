@@ -105,7 +105,7 @@ function RepoPage() {
         <div className="ops-bars ops-bars-weeks">
           {detail.weeks.map((week) => {
             const height =
-              week.landedWork === 0 ? 2 : Math.max(8, Math.round((week.landedWork / maxWeek) * 100))
+              week.landedWork === 0 ? 0 : Math.max(8, Math.round((week.landedWork / maxWeek) * 100))
             return (
               <div
                 className={`ops-bar-col${week.startDay === currentWeekStart ? ' is-current' : ''}`}

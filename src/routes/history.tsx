@@ -175,7 +175,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
         <div className="ops-bars ops-bars-weeks">
           {data.weeks.map((week) => {
             const height =
-              week.landedWork === 0 ? 2 : Math.max(8, Math.round((week.landedWork / maxWeekWork) * 100))
+              week.landedWork === 0 ? 0 : Math.max(8, Math.round((week.landedWork / maxWeekWork) * 100))
             return (
               <div
                 className={`ops-bar-col${week.startDay === currentWeekStart ? ' is-current' : ''}`}

@@ -153,6 +153,22 @@ function TodayView({ data }: { data: DashboardData }) {
             <span className="ops-tile-sub">
               {today.repos.length} {plural(today.repos.length, 'repo')} landed work today
             </span>
+            <div className="ops-tile-meter">
+              <div className="ops-goal-row">
+                <span className="ops-goal-label">Repos active today</span>
+                <span className="ops-goal-count">
+                  {today.repos.length} of {formatNumber(data.trackedRepos.length)}
+                </span>
+              </div>
+              <span className="ops-goal-track">
+                <span
+                  className="ops-goal-fill"
+                  style={{
+                    transform: `scaleX(${Math.min(1, today.repos.length / Math.max(1, data.trackedRepos.length))})`,
+                  }}
+                />
+              </span>
+            </div>
           </div>
         </div>
 
@@ -169,6 +185,19 @@ function TodayView({ data }: { data: DashboardData }) {
           </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">consecutive days with landed work</span>
+            <div className="ops-tile-meter">
+              <div className="ops-goal-row">
+                <span className="ops-goal-label">This week</span>
+                <span className="ops-goal-count">
+                  {data.weekSoFar.days.filter((day) => day.landedWork > 0).length} of 7 days landed
+                </span>
+              </div>
+              <span className="ops-streak-dots" aria-hidden="true">
+                {data.weekSoFar.days.map((day) => (
+                  <span className={`ops-streak-dot${day.landedWork > 0 ? ' is-on' : ''}`} key={day.day} />
+                ))}
+              </span>
+            </div>
           </div>
         </div>
       </section>

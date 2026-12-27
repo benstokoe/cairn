@@ -10,7 +10,7 @@ export function WeekStrip({ days, highlight }: { days: WeekStripDay[]; highlight
         const height = day.landedWork === 0 ? 0 : Math.max(0.18, day.landedWork / max)
         return (
           <div
-            className={`ops-week-day${day.day === highlight ? ' is-today' : ''}${day.isFuture ? ' is-future' : ''}`}
+            className={`ops-week-day${day.day === highlight ? ' is-today' : ''}${day.isFuture ? ' is-future' : ''}${day.landedWork === 0 ? ' is-zero' : ''}`}
             key={day.day}
             title={`${day.landedWork} merged`}
           >
