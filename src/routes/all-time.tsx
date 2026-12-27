@@ -22,7 +22,19 @@ export const Route = createFileRoute('/all-time')({
   component: AllTimePage,
 })
 
-type MonthTotal = { month: string; label: string; landedWork: number; landedLines: number }
+type MonthTotal = {
+  month: string
+  label: string
+  landedWork: number
+  landedLines: number
+  days: number
+  totalDays: number
+}
+
+function daysInMonth(month: string): number {
+  const [year, m] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, m, 0)).getUTCDate()
+}
 
 function monthLabel(month: string): string {
   const [year, m] = month.split('-').map(Number)
@@ -40,9 +52,17 @@ function AllTimePage() {
   const monthMap = new Map<string, MonthTotal>()
   for (const day of data.days) {
     const month = day.day.slice(0, 7)
-    const current = monthMap.get(month) ?? { month, label: monthLabel(month), landedWork: 0, landedLines: 0 }
+    const current = monthMap.get(month) ?? {
+      month,
+      label: monthLabel(month),
+      landedWork: 0,
+      landedLines: 0,
+      days: 0,
+      totalDays: daysInMonth(month),
+    }
     current.landedWork += day.landedWork
     current.landedLines += day.landedLines
+    current.days += 1
     monthMap.set(month, current)
   }
   const months = [...monthMap.values()].sort((a, b) => a.month.localeCompare(b.month))
@@ -125,11 +145,12 @@ function AllTimePage() {
               {months.map((month) => {
                 const height =
                   month.landedWork === 0 ? 0 : Math.max(4, Math.round((month.landedWork / maxMonth) * 100))
+                const partial = month.days < month.totalDays
                 return (
                   <div
-                    className="ops-month"
+                    className={`ops-month${partial ? ' is-partial' : ''}`}
                     key={month.month}
-                    title={`${month.label}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines`}
+                    title={`${month.label}${partial ? ' (partial month)' : ''}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines${partial ? `, ${month.days} of ${month.totalDays} days in data` : ''}`}
                   >
                     <span className="ops-bar-value">{month.landedWork}</span>
                     <span className="ops-month-track">
@@ -141,9 +162,15 @@ function AllTimePage() {
             </div>
             <div className="ops-months-labels" aria-hidden="true">
               {months.map((month) => (
-                <span key={month.month}>{month.label}</span>
+                <span key={month.month} className={month.days < month.totalDays ? 'is-partial' : undefined}>
+                  {month.label}
+                  {month.days < month.totalDays ? <sup>*</sup> : null}
+                </span>
               ))}
             </div>
+            {months.some((month) => month.days < month.totalDays) ? (
+              <p className="ops-months-note">* partial month — fewer days of data than the month holds</p>
+            ) : null}
           </div>
           <table className="ops-table ops-months-table">
             <thead>
@@ -156,7 +183,14 @@ function AllTimePage() {
             <tbody>
               {months.map((month) => (
                 <tr key={month.month}>
-                  <td className="repo">{month.label}</td>
+                  <td className="repo">
+                    {month.label}
+                    {month.days < month.totalDays ? (
+                      <span className="ops-partial-tag">
+                        partial · {month.days}/{month.totalDays} days
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="num">{formatNumber(month.landedWork)}</td>
                   <td className="num">{formatNumber(month.landedLines)}</td>
                 </tr>

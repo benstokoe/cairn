@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
-import { formatDayLabel, formatWeekLabel, formatWeekTick, plural, weekStart } from '~/lib/domain'
+import { formatDayLabel, formatWeekLabel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { RepoDetail } from '~/server/alltime'
@@ -118,7 +118,7 @@ function RepoPage() {
                 </span>
                 <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
                 <span className="ops-bar-tick" aria-hidden="true">
-                  {formatWeekTick(week.startDay)}
+                  {formatWeekLabel(week.startDay)}
                 </span>
               </div>
             )

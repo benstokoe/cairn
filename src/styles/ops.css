@@ -2596,9 +2596,6 @@ button.ops-cell:active {
   .ops-bars-weeks .ops-bar-value {
     font-size: 10px;
   }
-  .ops-bars-weeks .ops-bar-col:nth-child(odd) .ops-bar-tick {
-    visibility: hidden;
-  }
   .ops-bars-weeks {
     gap: 4px;
   }
@@ -2649,4 +2646,84 @@ button.ops-cell:active {
   .ops-bars-weeks {
     gap: 3px;
   }
+}
+
+/* wave 11: weekday gutter at 390, week tick format, 44px tap boxes */
+@media (max-width: 640px) {
+  .ops-hist-row {
+    grid-template-columns: auto repeat(12, 44px);
+    width: max-content;
+    min-width: 100%;
+  }
+  .ops-hist-row .ops-hist-weekdays {
+    display: grid;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    align-self: stretch;
+    padding-left: 2px;
+    padding-right: 6px;
+    background: var(--ops-surface);
+  }
+  .ops-bars-weeks .ops-bar-tick {
+    display: none;
+  }
+  .ops-bars-weeks .ops-bar-col:first-child .ops-bar-tick,
+  .ops-bars-weeks .ops-bar-col:last-child .ops-bar-tick {
+    display: block;
+  }
+  .ops-bars-weeks .ops-bar-col:first-child .ops-bar-tick {
+    justify-self: start;
+  }
+  .ops-bars-weeks .ops-bar-col:last-child .ops-bar-tick {
+    justify-self: end;
+  }
+  .ops-back,
+  .ops-toggle a,
+  .ops-quiet-links a,
+  .ops-error-details summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .ops-toggle a {
+    padding: 0 14px;
+  }
+  .ops-quiet-links a {
+    padding: 0 2px;
+  }
+  .ops-inline-link {
+    position: relative;
+  }
+  .ops-inline-link::after {
+    content: '';
+    position: absolute;
+    inset: -13px -6px;
+  }
+}
+.ops-month.is-partial .ops-month-fill {
+  opacity: 0.45;
+}
+.ops-months-labels .is-partial {
+  color: var(--ops-muted-strong);
+}
+.ops-months-labels sup {
+  font-size: 9px;
+  vertical-align: super;
+}
+.ops-months-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--ops-muted);
+}
+.ops-partial-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ops-fill);
+  color: var(--ops-muted-strong);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
 }

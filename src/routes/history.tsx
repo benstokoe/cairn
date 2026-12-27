@@ -9,7 +9,6 @@ import {
   daysBetween,
   formatDayLabel,
   formatWeekLabel,
-  formatWeekTick,
   plural,
   TIME_ZONE_LABEL,
   weekStart,
@@ -190,7 +189,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                 </span>
                 <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
                 <span className="ops-bar-tick" aria-hidden="true">
-                  {formatWeekTick(week.startDay)}
+                  {formatWeekLabel(week.startDay)}
                 </span>
               </div>
             )
