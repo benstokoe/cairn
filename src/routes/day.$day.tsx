@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { WeekStrip } from '~/components/ops/WeekStrip'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, plural } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
-import type { DaySummary } from '~/server/dashboard'
+import type { DayDetail } from '~/server/alltime'
 import type { DashboardResultOf } from '~/server/fns'
 import { requireDayDetail } from '~/server/guards'
 import opsCss from '~/styles/ops.css?url'
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/day/$day')({
 })
 
 function DayPage() {
-  const result = Route.useLoaderData() as DashboardResultOf<DaySummary>
+  const result = Route.useLoaderData() as DashboardResultOf<DayDetail>
   const { day } = Route.useParams()
   if (result.error !== null || result.data === null) {
     return <OpsError message={result.error ?? 'Not signed in'} active="history" />
@@ -50,15 +51,34 @@ function DayPage() {
       {(() => {
         const dayTotal = Math.max(1, summary.landedWork)
         return summary.landedWork === 0 ? (
-          <section className="ops-card ops-quiet ops-quiet-page">
-            <p className="ops-quiet-title">Quiet day — nothing landed</p>
-            <div className="ops-quiet-links">
-              <Link className="ops-inline-link" to="/history">
-                Back to History
-              </Link>
-              <Link className="ops-inline-link" to="/all-time">
-                See all time
-              </Link>
+          <section className="ops-card ops-quiet ops-day-quiet">
+            <div className="ops-day-quiet-copy">
+              <p className="ops-quiet-title">Quiet day — nothing landed</p>
+              <p className="ops-quiet-sub">A calm day. The week around it tells the story.</p>
+              <div className="ops-quiet-links">
+                <Link className="ops-inline-link" to="/history">
+                  Back to History
+                </Link>
+                <Link className="ops-inline-link" to="/all-time">
+                  See all time
+                </Link>
+              </div>
+            </div>
+            <div className="ops-day-quiet-week">
+              <div className="ops-week">
+                <span className="ops-week-label">That week</span>
+                <WeekStrip days={summary.weekDays} highlight={day} />
+                <p className="ops-week-sum">
+                  {formatNumber(summary.weekLandedWork)} landed · {formatNumber(summary.weekLandedLines)}{' '}
+                  landed lines
+                </p>
+              </div>
+              {summary.weekTop.length > 0 ? (
+                <div className="ops-day-pills">
+                  <span className="ops-week-label">Biggest merges that week</span>
+                  <MergePills prs={summary.weekTop} />
+                </div>
+              ) : null}
             </div>
           </section>
         ) : (

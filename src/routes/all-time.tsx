@@ -119,24 +119,30 @@ function AllTimePage() {
               : '—'}
           </span>
         </header>
-        <div className="ops-bars ops-bars-months">
-          {months.map((month) => {
-            const height =
-              month.landedWork === 0 ? 2 : Math.max(8, Math.round((month.landedWork / maxMonth) * 100))
-            return (
-              <div
-                className="ops-bar-col"
-                key={month.month}
-                title={`${month.label}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines`}
-              >
-                <span className="ops-bar-value">{month.landedWork}</span>
-                <span className="ops-bar-track">
-                  <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
-                </span>
-                <span className="ops-bar-label">{month.label}</span>
-              </div>
-            )
-          })}
+        <div className="ops-months-chart">
+          <div className="ops-months-bars">
+            {months.map((month) => {
+              const height =
+                month.landedWork === 0 ? 2 : Math.max(4, Math.round((month.landedWork / maxMonth) * 100))
+              return (
+                <div
+                  className="ops-month"
+                  key={month.month}
+                  title={`${month.label}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines`}
+                >
+                  <span className="ops-bar-value">{month.landedWork}</span>
+                  <span className="ops-month-track">
+                    <span className="ops-month-fill" style={{ transform: `scaleY(${height / 100})` }} />
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          <div className="ops-months-labels" aria-hidden="true">
+            {months.map((month) => (
+              <span key={month.month}>{month.label}</span>
+            ))}
+          </div>
         </div>
       </section>
 
