@@ -176,7 +176,9 @@ function DigestPage() {
           )}
         </section>
       </div>
-      <p className="ops-digest-foot">These are the same numbers that go out in the weekly digest.</p>
+      <p className="ops-digest-foot">
+        Covers the last full Monday–Sunday week. Emailed weekly through Resend when configured.
+      </p>
     </OpsShell>
   )
 }

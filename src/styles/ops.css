@@ -1098,10 +1098,15 @@ button.ops-cell:active {
 }
 
 .ops-table-share .ops-share-fill {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-width: 2px;
   height: 8px;
   align-self: center;
+}
+
+.ops-table-share .ops-share-fill.is-full {
+  flex: 1 1 auto;
+  width: auto;
 }
 
 .ops-table-share em {
@@ -2363,6 +2368,9 @@ button.ops-cell:active {
     height: 44px;
     aspect-ratio: auto;
     border-radius: 8px;
+  }
+  .ops-table thead th {
+    white-space: nowrap;
   }
   .ops-table-share {
     justify-content: flex-end;
