@@ -199,7 +199,6 @@ function TodayView({ data }: { data: DashboardData }) {
           </header>
           {quiet ? (
             <div className="ops-quiet">
-              <div className="ops-quiet-num">0</div>
               <p className="ops-quiet-title">Quiet day — nothing landed</p>
               <p className="ops-quiet-sub">A calm day. The week so far is still here.</p>
               <div className="ops-week">
@@ -227,67 +226,59 @@ function TodayView({ data }: { data: DashboardData }) {
         </section>
       </div>
 
-      <section className="ops-card ops-repos">
-        <header className="ops-card-head">
-          <h2>By repo</h2>
-          <span>Today</span>
-        </header>
-        <table className="ops-table">
-          <thead>
-            <tr>
-              <th>Repo</th>
-              <th className="num">PRs</th>
-              <th className="num">Landed lines</th>
-              <th className="bar-col">Share</th>
-            </tr>
-          </thead>
-          <tbody>
-            {today.repos.map((repo) => (
-              <tr key={repo.repo}>
-                <td className="repo">
-                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
-                    {repo.repoName}
-                  </Link>
-                </td>
-                <td className="num">{formatNumber(repo.landedWork)}</td>
-                <td className="num">{formatNumber(repo.landedLines)}</td>
+      {quiet ? null : (
+        <section className="ops-card ops-repos">
+          <header className="ops-card-head">
+            <h2>By repo</h2>
+            <span>Today</span>
+          </header>
+          <table className="ops-table">
+            <thead>
+              <tr>
+                <th>Repo</th>
+                <th className="num">PRs</th>
+                <th className="num">Landed lines</th>
+                <th className="bar-col">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {today.repos.map((repo) => (
+                <tr key={repo.repo}>
+                  <td className="repo">
+                    <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                      {repo.repoName}
+                    </Link>
+                  </td>
+                  <td className="num">{formatNumber(repo.landedWork)}</td>
+                  <td className="num">{formatNumber(repo.landedLines)}</td>
+                  <td className="bar-col">
+                    <span className="ops-table-share">
+                      <span
+                        className="ops-share-fill"
+                        style={{ transform: `scaleX(${repo.landedWork / Math.max(1, today.landedWork)})` }}
+                      />
+                      <em>{Math.round((repo.landedWork / Math.max(1, today.landedWork)) * 100)}%</em>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td className="repo">Overall</td>
+                <td className="num">{formatNumber(today.landedWork)}</td>
+                <td className="num">{formatNumber(today.landedLines)}</td>
                 <td className="bar-col">
                   <span className="ops-table-share">
-                    <span
-                      className="ops-share-fill"
-                      style={{ transform: `scaleX(${repo.landedWork / Math.max(1, today.landedWork)})` }}
-                    />
-                    <em>{Math.round((repo.landedWork / Math.max(1, today.landedWork)) * 100)}%</em>
+                    <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
+                    <em>100%</em>
                   </span>
                 </td>
               </tr>
-            ))}
-            {quiet ? (
-              <tr>
-                <td className="repo is-muted" colSpan={4}>
-                  Nothing landed today — quiet day.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td className="repo">Overall</td>
-              <td className="num">{formatNumber(today.landedWork)}</td>
-              <td className="num">{formatNumber(today.landedLines)}</td>
-              <td className="bar-col">
-                <span className="ops-table-share">
-                  <span
-                    className="ops-share-fill is-full"
-                    style={{ transform: `scaleX(${quiet ? 0 : 1})` }}
-                  />
-                  <em>{quiet ? '0%' : '100%'}</em>
-                </span>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </section>
+            </tfoot>
+          </table>
+        </section>
+      )}
     </OpsShell>
   )
 }

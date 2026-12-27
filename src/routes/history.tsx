@@ -10,6 +10,8 @@ import type { DashboardData } from '~/server/dashboard'
 import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
 
+const DAY_PILL_LIMIT = 5
+
 export const Route = createFileRoute('/history')({
   head: () => ({
     meta: shareMeta('History', 'The trailing 12 weeks of landed work, day by day.', 'week.png'),
@@ -118,7 +120,19 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                 </div>
               </div>
               <div className="ops-day-pills">
-                <MergePills prs={selectedDay.prs} />
+                <MergePills prs={selectedDay.prs.slice(0, DAY_PILL_LIMIT)} />
+                {selectedDay.prs.length > DAY_PILL_LIMIT ? (
+                  <Link
+                    className="ops-more"
+                    to="/day/$day"
+                    params={{ day: selectedDay.day }}
+                    aria-label={`${selectedDay.prs.length - DAY_PILL_LIMIT} more merged pull requests — open ${formatDayLabel(selectedDay.day)}`}
+                  >
+                    +{selectedDay.prs.length - DAY_PILL_LIMIT} more merged PR
+                    {plural(selectedDay.prs.length - DAY_PILL_LIMIT, '')}
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                ) : null}
               </div>
             </>
           )}

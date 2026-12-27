@@ -2271,3 +2271,41 @@ button.ops-cell:active {
 .ops-table-share .ops-share-fill {
   transform-origin: right center;
 }
+
+/* wave 5: auto-height cards, one rhythm in the KPI row, capped day pills */
+.ops-hist-top,
+.ops-mid {
+  align-items: start;
+}
+.ops-today > .ops-quiet {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.ops-tile-foot {
+  margin-top: 0;
+}
+.ops-quiet-page {
+  min-height: 0;
+}
+.ops-day-detail .ops-pills {
+  max-height: none;
+  overflow-y: visible;
+  padding-right: 0;
+}
+.ops-day-pills .ops-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-left: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ops-accent-ink);
+  text-decoration: none;
+}
+.ops-day-pills .ops-more:hover {
+  text-decoration: underline;
+}
+.ops-quiet-page .ops-quiet-title {
+  margin-top: 0;
+}

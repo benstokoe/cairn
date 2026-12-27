@@ -51,9 +51,7 @@ function DayPage() {
         const dayTotal = Math.max(1, summary.landedWork)
         return summary.landedWork === 0 ? (
           <section className="ops-card ops-quiet ops-quiet-page">
-            <div className="ops-quiet-num">0</div>
             <p className="ops-quiet-title">Quiet day — nothing landed</p>
-            <p className="ops-quiet-sub">No merged pull requests this day.</p>
             <div className="ops-quiet-links">
               <Link className="ops-inline-link" to="/history">
                 Back to History
