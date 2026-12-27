@@ -63,23 +63,78 @@ export function OpsShell({
   )
 }
 
-export function OpsLoading({ active }: { active?: 'today' | 'history' | 'digest' }) {
+export type OpsLoadingVariant = 'today' | 'history' | 'all-time' | 'digest' | 'detail'
+
+function LoadingTiles() {
+  return (
+    <div className="ops-loading-tiles">
+      {[0, 1, 2, 3].map((index) => (
+        <span className="ops-skeleton ops-skeleton-tile" key={index} />
+      ))}
+    </div>
+  )
+}
+
+export function OpsLoading({
+  active,
+  variant = 'today',
+}: {
+  active?: 'today' | 'history' | 'digest'
+  variant?: OpsLoadingVariant
+}) {
+  const back = variant === 'digest' || variant === 'detail'
+  const toggle = variant === 'history' || variant === 'all-time'
   return (
     <OpsShell active={active}>
-      <div className="ops-loading" role="status" aria-live="polite">
-        <div className="ops-loading-head">
-          <span className="ops-skeleton ops-skeleton-title" />
-          <span className="ops-skeleton ops-skeleton-date" />
-        </div>
-        <div className="ops-loading-tiles">
-          {[0, 1, 2, 3].map((index) => (
-            <span className="ops-skeleton ops-skeleton-tile" key={index} />
-          ))}
-        </div>
-        <div className="ops-loading-cards">
-          <span className="ops-skeleton ops-skeleton-card" />
-          <span className="ops-skeleton ops-skeleton-card" />
-        </div>
+      <div className="ops-loading" role="status" aria-live="polite" data-variant={variant}>
+        <header className="ops-head">
+          <div className={`ops-title-wrap${back ? ' ops-title-inline' : ''}`}>
+            {back ? <span className="ops-skeleton ops-skeleton-back" /> : null}
+            <span className="ops-skeleton ops-skeleton-title" />
+            <span className="ops-skeleton ops-skeleton-date" />
+          </div>
+          {toggle ? <span className="ops-skeleton ops-skeleton-toggle" /> : null}
+        </header>
+        {variant === 'history' ? (
+          <>
+            <div className="ops-loading-pair">
+              <span className="ops-skeleton ops-skeleton-card" />
+              <span className="ops-skeleton ops-skeleton-card" />
+            </div>
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : variant === 'all-time' ? (
+          <>
+            <LoadingTiles />
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : variant === 'digest' ? (
+          <>
+            <LoadingTiles />
+            <div className="ops-loading-cards">
+              <div className="ops-loading-stack">
+                <span className="ops-skeleton ops-skeleton-card is-chart" />
+                <span className="ops-skeleton ops-skeleton-card is-chart" />
+              </div>
+              <span className="ops-skeleton ops-skeleton-card" />
+            </div>
+          </>
+        ) : variant === 'detail' ? (
+          <>
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : (
+          <>
+            <LoadingTiles />
+            <div className="ops-loading-cards">
+              <span className="ops-skeleton ops-skeleton-card" />
+              <span className="ops-skeleton ops-skeleton-card" />
+            </div>
+          </>
+        )}
         <span className="ops-sr">Loading landed work…</span>
       </div>
     </OpsShell>

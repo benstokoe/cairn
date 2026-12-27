@@ -22,7 +22,7 @@ export const Route = createFileRoute('/day/$day')({
   loader: ({ params }) => requireDayDetail(params.day),
   pendingMs: 150,
   pendingMinMs: 300,
-  pendingComponent: () => <OpsLoading active="history" />,
+  pendingComponent: () => <OpsLoading active="history" variant="detail" />,
   component: DayPage,
 })
 

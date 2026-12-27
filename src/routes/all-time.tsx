@@ -18,7 +18,7 @@ export const Route = createFileRoute('/all-time')({
   loader: () => requireAllTime(),
   pendingMs: 150,
   pendingMinMs: 300,
-  pendingComponent: () => <OpsLoading active="history" />,
+  pendingComponent: () => <OpsLoading active="history" variant="all-time" />,
   component: AllTimePage,
 })
 

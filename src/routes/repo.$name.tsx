@@ -17,7 +17,7 @@ export const Route = createFileRoute('/repo/$name')({
   loader: ({ params }) => requireRepoDetail(params.name),
   pendingMs: 150,
   pendingMinMs: 300,
-  pendingComponent: () => <OpsLoading active="history" />,
+  pendingComponent: () => <OpsLoading active="history" variant="detail" />,
   component: RepoPage,
 })
 

@@ -33,7 +33,7 @@ export const Route = createFileRoute('/history')({
   loader: () => requireDashboard(),
   pendingMs: 150,
   pendingMinMs: 300,
-  pendingComponent: () => <OpsLoading active="history" />,
+  pendingComponent: () => <OpsLoading active="history" variant="history" />,
   component: HistoryPage,
 })
 

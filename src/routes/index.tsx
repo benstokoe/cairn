@@ -19,7 +19,7 @@ export const Route = createFileRoute('/')({
   loader: () => requireDashboard(),
   pendingMs: 150,
   pendingMinMs: 300,
-  pendingComponent: () => <OpsLoading active="today" />,
+  pendingComponent: () => <OpsLoading active="today" variant="today" />,
   component: TodayPage,
 })
 

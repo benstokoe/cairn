@@ -20,7 +20,7 @@ export const Route = createFileRoute('/digest')({
   loader: () => requireDigest(),
   pendingMs: 150,
   pendingMinMs: 300,
-  pendingComponent: () => <OpsLoading active="digest" />,
+  pendingComponent: () => <OpsLoading active="digest" variant="digest" />,
   component: DigestPage,
 })
 
