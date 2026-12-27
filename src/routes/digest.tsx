@@ -131,7 +131,6 @@ function DigestPage() {
               <MergePills prs={digest.topPrs} />
             )}
           </section>
-          <p className="ops-digest-foot">These are the same numbers that go out in the weekly digest.</p>
         </div>
 
         <section className="ops-card ops-repos">
@@ -148,6 +147,7 @@ function DigestPage() {
                   <th>Repo</th>
                   <th className="num">PRs</th>
                   <th className="num">Landed lines</th>
+                  <th className="bar-col">Share</th>
                 </tr>
               </thead>
               <tbody>
@@ -160,6 +160,17 @@ function DigestPage() {
                     </td>
                     <td className="num">{formatNumber(repo.landedWork)}</td>
                     <td className="num">{formatNumber(repo.landedLines)}</td>
+                    <td className="bar-col">
+                      <span className="ops-table-share">
+                        <span
+                          className="ops-share-fill"
+                          style={{
+                            transform: `scaleX(${repo.landedWork / Math.max(1, digest.landedWork)})`,
+                          }}
+                        />
+                        <em>{Math.round((repo.landedWork / Math.max(1, digest.landedWork)) * 100)}%</em>
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -167,6 +178,7 @@ function DigestPage() {
           )}
         </section>
       </div>
+      <p className="ops-digest-foot">These are the same numbers that go out in the weekly digest.</p>
     </OpsShell>
   )
 }

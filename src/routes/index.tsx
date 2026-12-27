@@ -235,9 +235,11 @@ function TodayView({ data }: { data: DashboardData }) {
               <h2>{quiet ? 'Today' : "Today's merges"}</h2>
               <span className="ops-card-meta">
                 {today.landedWork} {plural(today.landedWork, 'PR')}
-                <Link className="ops-inline-link" to="/day/$day" params={{ day: data.today }}>
-                  Open day
-                </Link>
+                {today.landedWork > 0 ? (
+                  <Link className="ops-inline-link" to="/day/$day" params={{ day: data.today }}>
+                    Open day
+                  </Link>
+                ) : null}
               </span>
             </header>
             {quiet ? (
@@ -261,7 +263,12 @@ function TodayView({ data }: { data: DashboardData }) {
             <p className="ops-week-sum">
               {formatNumber(data.weekSoFar.landedWork)} landed · {formatNumber(data.weekSoFar.landedLines)}{' '}
               landed lines
-              {weekBest ? ` · best day ${formatShortDay(weekBest.day)} (${weekBest.landedWork})` : ''}
+              {weekBest ? (
+                <span className="ops-nowrap">
+                  {' '}
+                  · best day {formatShortDay(weekBest.day)} ({weekBest.landedWork})
+                </span>
+              ) : null}
             </p>
           </section>
 

@@ -2634,3 +2634,19 @@ button.ops-cell:active {
 .ops-streak-dot.is-on {
   background: var(--ops-accent);
 }
+
+/* wave 10: bar column width, mobile gutters, caption wrap, digest footnote */
+.ops-bar-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ops-week-sum .ops-nowrap {
+  white-space: nowrap;
+}
+.ops-digest-foot {
+  margin: 12px 2px 0;
+}
+@media (max-width: 480px) {
+  .ops-bars-weeks {
+    gap: 3px;
+  }
+}

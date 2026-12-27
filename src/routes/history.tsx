@@ -110,9 +110,11 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
             <h2>{formatDayLabel(selectedDay.day)}</h2>
             <span className="ops-day-head-right">
               {selectedDay.day === data.today ? <span className="ops-badge">Today</span> : null}
-              <Link className="ops-inline-link" to="/day/$day" params={{ day: selectedDay.day }}>
-                Open day
-              </Link>
+              {selectedDay.landedWork > 0 ? (
+                <Link className="ops-inline-link" to="/day/$day" params={{ day: selectedDay.day }}>
+                  Open day
+                </Link>
+              ) : null}
             </span>
           </div>
           {selectedDay.landedWork === 0 ? (
