@@ -40,27 +40,38 @@ function Delta({ today, prev }: { today: number; prev: number | undefined }) {
 }
 
 function GoalProgress({ goal }: { goal: { target: number; landedWork: number } }) {
-  const pct = Math.max(0, Math.min(1, goal.landedWork / Math.max(1, goal.target)))
-  const met = goal.landedWork >= goal.target
+  const target = Math.max(1, goal.target)
+  const landed = goal.landedWork
+  const met = landed >= target
+  const overshoot = landed > target
+  const scale = Math.max(target, landed)
+  const fillPct = landed / scale
+  const goalPct = target / scale
   return (
     <div className={`ops-goal${met ? ' is-met' : ''}`}>
       <div className="ops-goal-row">
         <span className="ops-goal-label">Weekly goal</span>
         <span className="ops-goal-count">
           {met
-            ? `${formatNumber(goal.target)} goal · ${formatNumber(goal.landedWork)} merged`
-            : `${formatNumber(goal.landedWork)} of ${formatNumber(goal.target)} PRs`}
+            ? `goal ${formatNumber(target)} · ${formatNumber(landed)} merged`
+            : `${formatNumber(landed)} of ${formatNumber(target)} merged`}
         </span>
       </div>
       <span
         className="ops-goal-track"
         role="progressbar"
         aria-valuemin={0}
-        aria-valuemax={goal.target}
-        aria-valuenow={Math.min(goal.landedWork, goal.target)}
+        aria-valuemax={scale}
+        aria-valuenow={landed}
         aria-label="Weekly PR goal"
       >
-        <span className="ops-goal-fill" style={{ transform: `scaleX(${pct})` }} />
+        <span className="ops-goal-fill" style={{ transform: `scaleX(${fillPct})` }} />
+        {overshoot ? (
+          <>
+            <span className="ops-goal-over" style={{ left: `${goalPct * 100}%` }} />
+            <span className="ops-goal-marker" style={{ left: `${goalPct * 100}%` }} aria-hidden="true" />
+          </>
+        ) : null}
       </span>
     </div>
   )

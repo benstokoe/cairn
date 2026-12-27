@@ -513,11 +513,30 @@ body {
 }
 
 .ops-goal-track {
+  position: relative;
   display: block;
   height: 6px;
   border-radius: 999px;
   background: var(--ops-line);
-  overflow: hidden;
+}
+
+.ops-goal-over {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, var(--ops-accent), var(--ops-accent-ink));
+}
+
+.ops-goal-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--ops-ink-strong);
 }
 
 .ops-goal-fill {
@@ -1871,6 +1890,22 @@ button.ops-cell:active {
   height: 240px;
 }
 
+.ops-skeleton-card.is-analytics {
+  height: 460px;
+}
+
+.ops-skeleton-card.is-today {
+  height: 240px;
+}
+
+.ops-skeleton-card.is-week {
+  height: 200px;
+}
+
+.ops-skeleton-card.is-table {
+  height: 250px;
+}
+
 .ops-loading-pair {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -2081,8 +2116,20 @@ button.ops-cell:active {
   .ops-skeleton-card.is-chart {
     height: 180px;
   }
+  .ops-skeleton-card.is-analytics {
+    height: 320px;
+  }
+  .ops-skeleton-card.is-today {
+    height: 300px;
+  }
+  .ops-skeleton-card.is-week {
+    height: 200px;
+  }
+  .ops-skeleton-card.is-table {
+    height: 220px;
+  }
   .ops-skeleton-tile {
-    height: 128px;
+    height: 170px;
     border-radius: 18px;
   }
   .ops-loading-cards {
@@ -2200,6 +2247,12 @@ button.ops-cell:active {
 @media (max-width: 640px) {
   .ops-head {
     flex-wrap: wrap;
+  }
+  .ops-mid .ops-side {
+    order: 1;
+  }
+  .ops-mid .ops-analytics {
+    order: 2;
   }
   .ops-head .ops-date,
   .ops-head .ops-title-wrap .ops-date {

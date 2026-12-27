@@ -136,9 +136,13 @@ export function OpsLoading({
           <>
             <LoadingTiles />
             <div className="ops-loading-cards">
-              <span className="ops-skeleton ops-skeleton-card" />
-              <span className="ops-skeleton ops-skeleton-card" />
+              <span className="ops-skeleton ops-skeleton-card is-analytics" />
+              <div className="ops-loading-stack">
+                <span className="ops-skeleton ops-skeleton-card is-today" />
+                <span className="ops-skeleton ops-skeleton-card is-week" />
+              </div>
             </div>
+            <span className="ops-skeleton ops-skeleton-card is-table" />
           </>
         )}
         <span className="ops-sr">Loading landed work…</span>
