@@ -162,10 +162,12 @@ function DigestPage() {
                     <td className="num">{formatNumber(repo.landedLines)}</td>
                     <td className="bar-col">
                       <span className="ops-table-share">
-                        <span
-                          className="ops-share-fill"
-                          style={{ width: `${(repo.landedWork / Math.max(1, digest.landedWork)) * 100}%` }}
-                        />
+                        <span className="ops-share-track">
+                          <span
+                            className="ops-share-fill"
+                            style={{ width: `${(repo.landedWork / Math.max(1, digest.landedWork)) * 100}%` }}
+                          />
+                        </span>
                         <em>{Math.round((repo.landedWork / Math.max(1, digest.landedWork)) * 100)}%</em>
                       </span>
                     </td>

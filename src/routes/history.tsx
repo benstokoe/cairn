@@ -223,10 +223,14 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                 <td className="num">{formatNumber(repo.landedLines)}</td>
                 <td className="bar-col">
                   <span className="ops-table-share">
-                    <span
-                      className="ops-share-fill"
-                      style={{ width: `${(repo.landedWork / Math.max(1, data.overall.landedWork)) * 100}%` }}
-                    />
+                    <span className="ops-share-track">
+                      <span
+                        className="ops-share-fill"
+                        style={{
+                          width: `${(repo.landedWork / Math.max(1, data.overall.landedWork)) * 100}%`,
+                        }}
+                      />
+                    </span>
                     <em>{Math.round((repo.landedWork / Math.max(1, data.overall.landedWork)) * 100)}%</em>
                   </span>
                 </td>
@@ -240,7 +244,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
               <td className="num">{formatNumber(data.overall.landedLines)}</td>
               <td className="bar-col">
                 <span className="ops-table-share">
-                  <span className="ops-share-fill is-full" />
+                  <span className="ops-share-track">
+                    <span className="ops-share-fill is-full" />
+                  </span>
                   <em>100%</em>
                 </span>
               </td>

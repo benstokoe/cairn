@@ -41,11 +41,11 @@ function DayPage() {
             <IconBack /> History
           </Link>
           <h1 className="ops-title">{formatDayLabel(day)}</h1>
+          <span className="ops-date">
+            {formatNumber(summary.landedWork)} {plural(summary.landedWork, 'PR')} ·{' '}
+            {formatNumber(summary.landedLines)} landed lines
+          </span>
         </div>
-        <span className="ops-date">
-          {formatNumber(summary.landedWork)} {plural(summary.landedWork, 'PR')} ·{' '}
-          {formatNumber(summary.landedLines)} landed lines
-        </span>
       </header>
 
       {(() => {
@@ -109,10 +109,12 @@ function DayPage() {
                       <td className="num">{formatNumber(repo.landedLines)}</td>
                       <td className="bar-col">
                         <span className="ops-table-share">
-                          <span
-                            className="ops-share-fill"
-                            style={{ width: `${(repo.landedWork / dayTotal) * 100}%` }}
-                          />
+                          <span className="ops-share-track">
+                            <span
+                              className="ops-share-fill"
+                              style={{ width: `${(repo.landedWork / dayTotal) * 100}%` }}
+                            />
+                          </span>
                           <em>{Math.round((repo.landedWork / dayTotal) * 100)}%</em>
                         </span>
                       </td>
@@ -126,7 +128,9 @@ function DayPage() {
                     <td className="num">{formatNumber(summary.landedLines)}</td>
                     <td className="bar-col">
                       <span className="ops-table-share">
-                        <span className="ops-share-fill is-full" />
+                        <span className="ops-share-track">
+                          <span className="ops-share-fill is-full" />
+                        </span>
                         <em>100%</em>
                       </span>
                     </td>

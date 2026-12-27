@@ -58,8 +58,8 @@ function RepoPage() {
             <IconBack /> History
           </Link>
           <h1 className="ops-title">{detail.repoName}</h1>
+          <span className="ops-date">All time · {detail.repo}</span>
         </div>
-        <span className="ops-date">All time · {detail.repo}</span>
       </header>
 
       <section className="ops-tiles ops-tiles-three" aria-label="Repo totals">
