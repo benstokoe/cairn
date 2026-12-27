@@ -313,7 +313,7 @@ function TodayView({ data }: { data: DashboardData }) {
                     <span className="ops-table-share">
                       <span
                         className="ops-share-fill"
-                        style={{ transform: `scaleX(${repo.landedWork / Math.max(1, today.landedWork)})` }}
+                        style={{ width: `${(repo.landedWork / Math.max(1, today.landedWork)) * 100}%` }}
                       />
                       <em>{Math.round((repo.landedWork / Math.max(1, today.landedWork)) * 100)}%</em>
                     </span>
@@ -328,7 +328,7 @@ function TodayView({ data }: { data: DashboardData }) {
                 <td className="num">{formatNumber(today.landedLines)}</td>
                 <td className="bar-col">
                   <span className="ops-table-share">
-                    <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
+                    <span className="ops-share-fill is-full" />
                     <em>100%</em>
                   </span>
                 </td>

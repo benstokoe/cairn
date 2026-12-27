@@ -111,7 +111,7 @@ function DayPage() {
                         <span className="ops-table-share">
                           <span
                             className="ops-share-fill"
-                            style={{ transform: `scaleX(${repo.landedWork / dayTotal})` }}
+                            style={{ width: `${(repo.landedWork / dayTotal) * 100}%` }}
                           />
                           <em>{Math.round((repo.landedWork / dayTotal) * 100)}%</em>
                         </span>
@@ -126,7 +126,7 @@ function DayPage() {
                     <td className="num">{formatNumber(summary.landedLines)}</td>
                     <td className="bar-col">
                       <span className="ops-table-share">
-                        <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
+                        <span className="ops-share-fill is-full" />
                         <em>100%</em>
                       </span>
                     </td>

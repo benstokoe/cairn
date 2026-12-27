@@ -164,9 +164,7 @@ function DigestPage() {
                       <span className="ops-table-share">
                         <span
                           className="ops-share-fill"
-                          style={{
-                            transform: `scaleX(${repo.landedWork / Math.max(1, digest.landedWork)})`,
-                          }}
+                          style={{ width: `${(repo.landedWork / Math.max(1, digest.landedWork)) * 100}%` }}
                         />
                         <em>{Math.round((repo.landedWork / Math.max(1, digest.landedWork)) * 100)}%</em>
                       </span>
