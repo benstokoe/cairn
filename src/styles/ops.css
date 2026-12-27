@@ -2309,3 +2309,85 @@ button.ops-cell:active {
 .ops-quiet-page .ops-quiet-title {
   margin-top: 0;
 }
+
+/* wave 6: fill the auto-height holes, 44px mobile cells, no stub share bars */
+.ops-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.ops-week-bar {
+  display: block;
+  width: 8px;
+  height: 38px;
+  border-radius: 4px;
+  background: var(--ops-fill-3);
+  overflow: hidden;
+  position: relative;
+}
+.ops-week-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--ops-accent);
+  transform-origin: bottom;
+}
+.ops-week-day.is-today .ops-week-bar {
+  background: rgba(255, 255, 255, 0.55);
+}
+.ops-week-day.is-today .ops-week-bar-fill {
+  background: var(--ops-on-accent);
+}
+.ops-week-card .ops-week-row {
+  margin-top: 2px;
+}
+.ops-day-detail .ops-week-label {
+  display: block;
+}
+.ops-day-detail .ops-week .ops-week-row {
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .ops-hist-heat {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 8px;
+  }
+  .ops-hist-row {
+    grid-template-columns: auto repeat(12, 44px);
+    gap: 4px;
+  }
+  .ops-hist-col,
+  .ops-hist-weekdays {
+    gap: 4px;
+  }
+  .ops-hist-heat .ops-cell {
+    width: 44px;
+    height: 44px;
+    aspect-ratio: auto;
+    border-radius: 8px;
+  }
+  .ops-table-share .ops-share-fill {
+    display: none;
+  }
+  .ops-table-share {
+    justify-content: flex-end;
+  }
+}
+.ops-digest-left {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.ops-digest-left .ops-digest-foot {
+  margin: 0;
+  padding-left: 2px;
+}
+.ops-day-detail .ops-quiet .ops-day-pills {
+  margin-top: 16px;
+  display: grid;
+  gap: 10px;
+}
+.ops-digest-left {
+  gap: 10px;
+}

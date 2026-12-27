@@ -3,7 +3,16 @@ import { useMemo, useState } from 'react'
 import { ActivityHeatmap, HeatmapFooter } from '~/components/ops/Heatmap'
 import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
-import { formatDayLabel, formatWeekLabel, plural, TIME_ZONE_LABEL, weekStart } from '~/lib/domain'
+import { WeekStrip } from '~/components/ops/WeekStrip'
+import {
+  addDays,
+  daysBetween,
+  formatDayLabel,
+  formatWeekLabel,
+  plural,
+  TIME_ZONE_LABEL,
+  weekStart,
+} from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { DashboardData } from '~/server/dashboard'
@@ -48,6 +57,16 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
     landedWork: 0,
     landedLines: 0,
   }
+
+  const selectedWeekDays = daysBetween(selectedWeekStart, addDays(selectedWeekStart, 6)).map((day) => ({
+    day,
+    landedWork: dayIndex.get(day)?.landedWork ?? 0,
+    isFuture: day > data.today,
+  }))
+  const selectedWeekTop = daysBetween(selectedWeekStart, addDays(selectedWeekStart, 6))
+    .flatMap((day) => dayIndex.get(day)?.prs ?? [])
+    .sort((a, b) => b.landedLines - a.landedLines)
+    .slice(0, 2)
 
   const maxWeekWork = Math.max(1, ...data.weeks.map((week) => week.landedWork))
   const currentWeekStart = weekStart(data.today)
@@ -97,13 +116,21 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
           </div>
           {selectedDay.landedWork === 0 ? (
             <div className="ops-quiet">
-              <div className="ops-quiet-num">0</div>
               <p className="ops-quiet-title">Quiet day — nothing landed</p>
-              <p className="ops-quiet-sub">
-                Week so far: {formatNumber(selectedWeek.landedWork)}{' '}
-                {plural(selectedWeek.landedWork, 'landed')} · {formatNumber(selectedWeek.landedLines)}{' '}
-                {plural(selectedWeek.landedLines, 'line')}
-              </p>
+              <div className="ops-week">
+                <span className="ops-week-label">That week</span>
+                <WeekStrip days={selectedWeekDays} highlight={selectedDay.day} />
+                <p className="ops-week-sum">
+                  {formatNumber(selectedWeek.landedWork)} landed · {formatNumber(selectedWeek.landedLines)}{' '}
+                  landed lines
+                </p>
+              </div>
+              {selectedWeekTop.length > 0 ? (
+                <div className="ops-day-pills">
+                  <span className="ops-week-label">Biggest merges that week</span>
+                  <MergePills prs={selectedWeekTop} />
+                </div>
+              ) : null}
             </div>
           ) : (
             <>

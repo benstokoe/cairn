@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
@@ -90,33 +91,48 @@ function DigestPage() {
       </section>
 
       <div className="ops-mid">
-        <section className="ops-card ops-weeks ops-digest-days">
-          <header className="ops-card-head">
-            <h2>Day by day</h2>
-            <span>Last week</span>
-          </header>
-          <div className="ops-bars ops-bars-seven">
-            {digest.days.map((day) => {
-              const height =
-                day.landedWork === 0 ? 2 : Math.max(8, Math.round((day.landedWork / maxDay) * 100))
-              return (
-                <div className="ops-bar-col" key={day.day}>
-                  <span className="ops-bar-value">{day.landedWork}</span>
-                  <span className="ops-bar-track">
-                    <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
-                  </span>
-                  <span className="ops-bar-label">{formatDayLabel(day.day).split(' ')[0]}</span>
-                </div>
-              )
-            })}
-          </div>
-          <p className="ops-digest-best">
-            Best day:{' '}
-            {digest.bestDay
-              ? `${formatDayLabel(digest.bestDay.day)} — ${formatNumber(digest.bestDay.landedWork)} ${plural(digest.bestDay.landedWork, 'PR')}, ${formatNumber(digest.bestDay.landedLines)} lines`
-              : 'quiet week — nothing landed'}
-          </p>
-        </section>
+        <div className="ops-digest-left">
+          <section className="ops-card ops-weeks ops-digest-days">
+            <header className="ops-card-head">
+              <h2>Day by day</h2>
+              <span>Last week</span>
+            </header>
+            <div className="ops-bars ops-bars-seven">
+              {digest.days.map((day) => {
+                const height =
+                  day.landedWork === 0 ? 2 : Math.max(8, Math.round((day.landedWork / maxDay) * 100))
+                return (
+                  <div className="ops-bar-col" key={day.day}>
+                    <span className="ops-bar-value">{day.landedWork}</span>
+                    <span className="ops-bar-track">
+                      <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
+                    </span>
+                    <span className="ops-bar-label">{formatDayLabel(day.day).split(' ')[0]}</span>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="ops-digest-best">
+              Best day:{' '}
+              {digest.bestDay
+                ? `${formatDayLabel(digest.bestDay.day)} — ${formatNumber(digest.bestDay.landedWork)} ${plural(digest.bestDay.landedWork, 'PR')}, ${formatNumber(digest.bestDay.landedLines)} lines`
+                : 'quiet week — nothing landed'}
+            </p>
+          </section>
+
+          <section className="ops-card">
+            <header className="ops-card-head">
+              <h2>Biggest merges</h2>
+              <span>Landed lines</span>
+            </header>
+            {digest.topPrs.length === 0 ? (
+              <p className="ops-quiet-sub">Quiet week — nothing landed.</p>
+            ) : (
+              <MergePills prs={digest.topPrs} />
+            )}
+          </section>
+          <p className="ops-digest-foot">These are the same numbers that go out in the weekly digest.</p>
+        </div>
 
         <section className="ops-card ops-repos">
           <header className="ops-card-head">
@@ -151,8 +167,6 @@ function DigestPage() {
           )}
         </section>
       </div>
-
-      <p className="ops-digest-foot">These are the same numbers that go out in the weekly digest.</p>
     </OpsShell>
   )
 }

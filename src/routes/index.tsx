@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ActivityHeatmap, HeatmapFooter } from '~/components/ops/Heatmap'
 import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { WeekStrip } from '~/components/ops/WeekStrip'
 import { IconArrow, IconChart, IconFlame, IconRepo } from '~/components/variants/icons'
 import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
@@ -9,8 +10,6 @@ import { shareMeta } from '~/lib/meta'
 import type { DashboardData } from '~/server/dashboard'
 import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
-
-const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -48,8 +47,9 @@ function GoalProgress({ goal }: { goal: { target: number; landedWork: number } }
       <div className="ops-goal-row">
         <span className="ops-goal-label">Weekly goal</span>
         <span className="ops-goal-count">
-          {met ? 'Goal met · ' : ''}
-          {formatNumber(goal.landedWork)} of {formatNumber(goal.target)} PRs
+          {met
+            ? `${formatNumber(goal.target)} goal · ${formatNumber(goal.landedWork)} merged`
+            : `${formatNumber(goal.landedWork)} of ${formatNumber(goal.target)} PRs`}
         </span>
       </div>
       <span
@@ -84,6 +84,19 @@ function TodayView({ data }: { data: DashboardData }) {
     (best, day) => (day.landedWork > best.landedWork ? day : best),
     data.days[0],
   )
+  const weekDays = data.weekSoFar.days
+  const weekStartDay = weekDays[0].day
+  const weekBest = weekDays
+    .filter((day) => !day.isFuture)
+    .reduce<{ day: string; landedWork: number } | null>(
+      (best, day) => (best === null || day.landedWork > best.landedWork ? day : best),
+      null,
+    )
+  const weekTop = data.days
+    .filter((day) => day.day >= weekStartDay)
+    .flatMap((day) => day.prs)
+    .sort((a, b) => b.landedLines - a.landedLines)
+    .slice(0, 2)
 
   return (
     <OpsShell active="today">
@@ -187,43 +200,52 @@ function TodayView({ data }: { data: DashboardData }) {
           </div>
         </section>
 
-        <section className="ops-card ops-today">
-          <header className="ops-card-head">
-            <h2>{quiet ? 'Today' : "Today's merges"}</h2>
-            <span className="ops-card-meta">
-              {today.landedWork} {plural(today.landedWork, 'PR')}
-              <Link className="ops-inline-link" to="/day/$day" params={{ day: data.today }}>
-                Open day
-              </Link>
-            </span>
-          </header>
-          {quiet ? (
-            <div className="ops-quiet">
-              <p className="ops-quiet-title">Quiet day — nothing landed</p>
-              <p className="ops-quiet-sub">A calm day. The week so far is still here.</p>
-              <div className="ops-week">
-                <span className="ops-week-label">This week so far</span>
-                <div className="ops-week-row">
-                  {data.weekSoFar.days.map((day, index) => (
-                    <div
-                      className={`ops-week-day${day.isToday ? ' is-today' : ''}${day.isFuture ? ' is-future' : ''}`}
-                      key={day.day}
-                    >
-                      <span className="ops-week-letter">{LETTERS[index]}</span>
-                      <span className="ops-week-count">{day.isFuture ? '–' : day.landedWork}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="ops-week-sum">
-                  {formatNumber(data.weekSoFar.landedWork)} landed ·{' '}
-                  {formatNumber(data.weekSoFar.landedLines)} landed lines
-                </p>
+        <div className="ops-side">
+          <section className="ops-card ops-today">
+            <header className="ops-card-head">
+              <h2>{quiet ? 'Today' : "Today's merges"}</h2>
+              <span className="ops-card-meta">
+                {today.landedWork} {plural(today.landedWork, 'PR')}
+                <Link className="ops-inline-link" to="/day/$day" params={{ day: data.today }}>
+                  Open day
+                </Link>
+              </span>
+            </header>
+            {quiet ? (
+              <div className="ops-quiet">
+                <p className="ops-quiet-title">Quiet day — nothing landed</p>
+                <p className="ops-quiet-sub">A calm day. The week so far is still here.</p>
               </div>
-            </div>
-          ) : (
-            <MergePills prs={today.prs} />
-          )}
-        </section>
+            ) : (
+              <MergePills prs={today.prs} />
+            )}
+          </section>
+
+          <section className="ops-card ops-week-card">
+            <header className="ops-card-head">
+              <h2>This week so far</h2>
+              <span>
+                {formatShortDay(weekDays[0].day)} – {formatShortDay(weekDays[6].day)}
+              </span>
+            </header>
+            <WeekStrip days={data.weekSoFar.days} highlight={data.today} />
+            <p className="ops-week-sum">
+              {formatNumber(data.weekSoFar.landedWork)} landed · {formatNumber(data.weekSoFar.landedLines)}{' '}
+              landed lines
+              {weekBest ? ` · best day ${formatShortDay(weekBest.day)} (${weekBest.landedWork})` : ''}
+            </p>
+          </section>
+
+          {quiet && weekTop.length > 0 ? (
+            <section className="ops-card ops-week-merges">
+              <header className="ops-card-head">
+                <h2>Biggest merges this week</h2>
+                <span>Landed lines</span>
+              </header>
+              <MergePills prs={weekTop} />
+            </section>
+          ) : null}
+        </div>
       </div>
 
       {quiet ? null : (
