@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, formatWeekLabel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
@@ -15,6 +15,9 @@ export const Route = createFileRoute('/repo/$name')({
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: ({ params }) => requireRepoDetail(params.name),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="history" variant="repo" />,
   component: RepoPage,
 })
 
@@ -29,7 +32,7 @@ function RepoPage() {
     return (
       <OpsShell active="history">
         <header className="ops-head">
-          <div className="ops-title-wrap">
+          <div className="ops-title-wrap ops-title-inline">
             <Link className="ops-back" to="/history">
               <IconBack /> History
             </Link>
@@ -50,13 +53,13 @@ function RepoPage() {
   return (
     <OpsShell active="history">
       <header className="ops-head">
-        <div className="ops-title-wrap">
+        <div className="ops-title-wrap ops-title-inline">
           <Link className="ops-back" to="/history">
             <IconBack /> History
           </Link>
           <h1 className="ops-title">{detail.repoName}</h1>
+          <span className="ops-date">All time · {detail.repo}</span>
         </div>
-        <span className="ops-date">All time · {detail.repo}</span>
       </header>
 
       <section className="ops-tiles ops-tiles-three" aria-label="Repo totals">
@@ -97,12 +100,12 @@ function RepoPage() {
       <section className="ops-card ops-weeks">
         <header className="ops-card-head">
           <h2>Week by week</h2>
-          <span>Last 12 weeks</span>
+          <span>Merged PRs per week · outline = this week</span>
         </header>
-        <div className="ops-bars">
+        <div className="ops-bars ops-bars-weeks">
           {detail.weeks.map((week) => {
             const height =
-              week.landedWork === 0 ? 2 : Math.max(8, Math.round((week.landedWork / maxWeek) * 100))
+              week.landedWork === 0 ? 0 : Math.max(8, Math.round((week.landedWork / maxWeek) * 100))
             return (
               <div
                 className={`ops-bar-col${week.startDay === currentWeekStart ? ' is-current' : ''}`}
@@ -113,9 +116,9 @@ function RepoPage() {
                 <span className="ops-bar-track">
                   <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
                 </span>
-                <span className="ops-bar-label">
-                  <span className="ops-bar-label-long">{formatWeekLabel(week.startDay)}</span>
-                  <span className="ops-bar-label-short">{formatWeekLabel(week.startDay).split(' ')[0]}</span>
+                <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
+                <span className="ops-bar-tick" aria-hidden="true">
+                  {formatWeekLabel(week.startDay)}
                 </span>
               </div>
             )
@@ -141,18 +144,17 @@ function RepoPage() {
                     {formatDayLabel(day.day)}
                   </Link>
                   <span>
-                    {day.landedWork} {plural(day.landedWork, 'PR')} · {formatNumber(day.landedLines)} lines
+                    {day.landedWork} {plural(day.landedWork, 'PR')} · {formatNumber(day.landedLines)} landed
+                    lines
                   </span>
                 </div>
-                <ul className="ops-merges ops-merges-full">
+                <ul className="ops-repo-pr-list">
                   {day.prs.map((pr) => (
                     <li key={`${pr.repo}#${pr.number}`}>
-                      <a className="ops-merge" href={pr.url} target="_blank" rel="noreferrer">
-                        <span className="ops-merge-top">
-                          <span className="ops-merge-num">#{pr.number}</span>
-                          <span className="ops-merge-lines">+{formatNumber(pr.landedLines)}</span>
-                        </span>
-                        <span className="ops-merge-title">{pr.title}</span>
+                      <a className="ops-repo-pr" href={pr.url} target="_blank" rel="noreferrer">
+                        <span className="ops-repo-pr-num">#{pr.number}</span>
+                        <span className="ops-repo-pr-title">{pr.title}</span>
+                        <span className="ops-repo-pr-lines">+{formatNumber(pr.landedLines)}</span>
                       </a>
                     </li>
                   ))}

@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { formatDayLabel, plural } from '~/lib/domain'
+import { MergePills } from '~/components/ops/MergePills'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { IconBack } from '~/components/variants/icons'
+import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { requireDigest } from '~/server/guards'
@@ -16,6 +18,9 @@ export const Route = createFileRoute('/digest')({
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: () => requireDigest(),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="digest" variant="digest" />,
   component: DigestPage,
 })
 
@@ -30,13 +35,13 @@ function DigestPage() {
   return (
     <OpsShell active="digest">
       <header className="ops-head">
-        <div className="ops-title-wrap">
+        <div className="ops-title-wrap ops-title-inline">
           <Link className="ops-back" to="/history">
-            ← History
+            <IconBack /> History
           </Link>
           <h1 className="ops-title">Weekly digest</h1>
           <span className="ops-date">
-            {formatDayLabel(digest.weekStart)} – {formatDayLabel(digest.weekEnd)} · Europe/London
+            {formatDayLabel(digest.weekStart)} – {formatDayLabel(digest.weekEnd)} · {TIME_ZONE_LABEL}
           </span>
         </div>
       </header>
@@ -86,33 +91,47 @@ function DigestPage() {
       </section>
 
       <div className="ops-mid">
-        <section className="ops-card ops-weeks ops-digest-days">
-          <header className="ops-card-head">
-            <h2>Day by day</h2>
-            <span>Last week</span>
-          </header>
-          <div className="ops-bars ops-bars-seven">
-            {digest.days.map((day) => {
-              const height =
-                day.landedWork === 0 ? 2 : Math.max(8, Math.round((day.landedWork / maxDay) * 100))
-              return (
-                <div className="ops-bar-col" key={day.day}>
-                  <span className="ops-bar-value">{day.landedWork}</span>
-                  <span className="ops-bar-track">
-                    <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
-                  </span>
-                  <span className="ops-bar-label">{formatDayLabel(day.day).split(' ')[0]}</span>
-                </div>
-              )
-            })}
-          </div>
-          <p className="ops-digest-best">
-            Best day:{' '}
-            {digest.bestDay
-              ? `${formatDayLabel(digest.bestDay.day)} — ${formatNumber(digest.bestDay.landedWork)} ${plural(digest.bestDay.landedWork, 'PR')}, ${formatNumber(digest.bestDay.landedLines)} lines`
-              : 'quiet week — nothing landed'}
-          </p>
-        </section>
+        <div className="ops-digest-left">
+          <section className="ops-card ops-weeks ops-digest-days">
+            <header className="ops-card-head">
+              <h2>Day by day</h2>
+              <span>Last week</span>
+            </header>
+            <div className="ops-bars ops-bars-seven">
+              {digest.days.map((day) => {
+                const height =
+                  day.landedWork === 0 ? 0 : Math.max(8, Math.round((day.landedWork / maxDay) * 100))
+                return (
+                  <div className="ops-bar-col" key={day.day}>
+                    <span className="ops-bar-value">{day.landedWork}</span>
+                    <span className="ops-bar-track">
+                      <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
+                    </span>
+                    <span className="ops-bar-label">{formatDayLabel(day.day).split(' ')[0]}</span>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="ops-digest-best">
+              Best day:{' '}
+              {digest.bestDay
+                ? `${formatDayLabel(digest.bestDay.day)} — ${formatNumber(digest.bestDay.landedWork)} ${plural(digest.bestDay.landedWork, 'PR')}, ${formatNumber(digest.bestDay.landedLines)} lines`
+                : 'quiet week — nothing landed'}
+            </p>
+          </section>
+
+          <section className="ops-card">
+            <header className="ops-card-head">
+              <h2>Biggest merges</h2>
+              <span>Landed lines</span>
+            </header>
+            {digest.topPrs.length === 0 ? (
+              <p className="ops-quiet-sub">Quiet week — nothing landed.</p>
+            ) : (
+              <MergePills prs={digest.topPrs} />
+            )}
+          </section>
+        </div>
 
         <section className="ops-card ops-repos">
           <header className="ops-card-head">
@@ -128,6 +147,7 @@ function DigestPage() {
                   <th>Repo</th>
                   <th className="num">PRs</th>
                   <th className="num">Landed lines</th>
+                  <th className="bar-col">Share</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,6 +160,17 @@ function DigestPage() {
                     </td>
                     <td className="num">{formatNumber(repo.landedWork)}</td>
                     <td className="num">{formatNumber(repo.landedLines)}</td>
+                    <td className="bar-col">
+                      <span className="ops-table-share">
+                        <span className="ops-share-track">
+                          <span
+                            className="ops-share-fill"
+                            style={{ width: `${(repo.landedWork / Math.max(1, digest.landedWork)) * 100}%` }}
+                          />
+                        </span>
+                        <em>{Math.round((repo.landedWork / Math.max(1, digest.landedWork)) * 100)}%</em>
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -147,10 +178,8 @@ function DigestPage() {
           )}
         </section>
       </div>
-
       <p className="ops-digest-foot">
-        Same numbers in your inbox with <code>bun run digest</code> — sends via Resend when{' '}
-        <code>RESEND_API_KEY</code> is set, otherwise prints.
+        Covers the last full Monday–Sunday week. Emailed weekly through Resend when configured.
       </p>
     </OpsShell>
   )

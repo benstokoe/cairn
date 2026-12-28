@@ -20,6 +20,7 @@ const digest: DigestData = {
     { day: '2026-12-14', landedWork: 3, landedLines: 300 },
     { day: '2026-12-15', landedWork: 0, landedLines: 0 },
   ],
+  topPrs: [],
 }
 
 describe('weekly digest rendering', () => {

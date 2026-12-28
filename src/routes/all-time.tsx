@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { formatDayLabel, plural } from '~/lib/domain'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { requireAllTime } from '~/server/guards'
@@ -16,10 +16,25 @@ export const Route = createFileRoute('/all-time')({
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: () => requireAllTime(),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="history" variant="all-time" />,
   component: AllTimePage,
 })
 
-type MonthTotal = { month: string; label: string; landedWork: number; landedLines: number }
+type MonthTotal = {
+  month: string
+  label: string
+  landedWork: number
+  landedLines: number
+  days: number
+  totalDays: number
+}
+
+function daysInMonth(month: string): number {
+  const [year, m] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, m, 0)).getUTCDate()
+}
 
 function monthLabel(month: string): string {
   const [year, m] = month.split('-').map(Number)
@@ -37,14 +52,21 @@ function AllTimePage() {
   const monthMap = new Map<string, MonthTotal>()
   for (const day of data.days) {
     const month = day.day.slice(0, 7)
-    const current = monthMap.get(month) ?? { month, label: monthLabel(month), landedWork: 0, landedLines: 0 }
+    const current = monthMap.get(month) ?? {
+      month,
+      label: monthLabel(month),
+      landedWork: 0,
+      landedLines: 0,
+      days: 0,
+      totalDays: daysInMonth(month),
+    }
     current.landedWork += day.landedWork
     current.landedLines += day.landedLines
+    current.days += 1
     monthMap.set(month, current)
   }
   const months = [...monthMap.values()].sort((a, b) => a.month.localeCompare(b.month))
   const maxMonth = Math.max(1, ...months.map((month) => month.landedWork))
-  const maxRepo = Math.max(1, ...data.repoTotals.map((repo) => repo.landedWork))
 
   return (
     <OpsShell active="history">
@@ -52,7 +74,7 @@ function AllTimePage() {
         <div className="ops-title-wrap">
           <h1 className="ops-title">All time</h1>
           <span className="ops-date">
-            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · Europe/London
+            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
           </span>
         </div>
         <nav className="ops-toggle" aria-label="History range">
@@ -107,7 +129,7 @@ function AllTimePage() {
         </div>
       </section>
 
-      <section className="ops-card ops-weeks">
+      <section className="ops-card ops-weeks ops-months">
         <header className="ops-card-head">
           <h2>Month by month</h2>
           <span>
@@ -117,24 +139,64 @@ function AllTimePage() {
               : '—'}
           </span>
         </header>
-        <div className="ops-bars ops-bars-months">
-          {months.map((month) => {
-            const height =
-              month.landedWork === 0 ? 2 : Math.max(8, Math.round((month.landedWork / maxMonth) * 100))
-            return (
-              <div
-                className="ops-bar-col"
-                key={month.month}
-                title={`${month.label}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines`}
-              >
-                <span className="ops-bar-value">{month.landedWork}</span>
-                <span className="ops-bar-track">
-                  <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
+        <div className="ops-months-wrap">
+          <div className="ops-months-chart">
+            <div className="ops-months-bars">
+              {months.map((month) => {
+                const height =
+                  month.landedWork === 0 ? 0 : Math.max(4, Math.round((month.landedWork / maxMonth) * 100))
+                const partial = month.days < month.totalDays
+                return (
+                  <div
+                    className={`ops-month${partial ? ' is-partial' : ''}`}
+                    key={month.month}
+                    title={`${month.label}${partial ? ' (partial month)' : ''}: ${month.landedWork} landed, ${formatNumber(month.landedLines)} lines${partial ? `, ${month.days} of ${month.totalDays} days in data` : ''}`}
+                  >
+                    <span className="ops-bar-value">{month.landedWork}</span>
+                    <span className="ops-month-track">
+                      <span className="ops-month-fill" style={{ transform: `scaleY(${height / 100})` }} />
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="ops-months-labels" aria-hidden="true">
+              {months.map((month) => (
+                <span key={month.month} className={month.days < month.totalDays ? 'is-partial' : undefined}>
+                  {month.label}
+                  {month.days < month.totalDays ? <sup>*</sup> : null}
                 </span>
-                <span className="ops-bar-label">{month.label}</span>
-              </div>
-            )
-          })}
+              ))}
+            </div>
+            {months.some((month) => month.days < month.totalDays) ? (
+              <p className="ops-months-note">* partial month — fewer days of data than the month holds</p>
+            ) : null}
+          </div>
+          <table className="ops-table ops-months-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th className="num">PRs</th>
+                <th className="num">Landed lines</th>
+              </tr>
+            </thead>
+            <tbody>
+              {months.map((month) => (
+                <tr key={month.month}>
+                  <td className="repo">
+                    {month.label}
+                    {month.days < month.totalDays ? (
+                      <span className="ops-partial-tag">
+                        partial · {month.days}/{month.totalDays} days
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="num">{formatNumber(month.landedWork)}</td>
+                  <td className="num">{formatNumber(month.landedLines)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -164,10 +226,14 @@ function AllTimePage() {
                 <td className="num">{formatNumber(repo.landedLines)}</td>
                 <td className="bar-col">
                   <span className="ops-table-share">
-                    <span
-                      className="ops-share-fill"
-                      style={{ transform: `scaleX(${repo.landedWork / maxRepo})` }}
-                    />
+                    <span className="ops-share-track">
+                      <span
+                        className="ops-share-fill"
+                        style={{
+                          width: `${(repo.landedWork / Math.max(1, data.overall.landedWork)) * 100}%`,
+                        }}
+                      />
+                    </span>
                     <em>{Math.round((repo.landedWork / Math.max(1, data.overall.landedWork)) * 100)}%</em>
                   </span>
                 </td>
@@ -181,7 +247,9 @@ function AllTimePage() {
               <td className="num">{formatNumber(data.overall.landedLines)}</td>
               <td className="bar-col">
                 <span className="ops-table-share">
-                  <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
+                  <span className="ops-share-track">
+                    <span className="ops-share-fill is-full" />
+                  </span>
                   <em>100%</em>
                 </span>
               </td>

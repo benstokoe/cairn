@@ -1,13 +1,25 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { IconCheck } from '~/components/variants/icons'
-import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
+import { ActivityHeatmap, HeatmapFooter } from '~/components/ops/Heatmap'
+import { MergePills } from '~/components/ops/MergePills'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { WeekStrip } from '~/components/ops/WeekStrip'
+import {
+  addDays,
+  daysBetween,
+  formatDayLabel,
+  formatWeekLabel,
+  plural,
+  TIME_ZONE_LABEL,
+  weekStart,
+} from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { DashboardData } from '~/server/dashboard'
 import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
+
+const DAY_PILL_LIMIT = 5
 
 export const Route = createFileRoute('/history')({
   head: () => ({
@@ -19,10 +31,11 @@ export const Route = createFileRoute('/history')({
     return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}
   },
   loader: () => requireDashboard(),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="history" variant="history" />,
   component: HistoryPage,
 })
-
-const WEEKDAY_LABELS: Record<number, string> = { 0: 'Mon', 2: 'Wed', 4: 'Fri' }
 
 function HistoryPage() {
   const result = Route.useLoaderData()
@@ -45,8 +58,17 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
     landedLines: 0,
   }
 
+  const selectedWeekDays = daysBetween(selectedWeekStart, addDays(selectedWeekStart, 6)).map((day) => ({
+    day,
+    landedWork: dayIndex.get(day)?.landedWork ?? 0,
+    isFuture: day > data.today,
+  }))
+  const selectedWeekTop = daysBetween(selectedWeekStart, addDays(selectedWeekStart, 6))
+    .flatMap((day) => dayIndex.get(day)?.prs ?? [])
+    .sort((a, b) => b.landedLines - a.landedLines)
+    .slice(0, 2)
+
   const maxWeekWork = Math.max(1, ...data.weeks.map((week) => week.landedWork))
-  const maxRepoWork = Math.max(1, ...data.repoTotals.map((repo) => repo.landedWork))
   const currentWeekStart = weekStart(data.today)
 
   return (
@@ -54,7 +76,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
       <header className="ops-head">
         <div className="ops-title-wrap">
           <h1 className="ops-title">History</h1>
-          <span className="ops-date">12 weeks to {formatDayLabel(data.today)} · Europe/London</span>
+          <span className="ops-date">
+            12 weeks to {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
+          </span>
         </div>
         <nav className="ops-toggle" aria-label="History range">
           <Link to="/history" className="is-active" aria-current="page">
@@ -67,65 +91,17 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
       <div className="ops-hist-top">
         <section className="ops-card ops-heat-card">
           <header className="ops-card-head">
-            <h2>Last 12 weeks</h2>
-            <span>Merged PRs per day — pick a day</span>
+            <h2>Pick a day</h2>
+            <span>Merged PRs per day</span>
           </header>
-          <div className="ops-hist-heat">
-            <div className="ops-hist-weekdays" aria-hidden="true">
-              {Array.from({ length: 7 }, (_, index) => (
-                <span className="ops-hist-weekday" key={index}>
-                  {WEEKDAY_LABELS[index] ?? ''}
-                </span>
-              ))}
-            </div>
-            {data.weeks.map((week) => (
-              <div className="ops-hist-col" key={week.startDay}>
-                {Array.from({ length: 7 }, (_, index) => {
-                  const day = addDays(week.startDay, index)
-                  const summary = dayIndex.get(day)
-                  const isFuture = day > data.today || !summary
-                  const landedWork = summary?.landedWork ?? 0
-                  const classes = [
-                    'ops-cell',
-                    `heat-${heatLevel(landedWork)}`,
-                    isFuture ? 'is-future' : '',
-                    day === selectedDay.day ? 'is-selected' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
-                  const label = isFuture
-                    ? formatDayLabel(day)
-                    : landedWork === 0
-                      ? `${formatDayLabel(day)}: quiet day — nothing landed`
-                      : `${formatDayLabel(day)}: ${landedWork} ${plural(landedWork, 'pull request')} merged`
-                  return (
-                    <button
-                      type="button"
-                      className={classes}
-                      key={day}
-                      disabled={isFuture}
-                      aria-label={label}
-                      aria-pressed={day === selectedDay.day}
-                      title={label}
-                      onClick={() => setSelected(day)}
-                    />
-                  )
-                })}
-              </div>
-            ))}
-          </div>
-          <div className="ops-heat-foot">
-            <span>
-              {formatDayLabel(data.gridStart)} – {formatDayLabel(data.today)}
-            </span>
-            <span className="ops-legend" aria-hidden="true">
-              <span>Less</span>
-              {([0, 1, 2, 3, 4] as const).map((level) => (
-                <span className={`ops-swatch heat-${level}`} key={level} />
-              ))}
-              <span>More</span>
-            </span>
-          </div>
+          <ActivityHeatmap
+            weeks={data.weeks}
+            days={dayIndex}
+            today={data.today}
+            selected={selectedDay.day}
+            onPick={setSelected}
+          />
+          <HeatmapFooter start={data.gridStart} end={data.today} />
         </section>
 
         <section className="ops-card ops-day-detail" aria-live="polite">
@@ -133,20 +109,30 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
             <h2>{formatDayLabel(selectedDay.day)}</h2>
             <span className="ops-day-head-right">
               {selectedDay.day === data.today ? <span className="ops-badge">Today</span> : null}
-              <Link className="ops-inline-link" to="/day/$day" params={{ day: selectedDay.day }}>
-                Open day
-              </Link>
+              {selectedDay.landedWork > 0 ? (
+                <Link className="ops-inline-link" to="/day/$day" params={{ day: selectedDay.day }}>
+                  Open day
+                </Link>
+              ) : null}
             </span>
           </div>
           {selectedDay.landedWork === 0 ? (
             <div className="ops-quiet">
-              <div className="ops-quiet-num">0</div>
               <p className="ops-quiet-title">Quiet day — nothing landed</p>
-              <p className="ops-quiet-sub">
-                Week so far: {formatNumber(selectedWeek.landedWork)}{' '}
-                {plural(selectedWeek.landedWork, 'landed')} · {formatNumber(selectedWeek.landedLines)}{' '}
-                {plural(selectedWeek.landedLines, 'line')}
-              </p>
+              <div className="ops-week">
+                <span className="ops-week-label">That week</span>
+                <WeekStrip days={selectedWeekDays} highlight={selectedDay.day} />
+                <p className="ops-week-sum">
+                  {formatNumber(selectedWeek.landedWork)} landed · {formatNumber(selectedWeek.landedLines)}{' '}
+                  landed lines
+                </p>
+              </div>
+              {selectedWeekTop.length > 0 ? (
+                <div className="ops-day-pills">
+                  <span className="ops-week-label">Biggest merges that week</span>
+                  <MergePills prs={selectedWeekTop} />
+                </div>
+              ) : null}
             </div>
           ) : (
             <>
@@ -162,20 +148,21 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                   <strong>{formatNumber(selectedDay.landedLines)}</strong>
                 </div>
               </div>
-              <ul className="ops-merges">
-                {selectedDay.prs.map((pr) => (
-                  <li key={`${pr.repo}#${pr.number}`}>
-                    <a className="ops-merge" href={pr.url} target="_blank" rel="noreferrer">
-                      <span className="ops-merge-top">
-                        <span className="ops-merge-repo">{pr.repoName}</span>
-                        <span className="ops-merge-num">#{pr.number}</span>
-                        <span className="ops-merge-lines">+{formatNumber(pr.landedLines)}</span>
-                      </span>
-                      <span className="ops-merge-title">{pr.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <div className="ops-day-pills">
+                <MergePills prs={selectedDay.prs.slice(0, DAY_PILL_LIMIT)} />
+                {selectedDay.prs.length > DAY_PILL_LIMIT ? (
+                  <Link
+                    className="ops-more"
+                    to="/day/$day"
+                    params={{ day: selectedDay.day }}
+                    aria-label={`${selectedDay.prs.length - DAY_PILL_LIMIT} more merged pull requests — open ${formatDayLabel(selectedDay.day)}`}
+                  >
+                    +{selectedDay.prs.length - DAY_PILL_LIMIT} more merged PR
+                    {plural(selectedDay.prs.length - DAY_PILL_LIMIT, '')}
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                ) : null}
+              </div>
             </>
           )}
         </section>
@@ -184,12 +171,12 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
       <section className="ops-card ops-weeks">
         <header className="ops-card-head">
           <h2>Week by week</h2>
-          <span>Last 12 weeks</span>
+          <span>Merged PRs per week · outline = this week</span>
         </header>
-        <div className="ops-bars">
+        <div className="ops-bars ops-bars-weeks">
           {data.weeks.map((week) => {
             const height =
-              week.landedWork === 0 ? 2 : Math.max(8, Math.round((week.landedWork / maxWeekWork) * 100))
+              week.landedWork === 0 ? 0 : Math.max(8, Math.round((week.landedWork / maxWeekWork) * 100))
             return (
               <div
                 className={`ops-bar-col${week.startDay === currentWeekStart ? ' is-current' : ''}`}
@@ -200,9 +187,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                 <span className="ops-bar-track">
                   <span className="ops-bar-fill" style={{ transform: `scaleY(${height / 100})` }} />
                 </span>
-                <span className="ops-bar-label">
-                  <span className="ops-bar-label-long">{formatWeekLabel(week.startDay)}</span>
-                  <span className="ops-bar-label-short">{formatWeekLabel(week.startDay).split(' ')[0]}</span>
+                <span className="ops-bar-label">{formatWeekLabel(week.startDay)}</span>
+                <span className="ops-bar-tick" aria-hidden="true">
+                  {formatWeekLabel(week.startDay)}
                 </span>
               </div>
             )
@@ -231,18 +218,19 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                   <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
                     {repo.repoName}
                   </Link>
-                  <span className="ops-check" aria-hidden="true">
-                    <IconCheck size={11} />
-                  </span>
                 </td>
                 <td className="num">{formatNumber(repo.landedWork)}</td>
                 <td className="num">{formatNumber(repo.landedLines)}</td>
                 <td className="bar-col">
                   <span className="ops-table-share">
-                    <span
-                      className="ops-share-fill"
-                      style={{ transform: `scaleX(${repo.landedWork / maxRepoWork})` }}
-                    />
+                    <span className="ops-share-track">
+                      <span
+                        className="ops-share-fill"
+                        style={{
+                          width: `${(repo.landedWork / Math.max(1, data.overall.landedWork)) * 100}%`,
+                        }}
+                      />
+                    </span>
                     <em>{Math.round((repo.landedWork / Math.max(1, data.overall.landedWork)) * 100)}%</em>
                   </span>
                 </td>
@@ -256,7 +244,9 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
               <td className="num">{formatNumber(data.overall.landedLines)}</td>
               <td className="bar-col">
                 <span className="ops-table-share">
-                  <span className="ops-share-fill is-full" style={{ transform: 'scaleX(1)' }} />
+                  <span className="ops-share-track">
+                    <span className="ops-share-fill is-full" />
+                  </span>
                   <em>100%</em>
                 </span>
               </td>

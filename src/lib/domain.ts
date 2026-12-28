@@ -1,4 +1,5 @@
 export const TIME_ZONE = 'Europe/London'
+export const TIME_ZONE_LABEL = 'London'
 
 const dayFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: TIME_ZONE,

@@ -26,6 +26,14 @@ export type RepoDetail = {
   bestDay: DaySummary | null
 }
 
+export type DayDetail = DaySummary & {
+  weekStartDay: string
+  weekDays: { day: string; landedWork: number; isFuture: boolean }[]
+  weekLandedWork: number
+  weekLandedLines: number
+  weekTop: PrSummary[]
+}
+
 export type DigestData = {
   weekStart: string
   weekEnd: string
@@ -35,6 +43,7 @@ export type DigestData = {
   bestDay: DaySummary | null
   streak: number
   days: { day: string; landedWork: number; landedLines: number }[]
+  topPrs: PrSummary[]
 }
 
 const MEMO_TTL = 30 * 1000
@@ -265,10 +274,28 @@ export async function loadRepoDetail(
   }
 }
 
-export async function loadDayDetail(token: string, day: string, now = new Date()): Promise<DaySummary> {
+export async function loadDayDetail(token: string, day: string, now = new Date()): Promise<DayDetail> {
   const data = await loadAllTime(token, now)
   const found = data.days.find((entry) => entry.day === day)
-  return found ?? summarizeDay(day, [])
+  const summary = found ?? summarizeDay(day, [])
+  const start = weekStart(day)
+  const dayMap = new Map(data.days.map((entry) => [entry.day, entry]))
+  const week = daysBetween(start, addDays(start, 6))
+  return {
+    ...summary,
+    weekStartDay: start,
+    weekDays: week.map((each) => ({
+      day: each,
+      landedWork: dayMap.get(each)?.landedWork ?? 0,
+      isFuture: each > data.today,
+    })),
+    weekLandedWork: week.reduce((sum, each) => sum + (dayMap.get(each)?.landedWork ?? 0), 0),
+    weekLandedLines: week.reduce((sum, each) => sum + (dayMap.get(each)?.landedLines ?? 0), 0),
+    weekTop: week
+      .flatMap((each) => dayMap.get(each)?.prs ?? [])
+      .sort((a, b) => b.landedLines - a.landedLines)
+      .slice(0, 2),
+  }
 }
 
 export async function loadDigest(token: string, now = new Date()): Promise<DigestData> {
@@ -292,6 +319,10 @@ export async function loadDigest(token: string, now = new Date()): Promise<Diges
   }
   const daySummaries = daysBetween(start, end).map((day) => summarizeDay(day, buckets.get(day) ?? []))
   const { repoTotals, overall } = repoAndOverall(daySummaries)
+  const topPrs = [...buckets.values()]
+    .flat()
+    .sort((a, b) => b.landedLines - a.landedLines)
+    .slice(0, 3)
   return {
     weekStart: start,
     weekEnd: end,
@@ -301,6 +332,7 @@ export async function loadDigest(token: string, now = new Date()): Promise<Diges
     bestDay: bestOf(daySummaries),
     streak: data.streak,
     days,
+    topPrs,
   }
 }
 

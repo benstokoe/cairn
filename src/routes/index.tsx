@@ -1,14 +1,15 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { OpsError, OpsShell } from '~/components/ops/OpsShell'
-import { IconArrow, IconChart, IconFlame } from '~/components/variants/icons'
-import { addDays, formatDayLabel, heatLevel, plural } from '~/lib/domain'
+import { ActivityHeatmap, HeatmapFooter } from '~/components/ops/Heatmap'
+import { MergePills } from '~/components/ops/MergePills'
+import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { WeekStrip } from '~/components/ops/WeekStrip'
+import { IconArrow, IconChart, IconFlame, IconRepo } from '~/components/variants/icons'
+import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { DashboardData } from '~/server/dashboard'
 import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
-
-const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -16,6 +17,9 @@ export const Route = createFileRoute('/')({
     links: [{ rel: 'stylesheet', href: opsCss }],
   }),
   loader: () => requireDashboard(),
+  pendingMs: 150,
+  pendingMinMs: 300,
+  pendingComponent: () => <OpsLoading active="today" variant="today" />,
   component: TodayPage,
 })
 
@@ -36,25 +40,38 @@ function Delta({ today, prev }: { today: number; prev: number | undefined }) {
 }
 
 function GoalProgress({ goal }: { goal: { target: number; landedWork: number } }) {
-  const pct = Math.max(0, Math.min(1, goal.landedWork / Math.max(1, goal.target)))
-  const met = goal.landedWork >= goal.target
+  const target = Math.max(1, goal.target)
+  const landed = goal.landedWork
+  const met = landed >= target
+  const overshoot = landed > target
+  const scale = Math.max(target, landed)
+  const fillPct = landed / scale
+  const goalPct = target / scale
   return (
     <div className={`ops-goal${met ? ' is-met' : ''}`}>
       <div className="ops-goal-row">
         <span className="ops-goal-label">Weekly goal</span>
         <span className="ops-goal-count">
-          {formatNumber(goal.landedWork)} of {formatNumber(goal.target)} PRs
+          {met
+            ? `goal ${formatNumber(target)} · ${formatNumber(landed)} merged`
+            : `${formatNumber(landed)} of ${formatNumber(target)} merged`}
         </span>
       </div>
       <span
         className="ops-goal-track"
         role="progressbar"
         aria-valuemin={0}
-        aria-valuemax={goal.target}
-        aria-valuenow={Math.min(goal.landedWork, goal.target)}
+        aria-valuemax={scale}
+        aria-valuenow={landed}
         aria-label="Weekly PR goal"
       >
-        <span className="ops-goal-fill" style={{ transform: `scaleX(${pct})` }} />
+        <span className="ops-goal-fill" style={{ transform: `scaleX(${fillPct})` }} />
+        {overshoot ? (
+          <>
+            <span className="ops-goal-over" style={{ left: `${goalPct * 100}%` }} />
+            <span className="ops-goal-marker" style={{ left: `${goalPct * 100}%` }} aria-hidden="true" />
+          </>
+        ) : null}
       </span>
     </div>
   )
@@ -78,14 +95,28 @@ function TodayView({ data }: { data: DashboardData }) {
     (best, day) => (day.landedWork > best.landedWork ? day : best),
     data.days[0],
   )
-  const maxRepoWork = Math.max(1, ...today.repos.map((repo) => repo.landedWork))
+  const weekDays = data.weekSoFar.days
+  const weekStartDay = weekDays[0].day
+  const weekBest = weekDays
+    .filter((day) => !day.isFuture)
+    .reduce<{ day: string; landedWork: number } | null>(
+      (best, day) => (best === null || day.landedWork > best.landedWork ? day : best),
+      null,
+    )
+  const weekTop = data.days
+    .filter((day) => day.day >= weekStartDay)
+    .flatMap((day) => day.prs)
+    .sort((a, b) => b.landedLines - a.landedLines)
+    .slice(0, 2)
 
   return (
     <OpsShell active="today">
       <header className="ops-head">
         <div className="ops-title-wrap">
           <h1 className="ops-title">Today</h1>
-          <span className="ops-date">{formatDayLabel(data.today)} · Europe/London</span>
+          <span className="ops-date">
+            {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
+          </span>
         </div>
       </header>
 
@@ -107,7 +138,7 @@ function TodayView({ data }: { data: DashboardData }) {
 
         <div className="ops-tile">
           <div className="ops-tile-top">
-            <span className="ops-tile-label">Receipt · landed lines</span>
+            <span className="ops-tile-label">Landed lines</span>
             <span className="ops-tile-icon">
               <IconChart />
             </span>
@@ -124,12 +155,31 @@ function TodayView({ data }: { data: DashboardData }) {
         <div className="ops-tile">
           <div className="ops-tile-top">
             <span className="ops-tile-label">Tracked repos</span>
+            <span className="ops-tile-icon">
+              <IconRepo />
+            </span>
           </div>
           <div className="ops-tile-value">{formatNumber(data.trackedRepos.length)}</div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">
               {today.repos.length} {plural(today.repos.length, 'repo')} landed work today
             </span>
+            <div className="ops-tile-meter">
+              <div className="ops-goal-row">
+                <span className="ops-goal-label">Repos active today</span>
+                <span className="ops-goal-count">
+                  {today.repos.length} of {formatNumber(data.trackedRepos.length)}
+                </span>
+              </div>
+              <span className="ops-goal-track">
+                <span
+                  className="ops-goal-fill"
+                  style={{
+                    transform: `scaleX(${Math.min(1, today.repos.length / Math.max(1, data.trackedRepos.length))})`,
+                  }}
+                />
+              </span>
+            </div>
           </div>
         </div>
 
@@ -146,6 +196,19 @@ function TodayView({ data }: { data: DashboardData }) {
           </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">consecutive days with landed work</span>
+            <div className="ops-tile-meter">
+              <div className="ops-goal-row">
+                <span className="ops-goal-label">This week</span>
+                <span className="ops-goal-count">
+                  {data.weekSoFar.days.filter((day) => day.landedWork > 0).length} of 7 days landed
+                </span>
+              </div>
+              <span className="ops-streak-dots" aria-hidden="true">
+                {data.weekSoFar.days.map((day) => (
+                  <span className={`ops-streak-dot${day.landedWork > 0 ? ' is-on' : ''}`} key={day.day} />
+                ))}
+              </span>
+            </div>
           </div>
         </div>
       </section>
@@ -156,29 +219,8 @@ function TodayView({ data }: { data: DashboardData }) {
             <h2>12-week activity</h2>
             <span>Merged PRs per day</span>
           </header>
-          <div className="ops-heat">
-            {data.weeks.map((week) => (
-              <div className="ops-heat-col" key={week.startDay}>
-                {Array.from({ length: 7 }, (_, index) => {
-                  const day = addDays(week.startDay, index)
-                  const summary = dayIndex.get(day)
-                  const isFuture = day > data.today || !summary
-                  const count = summary?.landedWork ?? 0
-                  if (isFuture) return <span className="ops-cell is-future" key={day} />
-                  return (
-                    <Link
-                      className={`ops-cell heat-${heatLevel(count)}${day === data.today ? ' is-today' : ''}`}
-                      key={day}
-                      to="/history"
-                      search={{ day }}
-                      title={`${formatDayLabel(day)}: ${count === 0 ? 'quiet day — nothing landed' : `${count} merged`}`}
-                      aria-label={`${formatDayLabel(day)}: ${count} merged`}
-                    />
-                  )
-                })}
-              </div>
-            ))}
-          </div>
+          <ActivityHeatmap weeks={data.weeks} days={dayIndex} today={data.today} />
+          <HeatmapFooter start={data.gridStart} end={data.today} />
           <div className="ops-analytics-stats">
             <div>
               <span className="ops-stat-label">Total landed</span>
@@ -198,118 +240,118 @@ function TodayView({ data }: { data: DashboardData }) {
           </div>
         </section>
 
-        <section className="ops-card ops-today">
-          <header className="ops-card-head">
-            <h2>{quiet ? 'Today' : "Today's merges"}</h2>
-            <span className="ops-card-meta">
-              {today.landedWork} {plural(today.landedWork, 'PR')}
-              <Link className="ops-inline-link" to="/day/$day" params={{ day: data.today }}>
-                Day view
-              </Link>
-            </span>
-          </header>
-          {quiet ? (
-            <div className="ops-quiet">
-              <div className="ops-quiet-num">0</div>
-              <p className="ops-quiet-title">Quiet day — nothing landed</p>
-              <p className="ops-quiet-sub">A calm day. The week so far is still here.</p>
-              <div className="ops-week">
-                <span className="ops-week-label">This week so far</span>
-                <div className="ops-week-row">
-                  {data.weekSoFar.days.map((day, index) => (
-                    <div
-                      className={`ops-week-day${day.isToday ? ' is-today' : ''}${day.isFuture ? ' is-future' : ''}`}
-                      key={day.day}
-                    >
-                      <span className="ops-week-letter">{LETTERS[index]}</span>
-                      <span className="ops-week-count">{day.isFuture ? '–' : day.landedWork}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="ops-week-sum">
-                  {formatNumber(data.weekSoFar.landedWork)} landed ·{' '}
-                  {formatNumber(data.weekSoFar.landedLines)} lines
-                </p>
+        <div className="ops-side">
+          <section className="ops-card ops-today">
+            <header className="ops-card-head">
+              <h2>{quiet ? 'Today' : "Today's merges"}</h2>
+              <span className="ops-card-meta">
+                {today.landedWork} {plural(today.landedWork, 'PR')}
+                {today.landedWork > 0 ? (
+                  <Link className="ops-inline-link" to="/day/$day" params={{ day: data.today }}>
+                    Open day
+                  </Link>
+                ) : null}
+              </span>
+            </header>
+            {quiet ? (
+              <div className="ops-quiet">
+                <p className="ops-quiet-title">Quiet day — nothing landed</p>
+                <p className="ops-quiet-sub">A calm day. The week so far is still here.</p>
               </div>
-            </div>
-          ) : (
-            <ul className="ops-merges">
-              {today.prs.map((pr) => (
-                <li key={`${pr.repo}#${pr.number}`}>
-                  <a className="ops-merge" href={pr.url} target="_blank" rel="noreferrer">
-                    <span className="ops-merge-top">
-                      <span className="ops-merge-repo">{pr.repoName}</span>
-                      <span className="ops-merge-num">#{pr.number}</span>
-                      <span className="ops-merge-lines">+{formatNumber(pr.landedLines)}</span>
-                    </span>
-                    <span className="ops-merge-title">{pr.title}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            ) : (
+              <MergePills prs={today.prs} />
+            )}
+          </section>
+
+          <section className="ops-card ops-week-card">
+            <header className="ops-card-head">
+              <h2>This week so far</h2>
+              <span>
+                {formatShortDay(weekDays[0].day)} – {formatShortDay(weekDays[6].day)}
+              </span>
+            </header>
+            <WeekStrip days={data.weekSoFar.days} highlight={data.today} />
+            <p className="ops-week-sum">
+              {formatNumber(data.weekSoFar.landedWork)} landed · {formatNumber(data.weekSoFar.landedLines)}{' '}
+              landed lines
+              {weekBest ? (
+                <span className="ops-nowrap">
+                  {' '}
+                  · best day {formatShortDay(weekBest.day)} ({weekBest.landedWork})
+                </span>
+              ) : null}
+            </p>
+          </section>
+
+          {quiet && weekTop.length > 0 ? (
+            <section className="ops-card ops-week-merges">
+              <header className="ops-card-head">
+                <h2>Biggest merges this week</h2>
+                <span>Landed lines</span>
+              </header>
+              <MergePills prs={weekTop} />
+            </section>
+          ) : null}
+        </div>
       </div>
 
-      <section className="ops-card ops-repos">
-        <header className="ops-card-head">
-          <h2>By repo</h2>
-          <span>Today</span>
-        </header>
-        <table className="ops-table">
-          <thead>
-            <tr>
-              <th>Repo</th>
-              <th className="num">PRs</th>
-              <th className="num">Landed lines</th>
-              <th className="bar-col">Share</th>
-            </tr>
-          </thead>
-          <tbody>
-            {today.repos.map((repo) => (
-              <tr key={repo.repo}>
-                <td className="repo">
-                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
-                    {repo.repoName}
-                  </Link>
-                </td>
-                <td className="num">{formatNumber(repo.landedWork)}</td>
-                <td className="num">{formatNumber(repo.landedLines)}</td>
+      {quiet ? null : (
+        <section className="ops-card ops-repos">
+          <header className="ops-card-head">
+            <h2>By repo</h2>
+            <span>Today</span>
+          </header>
+          <table className="ops-table">
+            <thead>
+              <tr>
+                <th>Repo</th>
+                <th className="num">PRs</th>
+                <th className="num">Landed lines</th>
+                <th className="bar-col">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {today.repos.map((repo) => (
+                <tr key={repo.repo}>
+                  <td className="repo">
+                    <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                      {repo.repoName}
+                    </Link>
+                  </td>
+                  <td className="num">{formatNumber(repo.landedWork)}</td>
+                  <td className="num">{formatNumber(repo.landedLines)}</td>
+                  <td className="bar-col">
+                    <span className="ops-table-share">
+                      <span className="ops-share-track">
+                        <span
+                          className="ops-share-fill"
+                          style={{ width: `${(repo.landedWork / Math.max(1, today.landedWork)) * 100}%` }}
+                        />
+                      </span>
+                      <em>{Math.round((repo.landedWork / Math.max(1, today.landedWork)) * 100)}%</em>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td className="repo">Overall</td>
+                <td className="num">{formatNumber(today.landedWork)}</td>
+                <td className="num">{formatNumber(today.landedLines)}</td>
                 <td className="bar-col">
-                  <span className="ops-share">
-                    <span
-                      className="ops-share-fill"
-                      style={{ transform: `scaleX(${repo.landedWork / maxRepoWork})` }}
-                    />
+                  <span className="ops-table-share">
+                    <span className="ops-share-track">
+                      <span className="ops-share-fill is-full" />
+                    </span>
+                    <em>100%</em>
                   </span>
                 </td>
               </tr>
-            ))}
-            {quiet ? (
-              <tr>
-                <td className="repo is-muted" colSpan={4}>
-                  Nothing landed today — quiet day.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td className="repo">Overall</td>
-              <td className="num">{formatNumber(today.landedWork)}</td>
-              <td className="num">{formatNumber(today.landedLines)}</td>
-              <td className="bar-col">
-                <span className="ops-share">
-                  <span
-                    className="ops-share-fill is-full"
-                    style={{ transform: `scaleX(${quiet ? 0 : 1})` }}
-                  />
-                </span>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </section>
+            </tfoot>
+          </table>
+        </section>
+      )}
     </OpsShell>
   )
 }

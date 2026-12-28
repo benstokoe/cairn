@@ -6,7 +6,7 @@ export function OpsShell({
   active,
   children,
 }: {
-  active: 'today' | 'history' | 'digest'
+  active?: 'today' | 'history' | 'digest'
   children: ReactNode
 }) {
   useEffect(() => {
@@ -30,7 +30,7 @@ export function OpsShell({
               aria-current={active === 'today' ? 'page' : undefined}
             >
               <IconHome />
-              <span className="ops-sr">Today</span>
+              <span className="ops-nav-label">Today</span>
             </Link>
             <Link
               className={`ops-nav-item${active === 'history' ? ' is-active' : ''}`}
@@ -39,7 +39,7 @@ export function OpsShell({
               aria-current={active === 'history' ? 'page' : undefined}
             >
               <IconChart />
-              <span className="ops-sr">History</span>
+              <span className="ops-nav-label">History</span>
             </Link>
             <Link
               className={`ops-nav-item${active === 'digest' ? ' is-active' : ''}`}
@@ -48,7 +48,7 @@ export function OpsShell({
               aria-current={active === 'digest' ? 'page' : undefined}
             >
               <IconDoc />
-              <span className="ops-sr">Weekly digest</span>
+              <span className="ops-nav-label">Digest</span>
             </Link>
           </nav>
           <form className="ops-rail-foot" method="post" action="/auth/logout">
@@ -63,6 +63,94 @@ export function OpsShell({
   )
 }
 
+export type OpsLoadingVariant = 'today' | 'history' | 'all-time' | 'digest' | 'repo' | 'day'
+
+function LoadingTiles({ count = 4 }: { count?: number }) {
+  return (
+    <div className={`ops-loading-tiles${count === 3 ? ' is-three' : ''}`}>
+      {Array.from({ length: count }, (_, index) => (
+        <span className="ops-skeleton ops-skeleton-tile" key={index} />
+      ))}
+    </div>
+  )
+}
+
+export function OpsLoading({
+  active,
+  variant = 'today',
+}: {
+  active?: 'today' | 'history' | 'digest'
+  variant?: OpsLoadingVariant
+}) {
+  const back = variant === 'digest' || variant === 'repo' || variant === 'day'
+  const toggle = variant === 'history' || variant === 'all-time'
+  return (
+    <OpsShell active={active}>
+      <div className="ops-loading" role="status" aria-live="polite" data-variant={variant}>
+        <header className="ops-head">
+          <div className={`ops-title-wrap${back ? ' ops-title-inline' : ''}`}>
+            {back ? <span className="ops-skeleton ops-skeleton-back" /> : null}
+            <span className="ops-skeleton ops-skeleton-title" />
+            <span className="ops-skeleton ops-skeleton-date" />
+          </div>
+          {toggle ? <span className="ops-skeleton ops-skeleton-toggle" /> : null}
+        </header>
+        {variant === 'history' ? (
+          <>
+            <div className="ops-loading-pair">
+              <span className="ops-skeleton ops-skeleton-card" />
+              <span className="ops-skeleton ops-skeleton-card" />
+            </div>
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : variant === 'all-time' ? (
+          <>
+            <LoadingTiles />
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : variant === 'digest' ? (
+          <>
+            <LoadingTiles />
+            <div className="ops-loading-cards">
+              <div className="ops-loading-stack">
+                <span className="ops-skeleton ops-skeleton-card is-chart" />
+                <span className="ops-skeleton ops-skeleton-card is-chart" />
+              </div>
+              <span className="ops-skeleton ops-skeleton-card" />
+            </div>
+          </>
+        ) : variant === 'repo' ? (
+          <>
+            <LoadingTiles count={3} />
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : variant === 'day' ? (
+          <>
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : (
+          <>
+            <LoadingTiles />
+            <div className="ops-loading-cards">
+              <span className="ops-skeleton ops-skeleton-card is-analytics" />
+              <div className="ops-loading-stack">
+                <span className="ops-skeleton ops-skeleton-card is-today" />
+                <span className="ops-skeleton ops-skeleton-card is-week" />
+              </div>
+            </div>
+            <span className="ops-skeleton ops-skeleton-card is-table" />
+          </>
+        )}
+        <span className="ops-sr">Loading landed work…</span>
+      </div>
+    </OpsShell>
+  )
+}
+
 export function OpsError({
   message,
   active = 'today',
@@ -72,12 +160,23 @@ export function OpsError({
 }) {
   return (
     <OpsShell active={active}>
-      <div className="ops-error">
-        <h1>Cairn could not load GitHub data</h1>
-        <p className="ops-error-message">{message}</p>
-        <p className="ops-error-hint">
-          If your GitHub session expired, <a href="/auth/logout">sign out</a> and sign in again.
+      <div className="ops-error" role="alert">
+        <h1>GitHub is having a moment</h1>
+        <p className="ops-error-lede">
+          Cairn could not load your merged pull requests. Try again in a minute.
         </p>
+        <div className="ops-error-actions">
+          <button className="ops-btn" type="button" onClick={() => window.location.reload()}>
+            Retry
+          </button>
+          <a className="ops-inline-link" href="/auth/logout">
+            Sign out
+          </a>
+        </div>
+        <details className="ops-error-details">
+          <summary>Technical details</summary>
+          <p className="ops-error-message">{message}</p>
+        </details>
       </div>
     </OpsShell>
   )
