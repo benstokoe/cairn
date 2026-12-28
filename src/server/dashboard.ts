@@ -178,24 +178,32 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   return data
 }
 
+let memorySnapshot: DashboardData | null = null
+let snapshotFileEnabled = true
+
 export async function writeSnapshot(data: DashboardData): Promise<void> {
+  memorySnapshot = data
+  if (!snapshotFileEnabled) return
   try {
     const file = path.join(cacheDir(), 'dashboard-snapshot.json')
     await fs.mkdir(path.dirname(file), { recursive: true })
-    const tmp = `${file}.${process.pid}.tmp`
+    const tmp = `${file}.${Math.random().toString(36).slice(2)}.tmp`
     await fs.writeFile(tmp, JSON.stringify(data))
     await fs.rename(tmp, file)
   } catch {
-    // snapshot is best-effort for public share cards
+    snapshotFileEnabled = false
   }
 }
 
 export async function readSnapshot(): Promise<DashboardData | null> {
+  if (memorySnapshot && typeof memorySnapshot.today === 'string') return memorySnapshot
+  if (!snapshotFileEnabled) return null
   try {
     const raw = await fs.readFile(path.join(cacheDir(), 'dashboard-snapshot.json'), 'utf8')
     const data = JSON.parse(raw) as DashboardData
     return data && typeof data.today === 'string' ? data : null
   } catch {
+    snapshotFileEnabled = false
     return null
   }
 }

@@ -1,5 +1,3 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-
 export const SESSION_COOKIE = 'cairn_session'
 export const STATE_COOKIE = 'cairn_oauth_state'
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
@@ -32,33 +30,61 @@ export function guardApi(pathname: string, authenticated: boolean): GuardResult 
   return 'allow'
 }
 
+const encoder = new TextEncoder()
+const decoder = new TextDecoder()
+
+function base64url(bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function fromBase64url(value: string): Uint8Array<ArrayBuffer> {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/')
+  const binary = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4))
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
 export function randomState(): string {
-  return randomBytes(24).toString('base64url')
+  return base64url(crypto.getRandomValues(new Uint8Array(24)))
 }
 
-function sign(value: string, secret: string): string {
-  return createHmac('sha256', secret).update(value).digest('base64url')
+async function hmacKey(secret: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+    'verify',
+  ])
 }
 
-export function signSession(payload: SessionPayload, secret: string): string {
-  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
-  return `${body}.${sign(body, secret)}`
+async function sign(value: string, secret: string): Promise<string> {
+  const signature = await crypto.subtle.sign('HMAC', await hmacKey(secret), encoder.encode(value))
+  return base64url(new Uint8Array(signature))
 }
 
-export function verifySession(
+export async function signSession(payload: SessionPayload, secret: string): Promise<string> {
+  const body = base64url(encoder.encode(JSON.stringify(payload)))
+  return `${body}.${await sign(body, secret)}`
+}
+
+export async function verifySession(
   value: string | undefined | null,
   secret: string,
   nowMs: number = Date.now(),
-): SessionPayload | null {
+): Promise<SessionPayload | null> {
   if (!value) return null
   const [body, signature] = value.split('.')
   if (!body || !signature) return null
-  const expected = sign(body, secret)
-  const a = Buffer.from(signature)
-  const b = Buffer.from(expected)
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
   try {
-    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as SessionPayload
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      await hmacKey(secret),
+      fromBase64url(signature),
+      encoder.encode(body),
+    )
+    if (!valid) return null
+    const payload = JSON.parse(decoder.decode(fromBase64url(body))) as SessionPayload
     if (!payload?.token || typeof payload.exp !== 'number') return null
     if (payload.exp * 1000 <= nowMs) return null
     return payload

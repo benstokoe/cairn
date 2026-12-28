@@ -1,6 +1,6 @@
+import { cloudflare } from '@cloudflare/vite-plugin'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
-import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
@@ -11,17 +11,11 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
-  ssr: {
-    external: ['@resvg/resvg-js'],
-  },
-  optimizeDeps: {
-    exclude: ['@resvg/resvg-js'],
-  },
   plugins: [
+    cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tanstackStart({
       srcDirectory: 'src',
     }),
     viteReact(),
-    nitro(),
   ],
 })

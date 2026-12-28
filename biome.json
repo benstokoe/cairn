@@ -9,7 +9,9 @@
       "!.tanstack",
       "!docs/screenshots",
       "!ios",
-      "!src/routeTree.gen.ts"
+      "!src/routeTree.gen.ts",
+      "!dist",
+      "!.wrangler"
     ]
   },
   "formatter": {

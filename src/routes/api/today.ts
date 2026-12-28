@@ -7,7 +7,7 @@ export const Route = createFileRoute('/api/today')({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const session = sessionFromCookieHeader(request.headers.get('cookie'))
+        const session = await sessionFromCookieHeader(request.headers.get('cookie'))
         if (!session) return Response.json({ error: 'Not signed in' }, { status: 401 })
         try {
           const data = await loadDashboard(session.token)

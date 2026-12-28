@@ -10,20 +10,33 @@ type CachedOptions = {
   maxAgeMs?: number
 }
 
-const fileCache = new Map<string, CacheEntry<unknown>>()
+const memoryCache = new Map<string, CacheEntry<unknown>>()
 const inflight = new Map<string, Promise<unknown>>()
+let fileCacheEnabled: boolean | null = null
 
 function cacheFile(key: string): string {
   return path.join(cacheDir(), `${key.replace(/[^a-zA-Z0-9._-]/g, '_')}.json`)
 }
 
+async function canUseFileCache(): Promise<boolean> {
+  if (fileCacheEnabled !== null) return fileCacheEnabled
+  try {
+    await fs.mkdir(cacheDir(), { recursive: true })
+    fileCacheEnabled = true
+  } catch {
+    fileCacheEnabled = false
+  }
+  return fileCacheEnabled
+}
+
 async function readEntry<T>(key: string): Promise<CacheEntry<T> | null> {
-  if (fileCache.has(key)) return fileCache.get(key) as CacheEntry<T>
+  if (memoryCache.has(key)) return memoryCache.get(key) as CacheEntry<T>
+  if (!(await canUseFileCache())) return null
   try {
     const raw = await fs.readFile(cacheFile(key), 'utf8')
     const entry = JSON.parse(raw) as CacheEntry<T>
     if (typeof entry?.storedAt !== 'number') return null
-    fileCache.set(key, entry)
+    memoryCache.set(key, entry)
     return entry
   } catch {
     return null
@@ -32,12 +45,17 @@ async function readEntry<T>(key: string): Promise<CacheEntry<T> | null> {
 
 async function writeEntry<T>(key: string, data: T): Promise<void> {
   const entry: CacheEntry<T> = { storedAt: Date.now(), data }
-  fileCache.set(key, entry)
-  const file = cacheFile(key)
-  const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
-  await fs.mkdir(path.dirname(file), { recursive: true })
-  await fs.writeFile(tmp, JSON.stringify(entry))
-  await fs.rename(tmp, file)
+  memoryCache.set(key, entry)
+  if (!(await canUseFileCache())) return
+  try {
+    const file = cacheFile(key)
+    const tmp = `${file}.${Math.random().toString(36).slice(2)}.tmp`
+    await fs.mkdir(path.dirname(file), { recursive: true })
+    await fs.writeFile(tmp, JSON.stringify(entry))
+    await fs.rename(tmp, file)
+  } catch {
+    fileCacheEnabled = false
+  }
 }
 
 function refresh<T>(key: string, fetcher: () => Promise<T>): Promise<T> {

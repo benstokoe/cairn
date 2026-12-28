@@ -1,8 +1,11 @@
-import fs from 'node:fs/promises'
-import path from 'node:path'
-import { Resvg } from '@resvg/resvg-js'
+import { initWasm, Resvg } from '@resvg/resvg-wasm'
+import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm'
 import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
+import gabarito500 from '../../public/fonts/gabarito-500.ttf?inline'
+import gabarito650 from '../../public/fonts/gabarito-650.ttf?inline'
+import gabarito760 from '../../public/fonts/gabarito-760.ttf?inline'
+import sora700 from '../../public/fonts/sora-700.ttf?inline'
 import type { DashboardData } from './dashboard'
 
 export type ShareKind = 'today' | 'week'
@@ -109,25 +112,38 @@ export function buildShareSvg(input: ShareCardInput): string {
 </svg>`
 }
 
-let cachedFonts: string[] | null = null
+function dataUrlBytes(dataUrl: string): Uint8Array {
+  const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
 
-async function fontFiles(): Promise<string[]> {
-  if (cachedFonts) return cachedFonts
-  const dir = path.join(process.cwd(), 'public', 'fonts')
-  cachedFonts = [
-    path.join(dir, 'gabarito-500.ttf'),
-    path.join(dir, 'gabarito-650.ttf'),
-    path.join(dir, 'gabarito-760.ttf'),
-    path.join(dir, 'sora-700.ttf'),
-  ]
-  await fs.access(cachedFonts[0])
+let cachedFonts: Uint8Array[] | null = null
+let wasmReady: Promise<void> | null = null
+
+function fontBuffers(): Uint8Array[] {
+  if (!cachedFonts) {
+    cachedFonts = [gabarito500, gabarito650, gabarito760, sora700].map(dataUrlBytes)
+  }
   return cachedFonts
 }
 
+function ensureWasm(): Promise<void> {
+  if (!wasmReady) {
+    wasmReady = initWasm(resvgWasm).catch((error) => {
+      wasmReady = null
+      throw error
+    })
+  }
+  return wasmReady
+}
+
 export async function renderSharePng(svg: string): Promise<Uint8Array> {
+  await ensureWasm()
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: 1200 },
-    font: { fontFiles: await fontFiles(), loadSystemFonts: false, defaultFontFamily: 'Gabarito' },
+    font: { fontBuffers: fontBuffers(), loadSystemFonts: false, defaultFontFamily: 'Gabarito' },
   })
   return resvg.render().asPng()
 }

@@ -20,7 +20,7 @@ export function errorMessage(error: unknown): string {
 }
 
 async function guarded<T>(load: (token: string) => Promise<T>): Promise<DashboardResultOf<T>> {
-  const session = currentSession()
+  const session = await currentSession()
   if (!session) return { data: null, error: null, unauthenticated: true }
   try {
     return { data: await load(session.token), error: null, unauthenticated: false }
@@ -59,7 +59,7 @@ export const getDigest = createServerFn({ method: 'GET' }).handler(async () => {
 })
 
 export const getAuthInfo = createServerFn({ method: 'GET' }).handler(async (): Promise<AuthInfo> => {
-  const session = currentSession()
+  const session = await currentSession()
   const config = oauthConfig()
   return {
     authenticated: Boolean(session),

@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 import {
   parseCookies,
@@ -18,10 +17,17 @@ export type OAuthConfig = {
   missing: string[]
 }
 
-const bootSecret = randomBytes(32).toString('hex')
+let bootSecret: string | null = null
 
 export function sessionSecret(): string {
-  return process.env.SESSION_SECRET?.trim() || bootSecret
+  const configured = process.env.SESSION_SECRET?.trim()
+  if (configured) return configured
+  if (!bootSecret) {
+    bootSecret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('')
+  }
+  return bootSecret
 }
 
 export function oauthConfig(): OAuthConfig {
@@ -62,22 +68,22 @@ export function cookieHeaderFrom(headers: HeadersLike): string | null {
   return value ?? null
 }
 
-export function sessionFromCookieHeader(cookieHeader: string | null): SessionPayload | null {
+export async function sessionFromCookieHeader(cookieHeader: string | null): Promise<SessionPayload | null> {
   const cookies = parseCookies(cookieHeader)
   return verifySession(cookies[SESSION_COOKIE], sessionSecret())
 }
 
-export function currentSession(): SessionPayload | null {
+export async function currentSession(): Promise<SessionPayload | null> {
   return sessionFromCookieHeader(cookieHeaderFrom(getRequestHeaders()))
 }
 
-export function createSessionValue(token: string): string {
+export async function createSessionValue(token: string): Promise<string> {
   const now = Math.floor(Date.now() / 1000)
   return signSession({ token, iat: now, exp: now + SESSION_TTL_SECONDS }, sessionSecret())
 }
 
-export function createSessionCookie(token: string): string {
-  const value = createSessionValue(token)
+export async function createSessionCookie(token: string): Promise<string> {
+  const value = await createSessionValue(token)
   return serializeCookie(SESSION_COOKIE, value, {
     maxAge: SESSION_TTL_SECONDS,
     path: '/',
