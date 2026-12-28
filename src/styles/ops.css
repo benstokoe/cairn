@@ -107,8 +107,8 @@
     --ops-pill-hover: #ffa479;
     --ops-on-pill: #1d1009;
     --ops-pill-meta: #52260f;
-    --ops-heat-0: rgba(35, 28, 20, 0.08);
-    --ops-heat-edge: rgba(35, 28, 20, 0.05);
+    --ops-heat-0: rgba(35, 28, 20, 0.16);
+    --ops-heat-edge: rgba(35, 28, 20, 0.45);
     --ops-heat-1: rgba(214, 74, 22, 0.22);
     --ops-heat-2: rgba(214, 74, 22, 0.42);
     --ops-heat-3: rgba(214, 74, 22, 0.68);
@@ -124,6 +124,12 @@
 
 .ops-swatch.heat-0 {
   background: var(--ops-heat-0);
+}
+
+@media (prefers-color-scheme: light) {
+  .ops-cell.heat-0 {
+    box-shadow: inset 0 0 0 1px var(--ops-heat-edge);
+  }
 }
 
 .ops-cell.heat-4 {
@@ -1903,7 +1909,7 @@ button.ops-cell:active {
 }
 
 .ops-skeleton-card.is-table {
-  height: 238px;
+  height: 244px;
 }
 
 .ops-loading-pair {
@@ -2434,8 +2440,21 @@ button.ops-cell:active {
 .ops-week-day.is-today .ops-week-bar-fill {
   background: var(--ops-on-accent);
 }
+.ops-week-card {
+  display: flex;
+  flex-direction: column;
+}
 .ops-week-card .ops-week-row {
+  flex: 1;
+  align-items: stretch;
   margin-top: 2px;
+}
+.ops-week-card .ops-week-day {
+  grid-template-rows: auto 1fr auto;
+}
+.ops-week-card .ops-week-bar {
+  height: 100%;
+  min-height: 38px;
 }
 .ops-day-detail .ops-week-label {
   display: block;
@@ -2718,6 +2737,22 @@ button.ops-cell:active {
 .ops-week-day.is-today.is-zero .ops-week-bar {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
+@media (prefers-color-scheme: light) {
+  .ops-week-day.is-zero:not(.is-today) {
+    background: rgba(35, 28, 20, 0.14);
+    box-shadow: inset 0 0 0 1.5px rgba(35, 28, 20, 0.55);
+  }
+  .ops-week-day.is-zero:not(.is-today) .ops-week-letter,
+  .ops-week-day.is-zero:not(.is-today) .ops-week-count {
+    color: var(--ops-ink-2);
+  }
+  .ops-week-day.is-zero:not(.is-today) .ops-week-bar {
+    box-shadow: inset 0 0 0 1px rgba(35, 28, 20, 0.4);
+  }
+  .ops-week-day.is-future {
+    opacity: 0.75;
+  }
+}
 .ops-tile-meter {
   display: grid;
   gap: 6px;
@@ -2898,7 +2933,7 @@ button.ops-cell:active {
 }
 
 .ops-loading[data-variant='history'] > .ops-skeleton-card:not(.is-chart) {
-  height: 625px;
+  height: 635px;
 }
 
 .ops-loading[data-variant='repo'] .ops-skeleton-tile {
