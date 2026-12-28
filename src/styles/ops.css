@@ -2370,7 +2370,7 @@ button.ops-cell:active {
 
 /* wave 5: auto-height cards, one rhythm in the KPI row, capped day pills */
 .ops-mid {
-  align-items: start;
+  align-items: stretch;
 }
 .ops-today > .ops-quiet {
   margin-top: 0;
@@ -2408,6 +2408,7 @@ button.ops-cell:active {
 /* wave 6: fill the auto-height holes, 44px mobile cells, no stub share bars */
 .ops-side {
   display: grid;
+  grid-template-rows: auto 1fr;
   gap: 14px;
   min-width: 0;
 }
@@ -2485,6 +2486,7 @@ button.ops-cell:active {
 }
 .ops-digest-left {
   display: grid;
+  grid-template-rows: auto 1fr;
   gap: 14px;
   min-width: 0;
 }
@@ -2859,4 +2861,100 @@ button.ops-cell:active {
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* wave 19: variant-accurate loading heights */
+.ops-loading[data-variant='all-time'] .ops-skeleton-tile,
+.ops-loading[data-variant='digest'] .ops-skeleton-tile {
+  height: 186px;
+}
+
+.ops-loading[data-variant='all-time'] .ops-skeleton-card.is-chart {
+  height: 278px;
+}
+
+.ops-loading[data-variant='all-time'] > .ops-skeleton-card:not(.is-chart) {
+  height: 625px;
+}
+
+.ops-loading[data-variant='digest'] .ops-loading-stack .ops-skeleton-card.is-chart:first-child {
+  height: 254px;
+}
+
+.ops-loading[data-variant='digest'] .ops-loading-stack .ops-skeleton-card.is-chart:last-child {
+  height: 276px;
+}
+
+.ops-loading[data-variant='digest'] .ops-loading-cards > .ops-skeleton-card {
+  height: 617px;
+}
+
+.ops-loading[data-variant='history'] .ops-loading-pair > .ops-skeleton-card {
+  height: 485px;
+}
+
+.ops-loading[data-variant='history'] .ops-skeleton-card.is-chart {
+  height: 220px;
+}
+
+.ops-loading[data-variant='history'] > .ops-skeleton-card:not(.is-chart) {
+  height: 625px;
+}
+
+.ops-loading[data-variant='repo'] .ops-skeleton-tile {
+  height: 186px;
+}
+
+.ops-loading[data-variant='repo'] .ops-skeleton-card.is-chart {
+  height: 220px;
+}
+
+.ops-loading[data-variant='repo'] > .ops-skeleton-card:not(.is-chart) {
+  height: 2288px;
+}
+
+@media (max-width: 640px) {
+  .ops-loading[data-variant='all-time'] .ops-skeleton-tile,
+  .ops-loading[data-variant='digest'] .ops-skeleton-tile {
+    height: 124px;
+  }
+  .ops-loading[data-variant='all-time'] .ops-skeleton-card.is-chart {
+    height: 466px;
+  }
+  .ops-loading[data-variant='all-time'] > .ops-skeleton-card:not(.is-chart) {
+    height: 688px;
+  }
+  .ops-loading[data-variant='digest'] .ops-loading-stack .ops-skeleton-card.is-chart:first-child {
+    height: 220px;
+  }
+  .ops-loading[data-variant='digest'] .ops-loading-stack .ops-skeleton-card.is-chart:last-child {
+    height: 268px;
+  }
+  .ops-loading[data-variant='digest'] .ops-loading-cards > .ops-skeleton-card {
+    height: 705px;
+  }
+  .ops-loading[data-variant='history'] .ops-loading-pair > .ops-skeleton-card {
+    height: 470px;
+  }
+  .ops-loading[data-variant='history'] .ops-skeleton-card.is-chart {
+    height: 211px;
+  }
+  .ops-loading[data-variant='history'] > .ops-skeleton-card:not(.is-chart) {
+    height: 688px;
+  }
+  .ops-loading[data-variant='repo'] .ops-loading-tiles {
+    grid-template-columns: 1fr;
+  }
+  .ops-loading[data-variant='repo'] .ops-skeleton-tile {
+    height: 108px;
+  }
+  .ops-loading[data-variant='repo'] .ops-skeleton-card.is-chart {
+    height: 211px;
+  }
+  .ops-loading[data-variant='repo'] > .ops-skeleton-card:not(.is-chart) {
+    height: 2288px;
+  }
+  .ops-loading[data-variant='today'] .ops-skeleton-card.is-table {
+    margin-top: 40px;
+  }
 }
