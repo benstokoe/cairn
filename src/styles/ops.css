@@ -1163,7 +1163,7 @@ button.ops-cell:active {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 14px;
   margin-bottom: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .ops-heat-card {
@@ -1871,7 +1871,7 @@ button.ops-cell:active {
 }
 
 .ops-skeleton-tile {
-  height: 168px;
+  height: 250px;
   border-radius: 22px;
 }
 
@@ -1891,19 +1891,19 @@ button.ops-cell:active {
 }
 
 .ops-skeleton-card.is-analytics {
-  height: 460px;
+  height: 584px;
 }
 
 .ops-skeleton-card.is-today {
-  height: 240px;
+  height: 362px;
 }
 
 .ops-skeleton-card.is-week {
-  height: 200px;
+  height: 201px;
 }
 
 .ops-skeleton-card.is-table {
-  height: 250px;
+  height: 238px;
 }
 
 .ops-loading-pair {
@@ -2117,23 +2117,29 @@ button.ops-cell:active {
     height: 180px;
   }
   .ops-skeleton-card.is-analytics {
-    height: 320px;
+    height: 548px;
   }
   .ops-skeleton-card.is-today {
-    height: 300px;
+    height: 354px;
   }
   .ops-skeleton-card.is-week {
-    height: 200px;
+    height: 193px;
   }
   .ops-skeleton-card.is-table {
-    height: 220px;
+    height: 177px;
   }
   .ops-skeleton-tile {
-    height: 170px;
+    height: 208px;
     border-radius: 18px;
   }
   .ops-loading-cards {
     gap: 10px;
+  }
+  .ops-loading-cards .ops-loading-stack {
+    order: 1;
+  }
+  .ops-loading-cards .ops-skeleton-card.is-analytics {
+    order: 2;
   }
   .ops-skeleton-card {
     height: 220px;
@@ -2145,6 +2151,7 @@ button.ops-cell:active {
 .ops-hist-heat {
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  padding: 4px 4px 4px 0;
 }
 .ops-hist-row {
   display: grid;
@@ -2362,7 +2369,6 @@ button.ops-cell:active {
 }
 
 /* wave 5: auto-height cards, one rhythm in the KPI row, capped day pills */
-.ops-hist-top,
 .ops-mid {
   align-items: start;
 }
