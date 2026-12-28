@@ -2874,7 +2874,7 @@ button.ops-cell:active {
 }
 
 .ops-loading[data-variant='all-time'] > .ops-skeleton-card:not(.is-chart) {
-  height: 625px;
+  height: 635px;
 }
 
 .ops-loading[data-variant='digest'] .ops-loading-stack .ops-skeleton-card.is-chart:first-child {
@@ -2910,7 +2910,7 @@ button.ops-cell:active {
 }
 
 .ops-loading[data-variant='repo'] > .ops-skeleton-card:not(.is-chart) {
-  height: 2288px;
+  height: 2147px;
 }
 
 @media (max-width: 640px) {
@@ -2922,7 +2922,7 @@ button.ops-cell:active {
     height: 466px;
   }
   .ops-loading[data-variant='all-time'] > .ops-skeleton-card:not(.is-chart) {
-    height: 688px;
+    height: 699px;
   }
   .ops-loading[data-variant='digest'] .ops-loading-stack .ops-skeleton-card.is-chart:first-child {
     height: 220px;
@@ -2934,7 +2934,7 @@ button.ops-cell:active {
     height: 705px;
   }
   .ops-loading[data-variant='history'] .ops-loading-pair > .ops-skeleton-card {
-    height: 470px;
+    height: 454px;
   }
   .ops-loading[data-variant='history'] .ops-skeleton-card.is-chart {
     height: 211px;
@@ -2952,9 +2952,9 @@ button.ops-cell:active {
     height: 211px;
   }
   .ops-loading[data-variant='repo'] > .ops-skeleton-card:not(.is-chart) {
-    height: 2288px;
+    height: 2152px;
   }
   .ops-loading[data-variant='today'] .ops-skeleton-card.is-table {
-    margin-top: 40px;
+    margin-top: 59px;
   }
 }
