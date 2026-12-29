@@ -14,6 +14,14 @@ _Avoid_: task, completed item, done
 A repository under Ben's GitHub account pushed within the last 90 days, plus any pinned repo.
 _Avoid_: project
 
+**Hidden Repo**:
+A **Tracked Repo** switched off on **Settings**. Left out of Today, History, All time, the Weekly Digest and every total; it still appears on Settings so it can be shown again.
+_Avoid_: ignored repo, disabled repo
+
+**Display Name**:
+The name Cairn shows for a **Tracked Repo** — its GitHub name by default, or the repo's GitHub description or a custom name picked on **Settings**. Renaming never changes a repo's slug or links.
+_Avoid_: alias, nickname, title
+
 **Landed Lines**:
 Lines added by **Landed Work**, excluding lockfiles, generated and snapshot files. Shown as a receipt beside the headline, never as the headline.
 _Avoid_: LOC, lines written
@@ -57,3 +65,6 @@ A server-rendered PNG of today's or this week's totals (`/share/today.png`, `/sh
 
 **Overall**:
 The all-repos total, shown alongside the per-repo breakdown.
+
+**Settings**:
+The `/settings` page listing every **Tracked Repo** with its visibility switch, **Display Name** field and a "Use GitHub description" fill. Changes save immediately and persist per signed-in GitHub login in Workers KV (`CAIRN_KV`), with a local file fallback in dev.

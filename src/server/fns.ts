@@ -3,7 +3,7 @@ import { setResponseHeader } from '@tanstack/react-start/server'
 import { isExpiredSessionStatus } from '~/lib/auth'
 import { clearAllTimeMemo, loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
 import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDashboard } from './dashboard'
-import { GitHubApiError, listTrackedRepos } from './github'
+import { GitHubApiError, listTrackedRepos, viewerLogin } from './github'
 import { clearSessionCookie, currentSession, oauthConfig } from './session'
 import { preferenceFor, readSettings, setRepoPreference } from './settings'
 
@@ -81,9 +81,10 @@ export type SettingsData = {
 
 async function loadSettings(token: string): Promise<SettingsData> {
   const now = new Date()
+  const login = await viewerLogin(token)
   const [repos, store] = await Promise.all([
     listTrackedRepos(token, now, { includeHidden: true }),
-    readSettings(),
+    readSettings(login),
   ])
   return {
     repos: repos.map((repo) => {
@@ -113,7 +114,8 @@ export const saveRepoSettings = createServerFn({ method: 'POST' })
       const trimmed = data.displayName.trim()
       if (trimmed.length > 80) throw new Error('Display name must be 80 characters or fewer.')
       const displayName = trimmed === repo.name ? '' : trimmed
-      await setRepoPreference(repo.fullName, { hidden: Boolean(data.hidden), displayName })
+      const login = await viewerLogin(token)
+      await setRepoPreference(login, repo.fullName, { hidden: Boolean(data.hidden), displayName })
       clearDashboardMemo()
       clearAllTimeMemo()
       await clearDashboardSnapshot()

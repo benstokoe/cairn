@@ -115,6 +115,21 @@ function toRepoInfo(repo: GqlRepoNode): RepoInfo {
   }
 }
 
+let viewerMemo: { token: string; login: string } | null = null
+
+export async function viewerLogin(token: string): Promise<string> {
+  if (viewerMemo?.token === token) return viewerMemo.login
+  const data = await ghGraphQL<{ viewer: { login: string } }>(
+    'Viewer',
+    'query Viewer { viewer { login } }',
+    {},
+    token,
+  )
+  const login = data.viewer.login
+  viewerMemo = { token, login }
+  return login
+}
+
 const REPO_TTL = 60 * 60 * 1000
 const PULLS_TTL = 5 * 60 * 1000
 const PERSISTENT_MAX_AGE = 24 * 60 * 60 * 1000
@@ -174,7 +189,7 @@ export async function listTrackedRepos(
       console.warn(`cairn: pinned repo ${fullName} could not be loaded: ${(error as Error).message}`)
     }
   }
-  const settings = await readSettings()
+  const settings = await readSettings(await viewerLogin(token))
   const repos: RepoInfo[] = []
   for (const repo of tracked.values()) {
     const preference = preferenceFor(settings, repo.fullName)
