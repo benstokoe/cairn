@@ -3,7 +3,7 @@ import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { WeekStrip } from '~/components/ops/WeekStrip'
 import { IconBack } from '~/components/variants/icons'
-import { formatDayLabel, plural } from '~/lib/domain'
+import { formatDayLabel, plural, repoSlug } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { DayDetail } from '~/server/alltime'
@@ -101,7 +101,11 @@ function DayPage() {
                   {summary.repos.map((repo) => (
                     <tr key={repo.repo}>
                       <td className="repo">
-                        <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                        <Link
+                          className="ops-repo-link"
+                          to="/repo/$name"
+                          params={{ name: repoSlug(repo.repo) }}
+                        >
                           {repo.repoName}
                         </Link>
                       </td>

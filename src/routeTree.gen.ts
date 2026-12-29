@@ -14,6 +14,7 @@ import { Route as AllTimeRouteImport } from './routes/all-time'
 import { Route as DigestRouteImport } from './routes/digest'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiTodayRouteImport } from './routes/api/today'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
@@ -53,6 +54,11 @@ const HistoryRoute = HistoryRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHistoryRoute = ApiHistoryRouteImport.update({
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
+  '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
+  '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
+  '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/digest'
     | '/history'
     | '/login'
+    | '/settings'
     | '/api/history'
     | '/api/today'
     | '/auth/callback'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/digest'
     | '/history'
     | '/login'
+    | '/settings'
     | '/api/history'
     | '/api/today'
     | '/auth/callback'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/digest'
     | '/history'
     | '/login'
+    | '/settings'
     | '/api/history'
     | '/api/today'
     | '/auth/callback'
@@ -273,6 +285,7 @@ export interface RootRouteChildren {
   DigestRoute: typeof DigestRoute
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
+  SettingsRoute: typeof SettingsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiTodayRoute: typeof ApiTodayRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/history': {
@@ -441,6 +461,7 @@ const rootRouteChildren: RootRouteChildren = {
   DigestRoute: DigestRoute,
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,
+  SettingsRoute: SettingsRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiTodayRoute: ApiTodayRoute,
   AuthCallbackRoute: AuthCallbackRoute,

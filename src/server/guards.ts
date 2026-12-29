@@ -1,6 +1,6 @@
 import { redirect } from '@tanstack/react-router'
 import { SESSION_EXPIRED_ERROR } from '~/lib/auth'
-import { getAllTime, getDayDetail, getDigest, getRepoDetail } from './fns'
+import { getAllTime, getDayDetail, getDigest, getRepoDetail, getSettings } from './fns'
 
 export function redirectToLogin(expired: boolean) {
   if (!expired) return redirect({ to: '/login' })
@@ -21,6 +21,12 @@ export async function requireRepoDetail(name: string) {
 
 export async function requireDayDetail(day: string) {
   const result = await getDayDetail({ data: { day } })
+  if (result.unauthenticated) throw redirectToLogin(result.expired)
+  return result
+}
+
+export async function requireSettings() {
+  const result = await getSettings()
   if (result.unauthenticated) throw redirectToLogin(result.expired)
   return result
 }

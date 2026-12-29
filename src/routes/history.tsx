@@ -10,6 +10,7 @@ import {
   formatDayLabel,
   formatWeekLabel,
   plural,
+  repoSlug,
   TIME_ZONE_LABEL,
   weekStart,
 } from '~/lib/domain'
@@ -215,7 +216,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
             {data.repoTotals.map((repo) => (
               <tr key={repo.repo}>
                 <td className="repo">
-                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repoSlug(repo.repo) }}>
                     {repo.repoName}
                   </Link>
                 </td>

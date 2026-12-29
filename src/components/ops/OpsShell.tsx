@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
-import { IconChart, IconDoc, IconHome, IconLogout } from '~/components/variants/icons'
+import { IconChart, IconDoc, IconHome, IconLogout, IconSettings } from '~/components/variants/icons'
 
 export function OpsShell({
   active,
   children,
 }: {
-  active?: 'today' | 'history' | 'digest'
+  active?: 'today' | 'history' | 'digest' | 'settings'
   children: ReactNode
 }) {
   useEffect(() => {
@@ -50,6 +50,15 @@ export function OpsShell({
               <IconDoc />
               <span className="ops-nav-label">Digest</span>
             </Link>
+            <Link
+              className={`ops-nav-item${active === 'settings' ? ' is-active' : ''}`}
+              to="/settings"
+              title="Settings"
+              aria-current={active === 'settings' ? 'page' : undefined}
+            >
+              <IconSettings />
+              <span className="ops-nav-label">Settings</span>
+            </Link>
           </nav>
           <form className="ops-rail-foot" method="post" action="/auth/logout">
             <button className="ops-logout" type="submit" title="Sign out" aria-label="Sign out">
@@ -63,7 +72,7 @@ export function OpsShell({
   )
 }
 
-export type OpsLoadingVariant = 'today' | 'history' | 'all-time' | 'digest' | 'repo' | 'day'
+export type OpsLoadingVariant = 'today' | 'history' | 'all-time' | 'digest' | 'repo' | 'day' | 'settings'
 
 function LoadingTiles({ count = 4 }: { count?: number }) {
   return (
@@ -79,7 +88,7 @@ export function OpsLoading({
   active,
   variant = 'today',
 }: {
-  active?: 'today' | 'history' | 'digest'
+  active?: 'today' | 'history' | 'digest' | 'settings'
   variant?: OpsLoadingVariant
 }) {
   const back = variant === 'digest' || variant === 'repo' || variant === 'day'
@@ -132,6 +141,10 @@ export function OpsLoading({
             <span className="ops-skeleton ops-skeleton-card is-chart" />
             <span className="ops-skeleton ops-skeleton-card" />
           </>
+        ) : variant === 'settings' ? (
+          <>
+            <span className="ops-skeleton ops-skeleton-card is-table" />
+          </>
         ) : (
           <>
             <LoadingTiles />
@@ -156,7 +169,7 @@ export function OpsError({
   active = 'today',
 }: {
   message: string
-  active?: 'today' | 'history' | 'digest'
+  active?: 'today' | 'history' | 'digest' | 'settings'
 }) {
   return (
     <OpsShell active={active}>

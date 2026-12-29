@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
-import { formatDayLabel, plural, TIME_ZONE_LABEL } from '~/lib/domain'
+import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { requireAllTime } from '~/server/guards'
@@ -218,7 +218,7 @@ function AllTimePage() {
             {data.repoTotals.map((repo) => (
               <tr key={repo.repo}>
                 <td className="repo">
-                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repo.repoName }}>
+                  <Link className="ops-repo-link" to="/repo/$name" params={{ name: repoSlug(repo.repo) }}>
                     {repo.repoName}
                   </Link>
                 </td>

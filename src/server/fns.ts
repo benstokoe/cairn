@@ -1,10 +1,11 @@
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { isExpiredSessionStatus } from '~/lib/auth'
-import { loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
-import { type DashboardData, loadDashboard } from './dashboard'
-import { GitHubApiError } from './github'
+import { clearAllTimeMemo, loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
+import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDashboard } from './dashboard'
+import { GitHubApiError, listTrackedRepos } from './github'
 import { clearSessionCookie, currentSession, oauthConfig } from './session'
+import { preferenceFor, readSettings, setRepoPreference } from './settings'
 
 export type DashboardResult = DashboardResultOf<DashboardData>
 
@@ -65,6 +66,64 @@ export const getDayDetail = createServerFn({ method: 'GET' })
 export const getDigest = createServerFn({ method: 'GET' }).handler(async () => {
   return guarded((token) => loadDigest(token))
 })
+
+export type RepoSetting = {
+  fullName: string
+  name: string
+  displayName: string
+  description: string
+  hidden: boolean
+}
+
+export type SettingsData = {
+  repos: RepoSetting[]
+}
+
+async function loadSettings(token: string): Promise<SettingsData> {
+  const now = new Date()
+  const [repos, store] = await Promise.all([
+    listTrackedRepos(token, now, { includeHidden: true }),
+    readSettings(),
+  ])
+  return {
+    repos: repos.map((repo) => {
+      const preference = preferenceFor(store, repo.fullName)
+      return {
+        fullName: repo.fullName,
+        name: repo.name,
+        displayName: preference.displayName ?? repo.name,
+        description: repo.description,
+        hidden: Boolean(preference.hidden),
+      }
+    }),
+  }
+}
+
+export const getSettings = createServerFn({ method: 'GET' }).handler(async () => {
+  return guarded((token) => loadSettings(token))
+})
+
+export const saveRepoSettings = createServerFn({ method: 'POST' })
+  .validator((input: { fullName: string; hidden: boolean; displayName: string }) => input)
+  .handler(async ({ data }) => {
+    return guarded(async (token) => {
+      const repos = await listTrackedRepos(token, new Date(), { includeHidden: true })
+      const repo = repos.find((candidate) => candidate.fullName.toLowerCase() === data.fullName.toLowerCase())
+      if (!repo) throw new Error(`${data.fullName} is not a tracked repo.`)
+      const trimmed = data.displayName.trim()
+      if (trimmed.length > 80) throw new Error('Display name must be 80 characters or fewer.')
+      const displayName = trimmed === repo.name ? '' : trimmed
+      await setRepoPreference(repo.fullName, { hidden: Boolean(data.hidden), displayName })
+      clearDashboardMemo()
+      clearAllTimeMemo()
+      await clearDashboardSnapshot()
+      return {
+        fullName: repo.fullName,
+        displayName: displayName || repo.name,
+        hidden: Boolean(data.hidden),
+      }
+    })
+  })
 
 export const getAuthInfo = createServerFn({ method: 'GET' }).handler(async (): Promise<AuthInfo> => {
   const session = await currentSession()

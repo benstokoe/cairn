@@ -18,6 +18,7 @@ export type AllTimeData = {
 export type RepoDetail = {
   repo: string
   repoName: string
+  displayName: string
   today: string
   prs: PrSummary[]
   days: DaySummary[]
@@ -51,6 +52,11 @@ const HISTORY_WEEKS = 12
 
 let allTimeMemo: { today: string; loadedAt: number; data: AllTimeData } | null = null
 let streakMemo: { today: string; loadedAt: number; streak: number } | null = null
+
+export function clearAllTimeMemo(): void {
+  allTimeMemo = null
+  streakMemo = null
+}
 
 function summarizeDay(day: string, prs: PrSummary[]): DaySummary {
   const sorted = [...prs].sort((a, b) => b.mergedAt.localeCompare(a.mergedAt))
@@ -225,7 +231,8 @@ export async function loadRepoDetail(
   const repo = repos.find(
     (candidate) =>
       candidate.name.toLowerCase() === repoName.toLowerCase() ||
-      candidate.fullName.toLowerCase() === repoName.toLowerCase(),
+      candidate.fullName.toLowerCase() === repoName.toLowerCase() ||
+      candidate.displayName.toLowerCase() === repoName.toLowerCase(),
   )
   if (!repo) return null
 
@@ -262,6 +269,7 @@ export async function loadRepoDetail(
   return {
     repo: repo.fullName,
     repoName: repo.name,
+    displayName: repo.displayName,
     today,
     prs,
     days,

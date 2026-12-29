@@ -60,6 +60,11 @@ const MEMO_TTL = 30 * 1000
 
 let memo: { today: string; loadedAt: number; data: DashboardData } | null = null
 
+export function clearDashboardMemo(): void {
+  memo = null
+  memorySnapshot = null
+}
+
 export async function loadDashboard(token: string, now = new Date()): Promise<DashboardData> {
   const today = toDayString(now)
   if (memo && memo.today === today && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
@@ -181,6 +186,11 @@ const SNAPSHOT_KEY = 'dashboard-snapshot'
 const SNAPSHOT_MAX_AGE = 24 * 60 * 60 * 1000
 
 let memorySnapshot: DashboardData | null = null
+
+export async function clearDashboardSnapshot(): Promise<void> {
+  memorySnapshot = null
+  await writePersisted(SNAPSHOT_KEY, null, 0)
+}
 
 export async function writeSnapshot(data: DashboardData): Promise<void> {
   memorySnapshot = data
