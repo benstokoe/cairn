@@ -70,7 +70,7 @@ Or with a token: `CLOUDFLARE_API_TOKEN=... bun run deploy`.
 
 After the first deploy, add the worker URL as the GitHub OAuth App's Authorization callback URL: `https://<worker-host>/auth/callback` (and Homepage URL to the worker origin). Set `CAIRN_PUBLIC_URL` in `wrangler.jsonc` `vars` (or rebuild with `VITE_CAIRN_PUBLIC_URL`) so Open Graph image links point at the deployed origin.
 
-GitHub reads go through GraphQL (one query per repo returning merged PRs with their files), so a cold dashboard build is ~20 subrequests instead of hundreds of REST calls. Responses and the share-card dashboard snapshot are cached in the Workers Cache API (`caches.default`) with the same stale-while-revalidate behaviour, and `cairn.config.json` is bundled at build time. Local Node runs still use the `.cache/cairn` file cache. Share cards render with `@resvg/resvg-wasm` and bundled font files, so they work without native binaries.
+GitHub reads go through GraphQL (one query per repo returning merged PRs with their files), so a cold dashboard build is ~23 subrequests instead of hundreds of REST calls — comfortably inside the Workers free-plan limit of 50. Responses and the share-card dashboard snapshot are cached in the Workers Cache API (`caches.default`) with the same stale-while-revalidate behaviour, and `cairn.config.json` is bundled at build time. Local Node runs still use the `.cache/cairn` file cache. Share cards render with `@resvg/resvg-wasm` and bundled font files, so they work without native binaries.
 
 Local Workers check: `bun run build && bunx wrangler dev` (reads `.dev.vars`).
 
@@ -124,7 +124,8 @@ CI runs `bun install`, `bun lint`, `bun typecheck`, `bun test` and `bun run buil
 
 ## Notes
 
-- Each tracked repo's merged PRs (with their files and landed-line counts) are fetched once via GraphQL and cached with a 5-minute stale-while-revalidate TTL for up to 24 hours; a cold load is one repo-list query plus one query per 100 merged PRs per repo.
+- Each tracked repo's merged PRs (with their files and landed-line counts) are fetched once via GraphQL and cached with a 5-minute stale-while-revalidate TTL for up to 24 hours; a cold load is one repo-list query plus one query per 100 merged PRs per repo, and repos are fetched in parallel.
+- Lockfile/generated/snapshot exclusion is computed from each PR's first 100 files; a PR with more than 100 changed files uses GitHub's total additions minus the excluded lines already seen.
 - First cold load walks the merged-PR history for every tracked repo, so it can take a while on a busy account; later loads hit the cache.
 - Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only.
 - Design variants explored for the Today view remain at `/design/a`–`/design/f` for reference.

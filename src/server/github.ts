@@ -185,6 +185,7 @@ type GqlPullNode = {
   title: string
   url: string
   mergedAt: string | null
+  additions: number
   author: { login: string } | null
   files: GqlFilesConnection | null
 }
@@ -192,11 +193,11 @@ type GqlPullNode = {
 const PULLS_QUERY = `
 query MergedPulls($owner: String!, $name: String!, $cursor: String) {
   repository(owner: $owner, name: $name) {
-    pullRequests(states: MERGED, first: 100, after: $cursor, orderBy: { field: UPDATED_AT, direction: DESC }) {
+    pullRequests(states: MERGED, first: 100, after: $cursor) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number title url mergedAt author { login }
-        files(first: 100) { pageInfo { hasNextPage endCursor } nodes { path additions } }
+        number title url mergedAt additions author { login }
+        files(first: 100) { pageInfo { hasNextPage } nodes { path additions } }
       }
     }
   }
@@ -205,23 +206,9 @@ query MergedPulls($owner: String!, $name: String!, $cursor: String) {
 type PullsConnection = { pageInfo: GqlPageInfo; nodes: (GqlPullNode | null)[] }
 type PullsData = { repository: { pullRequests: PullsConnection } | null }
 
-const PULL_FILES_QUERY = `
-query PullFiles($owner: String!, $name: String!, $number: Int!, $cursor: String!) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
-      files(first: 100, after: $cursor) { pageInfo { hasNextPage endCursor } nodes { path additions } }
-    }
-  }
-}`
-
-type PullFilesData = {
-  repository: { pullRequest: { files: GqlFilesConnection } | null } | null
-}
-
-function collectFiles(connection: GqlFilesConnection | null): { files: GqlFile[]; cursor: string | null } {
+function collectFiles(connection: GqlFilesConnection | null): { files: GqlFile[]; truncated: boolean } {
   const files = (connection?.nodes ?? []).filter((file): file is GqlFile => Boolean(file))
-  const cursor = connection?.pageInfo.hasNextPage ? connection.pageInfo.endCursor : null
-  return { files, cursor }
+  return { files, truncated: connection?.pageInfo.hasNextPage ?? false }
 }
 
 async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
@@ -239,23 +226,13 @@ async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPu
     if (!connection) break
     for (const node of connection.nodes) {
       if (!node?.mergedAt) continue
-      const collected = collectFiles(node.files)
-      let files = collected.files
-      let filesCursor = collected.cursor
-      for (let extra = 0; filesCursor && extra < 20; extra++) {
-        const more = await ghGraphQL<PullFilesData>(
-          'PullFiles',
-          PULL_FILES_QUERY,
-          { owner, name, number: node.number, cursor: filesCursor },
-          token,
-        )
-        const pulled = collectFiles(more.repository?.pullRequest?.files ?? null)
-        files = [...files, ...pulled.files]
-        filesCursor = pulled.cursor
-      }
-      const landedLines = countLandedLines(
+      const { files, truncated } = collectFiles(node.files)
+      const counted = countLandedLines(
         files.map((file) => ({ filename: file.path, additions: file.additions })),
-      ).landedLines
+      )
+      const landedLines = truncated
+        ? Math.max(0, node.additions - counted.excludedLines)
+        : counted.landedLines
       pulls.push({
         repo: repo.fullName,
         repoName: repo.name,

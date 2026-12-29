@@ -69,8 +69,8 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   const repos = await listTrackedRepos(token, now)
 
   const buckets = new Map<string, PrSummary[]>()
-  for (const repo of repos) {
-    const pulls = await listMergedPrs(repo, sinceIso, token)
+  const pullLists = await Promise.all(repos.map((repo) => listMergedPrs(repo, sinceIso, token)))
+  for (const pulls of pullLists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt))
       if (day < gridStart || day > today) continue
