@@ -1,7 +1,8 @@
 type HeadEntry = { title: string } | { name: string; content: string } | { property: string; content: string }
 
 function publicBase(): string {
-  const configured = (import.meta.env.VITE_CAIRN_PUBLIC_URL as string | undefined)?.trim()
+  const runtime = typeof process !== 'undefined' ? process.env?.CAIRN_PUBLIC_URL?.trim() : undefined
+  const configured = runtime || (import.meta.env.VITE_CAIRN_PUBLIC_URL as string | undefined)?.trim()
   return (configured || 'http://127.0.0.1:5173').replace(/\/$/, '')
 }
 

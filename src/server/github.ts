@@ -15,29 +15,50 @@ export class GitHubApiError extends Error {
   }
 }
 
-async function ghFetch<T>(apiPath: string, token: string): Promise<T> {
-  const response = await fetch(`${apiBase()}${apiPath}`, {
+function errorHint(status: number): string {
+  if (status === 401) return ' The GitHub sign-in token was rejected — sign in again.'
+  if (status === 403 || status === 429) return ' GitHub rate limit or permission problem.'
+  return ''
+}
+
+type GqlError = { message: string; type?: string }
+type GqlPayload<T> = { data?: T; errors?: GqlError[] }
+
+async function ghGraphQL<T>(
+  operation: string,
+  query: string,
+  variables: Record<string, unknown>,
+  token: string,
+): Promise<T> {
+  console.log(`cairn: github POST /graphql ${operation}`)
+  const response = await fetch(`${apiBase()}/graphql`, {
+    method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json',
       'User-Agent': 'cairn-dashboard',
     },
+    body: JSON.stringify({ query, variables }),
   })
   if (!response.ok) {
     const body = (await response.text()).slice(0, 300)
-    const hint =
-      response.status === 401
-        ? ' The GitHub sign-in token was rejected — sign in again.'
-        : response.status === 403 || response.status === 429
-          ? ' GitHub rate limit or permission problem.'
-          : ''
     throw new GitHubApiError(
       response.status,
-      `GitHub ${response.status} on ${apiPath}.${hint} ${body}`.trim(),
+      `GitHub ${response.status} on /graphql.${errorHint(response.status)} ${body}`.trim(),
     )
   }
-  return (await response.json()) as T
+  const payload = (await response.json()) as GqlPayload<T>
+  if (payload.errors?.length) {
+    const limited = payload.errors.some((error) => error.type === 'RATE_LIMITED')
+    throw new GitHubApiError(
+      502,
+      `GitHub GraphQL error on ${operation}.${limited ? ' GitHub rate limit.' : ''} ${payload.errors
+        .map((error) => error.message)
+        .join('; ')}`.trim(),
+    )
+  }
+  if (!payload.data) throw new GitHubApiError(502, `GitHub GraphQL returned no data for ${operation}.`)
+  return payload.data
 }
 
 export type RepoInfo = {
@@ -47,54 +68,80 @@ export type RepoInfo = {
   pushedAt: string
 }
 
-type ApiRepo = {
-  full_name: string
+type GqlPageInfo = { hasNextPage: boolean; endCursor: string | null }
+type GqlRepoNode = {
+  nameWithOwner: string
   name: string
+  pushedAt: string
   owner: { login: string }
-  default_branch: string
-  pushed_at: string
+  defaultBranchRef: { name: string } | null
+}
+
+const REPOS_QUERY = `
+query OwnedRepos($cursor: String) {
+  viewer {
+    repositories(first: 100, after: $cursor, affiliations: OWNER, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {
+      pageInfo { hasNextPage endCursor }
+      nodes { nameWithOwner name pushedAt owner { login } defaultBranchRef { name } }
+    }
+  }
+}`
+
+type OwnedReposData = {
+  viewer: { repositories: { pageInfo: GqlPageInfo; nodes: (GqlRepoNode | null)[] } }
+}
+
+const REPO_QUERY = `
+query Repo($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    nameWithOwner name pushedAt owner { login } defaultBranchRef { name }
+  }
+}`
+
+type RepoData = { repository: GqlRepoNode | null }
+
+function toRepoInfo(repo: GqlRepoNode): RepoInfo {
+  return {
+    fullName: repo.nameWithOwner,
+    name: repo.name,
+    defaultBranch: repo.defaultBranchRef?.name ?? 'main',
+    pushedAt: repo.pushedAt,
+  }
 }
 
 const REPO_TTL = 60 * 60 * 1000
 const PULLS_TTL = 5 * 60 * 1000
-const PERSISTENT_TTL = 365 * 24 * 60 * 60 * 1000
+const PERSISTENT_MAX_AGE = 24 * 60 * 60 * 1000
 
 async function fetchOwnedRepos(user: string, token: string): Promise<RepoInfo[]> {
   const all: RepoInfo[] = []
-  for (let page = 1; page <= 10; page++) {
-    const batch = await ghFetch<ApiRepo[]>(
-      `/user/repos?affiliation=owner&visibility=all&sort=pushed&direction=desc&per_page=100&page=${page}`,
-      token,
-    )
-    for (const repo of batch) {
+  let cursor: string | null = null
+  for (let page = 0; page < 10; page++) {
+    const data: OwnedReposData = await ghGraphQL<OwnedReposData>('OwnedRepos', REPOS_QUERY, { cursor }, token)
+    const connection: OwnedReposData['viewer']['repositories'] = data.viewer.repositories
+    for (const repo of connection.nodes) {
+      if (!repo) continue
       if (repo.owner.login.toLowerCase() !== user.toLowerCase()) continue
-      all.push({
-        fullName: repo.full_name,
-        name: repo.name,
-        defaultBranch: repo.default_branch,
-        pushedAt: repo.pushed_at,
-      })
+      all.push(toRepoInfo(repo))
     }
-    if (batch.length < 100) break
+    if (!connection.pageInfo.hasNextPage) break
+    cursor = connection.pageInfo.endCursor
   }
   return all
 }
 
 async function fetchRepo(fullName: string, token: string): Promise<RepoInfo> {
-  const repo = await ghFetch<ApiRepo>(`/repos/${fullName}`, token)
-  return {
-    fullName: repo.full_name,
-    name: repo.name,
-    defaultBranch: repo.default_branch,
-    pushedAt: repo.pushed_at,
-  }
+  const [owner, name] = fullName.split('/')
+  const data = await ghGraphQL<RepoData>('Repo', REPO_QUERY, { owner, name }, token)
+  if (!data.repository) throw new GitHubApiError(404, `GitHub repo ${fullName} not found.`)
+  return toRepoInfo(data.repository)
 }
 
 export async function listTrackedRepos(token: string, now = new Date()): Promise<RepoInfo[]> {
   const config = await readConfig()
   const owned = await cached(
     `repos:${config.githubUser}`,
-    { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
+    { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
     () => fetchOwnedRepos(config.githubUser, token),
   )
   const cutoff = now.getTime() - config.trackedWindowDays * 24 * 60 * 60 * 1000
@@ -109,7 +156,7 @@ export async function listTrackedRepos(token: string, now = new Date()): Promise
     try {
       const repo = await cached(
         `repo:${key}`,
-        { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
+        { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
         () => fetchRepo(fullName, token),
       )
       tracked.set(key, repo)
@@ -131,132 +178,96 @@ export type MergedPull = {
   landedLines: number
 }
 
-type ApiPull = {
+type GqlFile = { path: string; additions: number }
+type GqlFilesConnection = { pageInfo: GqlPageInfo; nodes: (GqlFile | null)[] }
+type GqlPullNode = {
   number: number
   title: string
-  html_url: string
-  merged_at: string | null
-  updated_at: string
-  user: { login: string } | null
-  base: { ref: string }
+  url: string
+  mergedAt: string | null
+  additions: number
+  author: { login: string } | null
+  files: GqlFilesConnection | null
 }
 
-type ApiPullFile = { filename: string; additions: number }
+const PULLS_QUERY = `
+query MergedPulls($owner: String!, $name: String!, $cursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(states: MERGED, first: 100, after: $cursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title url mergedAt additions author { login }
+        files(first: 100) { pageInfo { hasNextPage } nodes { path additions } }
+      }
+    }
+  }
+}`
+
+type PullsConnection = { pageInfo: GqlPageInfo; nodes: (GqlPullNode | null)[] }
+type PullsData = { repository: { pullRequests: PullsConnection } | null }
+
+function collectFiles(connection: GqlFilesConnection | null): { files: GqlFile[]; truncated: boolean } {
+  const files = (connection?.nodes ?? []).filter((file): file is GqlFile => Boolean(file))
+  return { files, truncated: connection?.pageInfo.hasNextPage ?? false }
+}
+
+async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
+  const [owner, name] = repo.fullName.split('/')
+  const pulls: MergedPull[] = []
+  let cursor: string | null = null
+  for (let page = 0; page < 50; page++) {
+    const data: PullsData = await ghGraphQL<PullsData>(
+      'MergedPulls',
+      PULLS_QUERY,
+      { owner, name, cursor },
+      token,
+    )
+    const connection: PullsConnection | null = data.repository?.pullRequests ?? null
+    if (!connection) break
+    for (const node of connection.nodes) {
+      if (!node?.mergedAt) continue
+      const { files, truncated } = collectFiles(node.files)
+      const counted = countLandedLines(
+        files.map((file) => ({ filename: file.path, additions: file.additions })),
+      )
+      const landedLines = truncated
+        ? Math.max(0, node.additions - counted.excludedLines)
+        : counted.landedLines
+      pulls.push({
+        repo: repo.fullName,
+        repoName: repo.name,
+        number: node.number,
+        title: node.title,
+        url: node.url,
+        mergedAt: node.mergedAt,
+        author: node.author?.login ?? 'unknown',
+        landedLines,
+      })
+    }
+    if (!connection.pageInfo.hasNextPage) break
+    cursor = connection.pageInfo.endCursor
+  }
+  return pulls
+}
+
+function repoMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
+  return cached(
+    `pulls:${repo.fullName}`,
+    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    () => fetchMergedPulls(repo, token),
+  )
+}
 
 export async function listMergedPrs(repo: RepoInfo, sinceIso: string, token: string): Promise<MergedPull[]> {
-  const pulls = await cached(
-    `pulls:${repo.fullName}:${sinceIso.slice(0, 10)}`,
-    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
-    async () => {
-      const found: ApiPull[] = []
-      for (let page = 1; page <= 20; page++) {
-        const batch = await ghFetch<ApiPull[]>(
-          `/repos/${repo.fullName}/pulls?state=closed&base=${encodeURIComponent(repo.defaultBranch)}&sort=updated&direction=desc&per_page=100&page=${page}`,
-          token,
-        )
-        let passedSince = false
-        for (const pull of batch) {
-          if (pull.merged_at && pull.merged_at >= sinceIso && pull.base.ref === repo.defaultBranch) {
-            found.push(pull)
-          }
-          if (pull.updated_at < sinceIso) passedSince = true
-        }
-        if (batch.length < 100 || passedSince) break
-      }
-      return found
-    },
-  )
-
-  return mapPool(pulls, 8, async (pull) => {
-    const stats = await getPrLineStats(repo.fullName, pull.number, token)
-    return {
-      repo: repo.fullName,
-      repoName: repo.name,
-      number: pull.number,
-      title: pull.title,
-      url: pull.html_url,
-      mergedAt: pull.merged_at as string,
-      author: pull.user?.login ?? 'unknown',
-      landedLines: stats.landedLines,
-    } satisfies MergedPull
-  })
-}
-
-async function getPrLineStats(
-  fullName: string,
-  number: number,
-  token: string,
-): Promise<{ landedLines: number }> {
-  return cached(
-    `files:${fullName}#${number}`,
-    { ttlMs: PERSISTENT_TTL, maxAgeMs: 3650 * 24 * 60 * 60 * 1000 },
-    async () => {
-      const files: ApiPullFile[] = []
-      for (let page = 1; page <= 30; page++) {
-        const batch = await ghFetch<ApiPullFile[]>(
-          `/repos/${fullName}/pulls/${number}/files?per_page=100&page=${page}`,
-          token,
-        )
-        files.push(...batch)
-        if (batch.length < 100) break
-      }
-      return { landedLines: countLandedLines(files).landedLines }
-    },
-  )
-}
-
-async function fetchAllMergedPullHeaders(repo: RepoInfo, token: string): Promise<ApiPull[]> {
-  return cached(
-    `pulls-all:${repo.fullName}`,
-    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: 24 * 60 * 60 * 1000 },
-    async () => {
-      const found: ApiPull[] = []
-      for (let page = 1; page <= 50; page++) {
-        const batch = await ghFetch<ApiPull[]>(
-          `/repos/${repo.fullName}/pulls?state=closed&base=${encodeURIComponent(repo.defaultBranch)}&sort=updated&direction=desc&per_page=100&page=${page}`,
-          token,
-        )
-        for (const pull of batch) {
-          if (pull.merged_at && pull.base.ref === repo.defaultBranch) found.push(pull)
-        }
-        if (batch.length < 100) break
-      }
-      return found
-    },
-  )
+  const pulls = await repoMergedPulls(repo, token)
+  return pulls.filter((pull) => pull.mergedAt >= sinceIso)
 }
 
 export async function listAllMergedPrs(repo: RepoInfo, token: string): Promise<MergedPull[]> {
-  const pulls = await fetchAllMergedPullHeaders(repo, token)
-  return mapPool(pulls, 8, async (pull) => {
-    const stats = await getPrLineStats(repo.fullName, pull.number, token)
-    return {
-      repo: repo.fullName,
-      repoName: repo.name,
-      number: pull.number,
-      title: pull.title,
-      url: pull.html_url,
-      mergedAt: pull.merged_at as string,
-      author: pull.user?.login ?? 'unknown',
-      landedLines: stats.landedLines,
-    } satisfies MergedPull
-  })
+  return repoMergedPulls(repo, token)
 }
 
 export async function listAllMergedPullDays(repo: RepoInfo, token: string): Promise<string[]> {
-  const pulls = await fetchAllMergedPullHeaders(repo, token)
-  return pulls.map((pull) => pull.merged_at as string)
-}
-
-export async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(items.length)
-  let next = 0
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const index = next++
-      results[index] = await fn(items[index])
-    }
-  })
-  await Promise.all(workers)
-  return results
+  const pulls = await repoMergedPulls(repo, token)
+  return pulls.map((pull) => pull.mergedAt)
 }

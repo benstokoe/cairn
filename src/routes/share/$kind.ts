@@ -11,7 +11,7 @@ export const Route = createFileRoute('/share/$kind')({
         if (kind !== 'today.png' && kind !== 'week.png') {
           return new Response('Not found', { status: 404 })
         }
-        const session = sessionFromCookieHeader(request.headers.get('cookie'))
+        const session = await sessionFromCookieHeader(request.headers.get('cookie'))
         let data = null
         if (session) {
           try {

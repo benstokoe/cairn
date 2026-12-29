@@ -49,11 +49,11 @@ export const Route = createFileRoute('/auth/callback')({
         const headers = new Headers()
         if (state.endsWith('.app')) {
           const target = new URL('cairn://auth')
-          target.searchParams.set('session', createSessionValue(token))
+          target.searchParams.set('session', await createSessionValue(token))
           headers.set('Location', target.toString())
         } else {
           headers.set('Location', '/')
-          headers.append('Set-Cookie', createSessionCookie(token))
+          headers.append('Set-Cookie', await createSessionCookie(token))
         }
         headers.append('Set-Cookie', clearStateCookie())
         return new Response(null, { status: 302, headers })

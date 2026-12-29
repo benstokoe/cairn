@@ -1,8 +1,7 @@
-import fs from 'node:fs/promises'
-import path from 'node:path'
 import { addDays, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
 import { loadAllTimeStreak } from './alltime'
-import { cacheDir, readConfig } from './config'
+import { readPersisted, writePersisted } from './cache'
+import { readConfig } from './config'
 import { listMergedPrs, listTrackedRepos } from './github'
 
 export type PrSummary = {
@@ -70,8 +69,8 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   const repos = await listTrackedRepos(token, now)
 
   const buckets = new Map<string, PrSummary[]>()
-  for (const repo of repos) {
-    const pulls = await listMergedPrs(repo, sinceIso, token)
+  const pullLists = await Promise.all(repos.map((repo) => listMergedPrs(repo, sinceIso, token)))
+  for (const pulls of pullLists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt))
       if (day < gridStart || day > today) continue
@@ -178,26 +177,20 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   return data
 }
 
+const SNAPSHOT_KEY = 'dashboard-snapshot'
+const SNAPSHOT_MAX_AGE = 24 * 60 * 60 * 1000
+
+let memorySnapshot: DashboardData | null = null
+
 export async function writeSnapshot(data: DashboardData): Promise<void> {
-  try {
-    const file = path.join(cacheDir(), 'dashboard-snapshot.json')
-    await fs.mkdir(path.dirname(file), { recursive: true })
-    const tmp = `${file}.${process.pid}.tmp`
-    await fs.writeFile(tmp, JSON.stringify(data))
-    await fs.rename(tmp, file)
-  } catch {
-    // snapshot is best-effort for public share cards
-  }
+  memorySnapshot = data
+  await writePersisted(SNAPSHOT_KEY, data, SNAPSHOT_MAX_AGE)
 }
 
 export async function readSnapshot(): Promise<DashboardData | null> {
-  try {
-    const raw = await fs.readFile(path.join(cacheDir(), 'dashboard-snapshot.json'), 'utf8')
-    const data = JSON.parse(raw) as DashboardData
-    return data && typeof data.today === 'string' ? data : null
-  } catch {
-    return null
-  }
+  if (memorySnapshot && typeof memorySnapshot.today === 'string') return memorySnapshot
+  const data = await readPersisted<DashboardData>(SNAPSHOT_KEY)
+  return data && typeof data.today === 'string' ? data : null
 }
 
 function summarizeDay(day: string, prs: PrSummary[]): DaySummary {

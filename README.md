@@ -47,10 +47,32 @@ Then start the server:
 
 ```sh
 bun install
-GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... bun dev
+cp .dev.vars.example .dev.vars   # fill in GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, SESSION_SECRET
+bun dev
 ```
 
-Open http://127.0.0.1:5173 and press **Sign in with GitHub**. The project uses Bun for installs and all everyday commands.
+Open http://127.0.0.1:5173 and press **Sign in with GitHub**. The project uses Bun for installs and all everyday commands. Dev runs the app in the Cloudflare Workers runtime through `@cloudflare/vite-plugin`, so `.dev.vars` (gitignored) supplies local secrets.
+
+## Deploy to Cloudflare Workers
+
+The app builds for Workers with `@cloudflare/vite-plugin` and deploys from `wrangler.jsonc` (worker `cairn`).
+
+```sh
+bun add -g wrangler # or use bunx wrangler
+bunx wrangler login
+bunx wrangler secret put SESSION_SECRET
+bunx wrangler secret put GITHUB_CLIENT_ID
+bunx wrangler secret put GITHUB_CLIENT_SECRET
+bun run deploy      # vite build && wrangler deploy
+```
+
+Or with a token: `CLOUDFLARE_API_TOKEN=... bun run deploy`.
+
+After the first deploy, add the worker URL as the GitHub OAuth App's Authorization callback URL: `https://<worker-host>/auth/callback` (and Homepage URL to the worker origin). Set `CAIRN_PUBLIC_URL` in `wrangler.jsonc` `vars` (or rebuild with `VITE_CAIRN_PUBLIC_URL`) so Open Graph image links point at the deployed origin.
+
+GitHub reads go through GraphQL (one query per repo returning merged PRs with their files), so a cold dashboard build is ~23 subrequests instead of hundreds of REST calls — comfortably inside the Workers free-plan limit of 50. Responses and the share-card dashboard snapshot are cached in the Workers Cache API (`caches.default`) with the same stale-while-revalidate behaviour, and `cairn.config.json` is bundled at build time. Local Node runs still use the `.cache/cairn` file cache. Share cards render with `@resvg/resvg-wasm` and bundled font files, so they work without native binaries.
+
+Local Workers check: `bun run build && bunx wrangler dev` (reads `.dev.vars`).
 
 ## Environment
 
@@ -58,9 +80,9 @@ Open http://127.0.0.1:5173 and press **Sign in with GitHub**. The project uses B
 - `GITHUB_OAUTH_CALLBACK` (optional): callback URL to request from GitHub. Defaults to `/auth/callback` on the current host (`http://127.0.0.1:5173/auth/callback` in dev).
 - `SESSION_SECRET` (optional): HMAC key for the signed session cookie. If unset, a random secret is generated per boot, so a restart signs you out. Set it to keep sessions across restarts.
 - `GITHUB_OAUTH_BASE` and `GITHUB_API_URL` (optional): override `https://github.com` and `https://api.github.com`, for tests or GitHub Enterprise.
-- `CAIRN_CACHE_DIR` (optional): where GitHub responses are cached. Defaults to `.cache/cairn`.
+- `CAIRN_CACHE_DIR` (optional, local Node runs only): where GitHub responses are cached. Defaults to `.cache/cairn`. On Workers responses go to the Cache API (`caches.default`).
 - `CAIRN_CONFIG` (optional): path to the config file. Defaults to `cairn.config.json`.
-- `VITE_CAIRN_PUBLIC_URL` (optional): public origin used for Open Graph image URLs in link previews. Defaults to `http://127.0.0.1:5173`.
+- `CAIRN_PUBLIC_URL` (optional, runtime) / `VITE_CAIRN_PUBLIC_URL` (optional, build time): public origin used for Open Graph image URLs in link previews. Defaults to `http://127.0.0.1:5173`.
 - `GITHUB_TOKEN` (CLI only, optional): read-only token used by `bun run digest`; the web app does not read it.
 - `RESEND_API_KEY`, `DIGEST_TO`, `DIGEST_FROM` (optional): let `bun run digest` email the digest through Resend. Without `RESEND_API_KEY` (or `DIGEST_TO`) the script prints the digest instead. `DIGEST_FROM` defaults to Resend's onboarding sender.
 
@@ -91,7 +113,9 @@ bun dev          # local dev server on http://127.0.0.1:5173
 bun test         # domain unit tests: London days, line filtering, streak, heat levels
 bun run test     # same tests through Vitest
 bun typecheck    # tsc --noEmit
-bun build        # production build
+bun run build    # production build (Cloudflare Workers output in dist/)
+bun run preview  # preview the built Worker locally
+bun run deploy   # build and deploy to Cloudflare Workers
 bun lint         # Biome lint + format check (biome.json)
 bun run digest   # weekly digest: prints, or emails via Resend if RESEND_API_KEY + DIGEST_TO are set
 ```
@@ -100,8 +124,9 @@ CI runs `bun install`, `bun lint`, `bun typecheck`, `bun test` and `bun run buil
 
 ## Notes
 
-- Merged PR file lists are cached permanently; repo and PR lists use a 5-minute stale-while-revalidate cache.
-- First cold load fetches changed files for every merged PR in the 12-week window and can take a minute; later loads are fast. The first All time load fetches the full merged-PR history (including per-PR files) and can take several minutes; it is cached afterwards.
+- Each tracked repo's merged PRs (with their files and landed-line counts) are fetched once via GraphQL and cached with a 5-minute stale-while-revalidate TTL for up to 24 hours; a cold load is one repo-list query plus one query per 100 merged PRs per repo, and repos are fetched in parallel.
+- Lockfile/generated/snapshot exclusion is computed from each PR's first 100 files; a PR with more than 100 changed files uses GitHub's total additions minus the excluded lines already seen.
+- First cold load walks the merged-PR history for every tracked repo, so it can take a while on a busy account; later loads hit the cache.
 - Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only.
 - Design variants explored for the Today view remain at `/design/a`–`/design/f` for reference.
 - The SwiftUI client in `ios/` still expects a token supplied locally and does not use the web sign-in; wiring it to the OAuth flow (e.g. via `ASWebAuthenticationSession` and a shared callback) is left for a follow-up.

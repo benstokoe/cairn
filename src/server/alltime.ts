@@ -152,8 +152,8 @@ export async function loadAllTime(token: string, now = new Date()): Promise<AllT
   const repos = await listTrackedRepos(token, now)
   const buckets = new Map<string, PrSummary[]>()
   let earliestDay = today
-  for (const repo of repos) {
-    const pulls = await listAllMergedPrs(repo, token)
+  const pullLists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token)))
+  for (const pulls of pullLists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt))
       if (day > today) continue
@@ -203,8 +203,8 @@ export async function loadAllTimeStreak(token: string, now = new Date()): Promis
   }
   const repos = await listTrackedRepos(token, now)
   const worked = new Set<string>()
-  for (const repo of repos) {
-    const days = await listAllMergedPullDays(repo, token)
+  const pullDays = await Promise.all(repos.map((repo) => listAllMergedPullDays(repo, token)))
+  for (const days of pullDays) {
     for (const mergedAt of days) {
       const day = toDayString(new Date(mergedAt))
       if (day <= today) worked.add(day)

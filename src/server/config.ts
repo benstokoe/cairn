@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import bundledConfig from '../../cairn.config.json'
 
 export type CairnConfig = {
   githubUser: string
@@ -15,23 +16,26 @@ const DEFAULTS: CairnConfig = {
   weeklyGoalPrs: 20,
 }
 
+function parseConfig(parsed: Partial<CairnConfig>): CairnConfig {
+  return {
+    githubUser: parsed.githubUser ?? DEFAULTS.githubUser,
+    trackedWindowDays: parsed.trackedWindowDays ?? DEFAULTS.trackedWindowDays,
+    pinnedRepos: Array.isArray(parsed.pinnedRepos) ? parsed.pinnedRepos : DEFAULTS.pinnedRepos,
+    weeklyGoalPrs:
+      typeof parsed.weeklyGoalPrs === 'number' && parsed.weeklyGoalPrs > 0
+        ? parsed.weeklyGoalPrs
+        : DEFAULTS.weeklyGoalPrs,
+  }
+}
+
 export async function readConfig(): Promise<CairnConfig> {
-  const configPath = process.env.CAIRN_CONFIG ?? path.join(process.cwd(), 'cairn.config.json')
+  const override = process.env.CAIRN_CONFIG
+  const configPath = override ?? path.join(process.cwd(), 'cairn.config.json')
   try {
     const raw = await fs.readFile(configPath, 'utf8')
-    const parsed = JSON.parse(raw) as Partial<CairnConfig>
-    return {
-      githubUser: parsed.githubUser ?? DEFAULTS.githubUser,
-      trackedWindowDays: parsed.trackedWindowDays ?? DEFAULTS.trackedWindowDays,
-      pinnedRepos: Array.isArray(parsed.pinnedRepos) ? parsed.pinnedRepos : DEFAULTS.pinnedRepos,
-      weeklyGoalPrs:
-        typeof parsed.weeklyGoalPrs === 'number' && parsed.weeklyGoalPrs > 0
-          ? parsed.weeklyGoalPrs
-          : DEFAULTS.weeklyGoalPrs,
-    }
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return DEFAULTS
-    throw error
+    return parseConfig(JSON.parse(raw) as Partial<CairnConfig>)
+  } catch {
+    return parseConfig(bundledConfig as Partial<CairnConfig>)
   }
 }
 

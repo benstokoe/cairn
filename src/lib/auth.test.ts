@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   guardApi,
   guardPage,
+  isExpiredSessionStatus,
   missingOAuthEnv,
   parseCookies,
+  SESSION_EXPIRED_COPY,
+  SESSION_EXPIRED_ERROR,
   serializeCookie,
   signSession,
   verifySession,
@@ -20,20 +23,20 @@ function makeSession(ttlSeconds = 3600) {
 }
 
 describe('session signing', () => {
-  it('round-trips a signed session', () => {
-    const value = makeSession()
-    const payload = verifySession(value, secret, now)
+  it('round-trips a signed session', async () => {
+    const value = await makeSession()
+    const payload = await verifySession(value, secret, now)
     expect(payload?.token).toBe('gho_test')
   })
 
-  it('rejects tampering, wrong secrets and expired sessions', () => {
-    const value = makeSession()
+  it('rejects tampering, wrong secrets and expired sessions', async () => {
+    const value = await makeSession()
     const [body, sig] = value.split('.')
-    expect(verifySession(`${body}x.${sig}`, secret, now)).toBeNull()
-    expect(verifySession(value, 'other-secret', now)).toBeNull()
-    expect(verifySession(value, secret, now + 3_600_001_000)).toBeNull()
-    expect(verifySession('garbage', secret, now)).toBeNull()
-    expect(verifySession(undefined, secret, now)).toBeNull()
+    expect(await verifySession(`${body}x.${sig}`, secret, now)).toBeNull()
+    expect(await verifySession(value, 'other-secret', now)).toBeNull()
+    expect(await verifySession(value, secret, now + 3_600_001_000)).toBeNull()
+    expect(await verifySession('garbage', secret, now)).toBeNull()
+    expect(await verifySession(undefined, secret, now)).toBeNull()
   })
 })
 
@@ -77,5 +80,18 @@ describe('guards', () => {
     expect(missingOAuthEnv({})).toEqual(['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET'])
     expect(missingOAuthEnv({ GITHUB_CLIENT_ID: 'id' })).toEqual(['GITHUB_CLIENT_SECRET'])
     expect(missingOAuthEnv({ GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 's' })).toEqual([])
+  })
+})
+
+describe('expired GitHub session', () => {
+  it('treats only a GitHub 401 as an expired session', () => {
+    expect(isExpiredSessionStatus(401)).toBe(true)
+    expect(isExpiredSessionStatus(403)).toBe(false)
+    expect(isExpiredSessionStatus(500)).toBe(false)
+  })
+
+  it('names the expired login notice', () => {
+    expect(SESSION_EXPIRED_ERROR).toBe('expired')
+    expect(SESSION_EXPIRED_COPY).toBe('Your GitHub session expired — sign in again.')
   })
 })
