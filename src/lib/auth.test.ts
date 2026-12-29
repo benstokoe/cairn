@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   guardApi,
   guardPage,
+  isExpiredSessionStatus,
   missingOAuthEnv,
   parseCookies,
+  SESSION_EXPIRED_COPY,
+  SESSION_EXPIRED_ERROR,
   serializeCookie,
   signSession,
   verifySession,
@@ -77,5 +80,18 @@ describe('guards', () => {
     expect(missingOAuthEnv({})).toEqual(['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET'])
     expect(missingOAuthEnv({ GITHUB_CLIENT_ID: 'id' })).toEqual(['GITHUB_CLIENT_SECRET'])
     expect(missingOAuthEnv({ GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 's' })).toEqual([])
+  })
+})
+
+describe('expired GitHub session', () => {
+  it('treats only a GitHub 401 as an expired session', () => {
+    expect(isExpiredSessionStatus(401)).toBe(true)
+    expect(isExpiredSessionStatus(403)).toBe(false)
+    expect(isExpiredSessionStatus(500)).toBe(false)
+  })
+
+  it('names the expired login notice', () => {
+    expect(SESSION_EXPIRED_ERROR).toBe('expired')
+    expect(SESSION_EXPIRED_COPY).toBe('Your GitHub session expired — sign in again.')
   })
 })

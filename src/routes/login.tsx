@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { SESSION_EXPIRED_COPY, SESSION_EXPIRED_ERROR } from '~/lib/auth'
 import { shareMeta } from '~/lib/meta'
 import { getAuthInfo } from '~/server/fns'
 import opsCss from '~/styles/ops.css?url'
@@ -8,6 +9,7 @@ const ERROR_COPY: Record<string, string> = {
   state: 'That sign-in link expired or was tampered with. Try again.',
   token: 'GitHub did not return an access token. Try again.',
   exchange: 'Could not reach GitHub to finish sign-in. Try again.',
+  [SESSION_EXPIRED_ERROR]: SESSION_EXPIRED_COPY,
 }
 
 export const Route = createFileRoute('/login')({

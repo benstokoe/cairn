@@ -2,6 +2,8 @@ export const SESSION_COOKIE = 'cairn_session'
 export const STATE_COOKIE = 'cairn_oauth_state'
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
 export const LOGIN_PATH = '/login'
+export const SESSION_EXPIRED_ERROR = 'expired'
+export const SESSION_EXPIRED_COPY = 'Your GitHub session expired — sign in again.'
 
 export type SessionPayload = {
   token: string
@@ -22,6 +24,10 @@ export function guardPage(pathname: string, authenticated: boolean): GuardResult
   if (PUBLIC_PAGES.has(pathname) || isAuthRoute(pathname)) return 'allow'
   if (!authenticated) return 'redirect-login'
   return 'allow'
+}
+
+export function isExpiredSessionStatus(status: number): boolean {
+  return status === 401
 }
 
 export function guardApi(pathname: string, authenticated: boolean): GuardResult {

@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { SESSION_EXPIRED_COPY } from '~/lib/auth'
 import { loadDashboard } from '~/server/dashboard'
-import { errorMessage } from '~/server/fns'
-import { sessionFromCookieHeader } from '~/server/session'
+import { errorMessage, isSessionExpiredError } from '~/server/fns'
+import { clearSessionCookie, sessionFromCookieHeader } from '~/server/session'
 
 export const Route = createFileRoute('/api/today')({
   server: {
@@ -22,6 +23,12 @@ export const Route = createFileRoute('/api/today')({
             weekSoFar: data.weekSoFar,
           })
         } catch (error) {
+          if (isSessionExpiredError(error)) {
+            return Response.json(
+              { error: SESSION_EXPIRED_COPY },
+              { status: 401, headers: { 'Set-Cookie': clearSessionCookie() } },
+            )
+          }
           return Response.json({ error: errorMessage(error) }, { status: 500 })
         }
       },
