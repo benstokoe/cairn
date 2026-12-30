@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { shareMeta } from '~/lib/meta'
 import {
@@ -85,6 +85,7 @@ function RepoRow({
   const [hidden, setHidden] = useState(repo.hidden)
   const [state, setState] = useState<SaveState>('idle')
   const [error, setError] = useState<string | null>(null)
+  const skipBlurCommit = useRef(false)
 
   async function persist(nextName: string, nextHidden: boolean) {
     setState('saving')
@@ -119,6 +120,8 @@ function RepoRow({
     void persist(trimmed, hidden)
   }
 
+  const resetLocked = name === repo.name || state === 'saving'
+
   return (
     <li className={`ops-setting${hidden ? ' is-hidden' : ''}`}>
       <div className="ops-setting-main">
@@ -126,54 +129,69 @@ function RepoRow({
           <span className="ops-setting-name">{repo.displayName}</span>
           <span className="ops-setting-slug">{repo.fullName}</span>
         </div>
-        <p className="ops-setting-desc">{repo.description || 'No GitHub description set.'}</p>
+        {repo.description ? <p className="ops-setting-desc">{repo.description}</p> : null}
       </div>
       <div className="ops-setting-controls">
         <label className="ops-switch">
-          <input type="checkbox" checked={!hidden} onChange={(event) => toggle(event.target.checked)} />
+          <input
+            type="checkbox"
+            checked={!hidden}
+            aria-label={`Show ${repo.displayName} in Cairn`}
+            onChange={(event) => toggle(event.target.checked)}
+          />
           <span className="ops-switch-track" aria-hidden="true">
             <span className="ops-switch-thumb" />
           </span>
           <span className="ops-switch-label">{hidden ? 'Hidden' : 'Shown'}</span>
         </label>
         <div className="ops-setting-rename">
-          <label className="ops-sr" htmlFor={inputId}>
-            Display name for {repo.name}
+          <label className="ops-field-label" htmlFor={inputId}>
+            Display name
           </label>
-          <input
-            id={inputId}
-            className="ops-input"
-            type="text"
-            value={name}
-            maxLength={80}
-            placeholder={repo.name}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => setName(event.target.value)}
-            onBlur={commitName}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                event.currentTarget.blur()
-              }
-              if (event.key === 'Escape') {
-                setName(repo.displayName)
-                event.currentTarget.blur()
-              }
-            }}
-          />
-          <button
-            className="ops-ghost-btn"
-            type="button"
-            disabled={name === repo.name || state === 'saving'}
-            title={`Reset the display name to ${repo.name}`}
-            onClick={() => {
-              setName(repo.name)
-              void persist(repo.name, hidden)
-            }}
-          >
-            {name === repo.name ? 'Use GitHub name' : 'Reset to GitHub name'}
-          </button>
+          <div className="ops-setting-rename-row">
+            <input
+              id={inputId}
+              className="ops-input"
+              type="text"
+              value={name}
+              maxLength={80}
+              placeholder={repo.name}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => setName(event.target.value)}
+              onBlur={() => {
+                if (skipBlurCommit.current) {
+                  skipBlurCommit.current = false
+                  return
+                }
+                commitName()
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  event.currentTarget.blur()
+                }
+                if (event.key === 'Escape') {
+                  skipBlurCommit.current = true
+                  setName(repo.displayName)
+                  event.currentTarget.blur()
+                }
+              }}
+            />
+            <button
+              className="ops-ghost-btn"
+              type="button"
+              aria-disabled={resetLocked}
+              title={`Reset the display name to ${repo.name}`}
+              onClick={() => {
+                if (resetLocked) return
+                setName(repo.name)
+                void persist(repo.name, hidden)
+              }}
+            >
+              {name === repo.name ? 'Use GitHub name' : 'Reset to GitHub name'}
+            </button>
+          </div>
         </div>
         <p className="ops-setting-note" role="status">
           {state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : state === 'error' ? error : ''}
