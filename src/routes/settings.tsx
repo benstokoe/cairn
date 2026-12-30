@@ -165,18 +165,14 @@ function RepoRow({
           <button
             className="ops-ghost-btn"
             type="button"
-            disabled={!repo.description || state === 'saving'}
-            title={
-              repo.description
-                ? 'Fill the display name from the GitHub description'
-                : 'This repo has no GitHub description'
-            }
+            disabled={name === repo.name || state === 'saving'}
+            title={`Reset the display name to ${repo.name}`}
             onClick={() => {
-              setName(repo.description)
-              void persist(repo.description, hidden)
+              setName(repo.name)
+              void persist(repo.name, hidden)
             }}
           >
-            Use GitHub description
+            {name === repo.name ? 'Use GitHub name' : 'Reset to GitHub name'}
           </button>
         </div>
         <p className="ops-setting-note" role="status">
