@@ -1,6 +1,7 @@
 import { countLandedLines } from '~/lib/domain'
 import { cached } from './cache'
 import { readConfig } from './config'
+import { preferenceFor, readSettings } from './settings'
 
 function apiBase(): string {
   return (process.env.GITHUB_API_URL?.trim() || 'https://api.github.com').replace(/\/$/, '')
@@ -64,6 +65,8 @@ async function ghGraphQL<T>(
 export type RepoInfo = {
   fullName: string
   name: string
+  displayName: string
+  description: string
   defaultBranch: string
   pushedAt: string
 }
@@ -72,6 +75,7 @@ type GqlPageInfo = { hasNextPage: boolean; endCursor: string | null }
 type GqlRepoNode = {
   nameWithOwner: string
   name: string
+  description: string | null
   pushedAt: string
   owner: { login: string }
   defaultBranchRef: { name: string } | null
@@ -82,7 +86,7 @@ query OwnedRepos($cursor: String) {
   viewer {
     repositories(first: 100, after: $cursor, affiliations: OWNER, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {
       pageInfo { hasNextPage endCursor }
-      nodes { nameWithOwner name pushedAt owner { login } defaultBranchRef { name } }
+      nodes { nameWithOwner name description pushedAt owner { login } defaultBranchRef { name } }
     }
   }
 }`
@@ -94,7 +98,7 @@ type OwnedReposData = {
 const REPO_QUERY = `
 query Repo($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    nameWithOwner name pushedAt owner { login } defaultBranchRef { name }
+    nameWithOwner name description pushedAt owner { login } defaultBranchRef { name }
   }
 }`
 
@@ -104,9 +108,26 @@ function toRepoInfo(repo: GqlRepoNode): RepoInfo {
   return {
     fullName: repo.nameWithOwner,
     name: repo.name,
+    displayName: repo.name,
+    description: repo.description?.trim() ?? '',
     defaultBranch: repo.defaultBranchRef?.name ?? 'main',
     pushedAt: repo.pushedAt,
   }
+}
+
+let viewerMemo: { token: string; login: string } | null = null
+
+export async function viewerLogin(token: string): Promise<string> {
+  if (viewerMemo?.token === token) return viewerMemo.login
+  const data = await ghGraphQL<{ viewer: { login: string } }>(
+    'Viewer',
+    'query Viewer { viewer { login } }',
+    {},
+    token,
+  )
+  const login = data.viewer.login
+  viewerMemo = { token, login }
+  return login
 }
 
 const REPO_TTL = 60 * 60 * 1000
@@ -137,7 +158,11 @@ async function fetchRepo(fullName: string, token: string): Promise<RepoInfo> {
   return toRepoInfo(data.repository)
 }
 
-export async function listTrackedRepos(token: string, now = new Date()): Promise<RepoInfo[]> {
+export async function listTrackedRepos(
+  token: string,
+  now = new Date(),
+  options: { includeHidden?: boolean } = {},
+): Promise<RepoInfo[]> {
   const config = await readConfig()
   const owned = await cached(
     `repos:${config.githubUser}`,
@@ -164,7 +189,18 @@ export async function listTrackedRepos(token: string, now = new Date()): Promise
       console.warn(`cairn: pinned repo ${fullName} could not be loaded: ${(error as Error).message}`)
     }
   }
-  return [...tracked.values()]
+  const settings = await readSettings(await viewerLogin(token))
+  const repos: RepoInfo[] = []
+  for (const repo of tracked.values()) {
+    const preference = preferenceFor(settings, repo.fullName)
+    if (preference.hidden && !options.includeHidden) continue
+    repos.push({
+      ...repo,
+      description: repo.description ?? '',
+      displayName: preference.displayName ?? repo.name,
+    })
+  }
+  return repos
 }
 
 export type MergedPull = {
@@ -258,13 +294,21 @@ function repoMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
   )
 }
 
+function namedFor(repo: RepoInfo, pulls: MergedPull[]): MergedPull[] {
+  if (repo.displayName === repo.name) return pulls
+  return pulls.map((pull) => ({ ...pull, repoName: repo.displayName }))
+}
+
 export async function listMergedPrs(repo: RepoInfo, sinceIso: string, token: string): Promise<MergedPull[]> {
   const pulls = await repoMergedPulls(repo, token)
-  return pulls.filter((pull) => pull.mergedAt >= sinceIso)
+  return namedFor(
+    repo,
+    pulls.filter((pull) => pull.mergedAt >= sinceIso),
+  )
 }
 
 export async function listAllMergedPrs(repo: RepoInfo, token: string): Promise<MergedPull[]> {
-  return repoMergedPulls(repo, token)
+  return namedFor(repo, await repoMergedPulls(repo, token))
 }
 
 export async function listAllMergedPullDays(repo: RepoInfo, token: string): Promise<string[]> {

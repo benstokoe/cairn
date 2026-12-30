@@ -7,6 +7,12 @@
   "vars": {
     "CAIRN_PUBLIC_URL": "https://cairn.benstokoe-cairn.workers.dev"
   },
+  "kv_namespaces": [
+    {
+      "binding": "CAIRN_KV",
+      "id": "42e7c51cd12b4b99a2085e84668c9ada"
+    }
+  ],
   "observability": {
     "enabled": true
   }

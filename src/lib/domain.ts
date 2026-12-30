@@ -155,6 +155,10 @@ export function heatLevel(landedWork: number): 0 | 1 | 2 | 3 | 4 {
   return 4
 }
 
+export function repoSlug(fullName: string): string {
+  return fullName.split('/')[1] ?? fullName
+}
+
 export function plural(count: number, single: string, many = `${single}s`): string {
   return count === 1 ? single : many
 }

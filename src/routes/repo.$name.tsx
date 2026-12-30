@@ -10,10 +10,14 @@ import { requireRepoDetail } from '~/server/guards'
 import opsCss from '~/styles/ops.css?url'
 
 export const Route = createFileRoute('/repo/$name')({
-  head: ({ params }) => ({
-    meta: shareMeta(params.name, `Merged pull requests and landed lines for ${params.name}.`),
-    links: [{ rel: 'stylesheet', href: opsCss }],
-  }),
+  head: ({ params, loaderData }) => {
+    const detail = (loaderData as { data?: RepoDetail | null } | undefined)?.data ?? null
+    const name = detail?.displayName ?? detail?.repoName ?? params.name
+    return {
+      meta: shareMeta(name, `Merged pull requests and landed lines for ${name}.`),
+      links: [{ rel: 'stylesheet', href: opsCss }],
+    }
+  },
   loader: ({ params }) => requireRepoDetail(params.name),
   pendingMs: 150,
   pendingMinMs: 300,
@@ -57,7 +61,7 @@ function RepoPage() {
           <Link className="ops-back" to="/history">
             <IconBack /> History
           </Link>
-          <h1 className="ops-title">{detail.repoName}</h1>
+          <h1 className="ops-title">{detail.displayName}</h1>
           <span className="ops-date">All time · {detail.repo}</span>
         </div>
       </header>
