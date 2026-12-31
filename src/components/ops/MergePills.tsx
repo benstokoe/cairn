@@ -2,13 +2,23 @@ import { TIME_ZONE } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import type { PrSummary } from '~/server/dashboard'
 
-const timeFormatter = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TIME_ZONE,
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const timeFormatters = new Map<string, Intl.DateTimeFormat>()
 
-export function MergePills({ prs }: { prs: PrSummary[] }) {
+function timeFormatterFor(timeZone: string): Intl.DateTimeFormat {
+  let formatter = timeFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    timeFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+export function MergePills({ prs, timeZone = TIME_ZONE }: { prs: PrSummary[]; timeZone?: string }) {
+  const timeFormatter = timeFormatterFor(timeZone)
   return (
     <ul className="ops-pills">
       {prs.map((pr) => (

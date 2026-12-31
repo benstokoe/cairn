@@ -3,6 +3,7 @@ import { DesignSwitcher } from '~/components/DesignSwitcher'
 import { IconCheck } from '~/components/variants/icons'
 import { formatDayLabel, formatWeekLabel, plural } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
+import { streakConfigCopy } from '~/lib/streak'
 import type { DashboardData } from '~/server/dashboard'
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -23,7 +24,9 @@ export function VariantE({ data }: { data: DashboardData }) {
               <CairnMark size={20} />
             </span>
             <span className="we-brand-name">cairn</span>
-            <span className="we-brand-sub">{formatDayLabel(data.today)} · London</span>
+            <span className="we-brand-sub">
+              {formatDayLabel(data.today)} · {data.timeZoneLabel}
+            </span>
           </div>
           <DesignSwitcher current="e" />
         </header>
@@ -79,13 +82,13 @@ export function VariantE({ data }: { data: DashboardData }) {
           <section className="we-card we-streak-card">
             <header className="we-card-head">
               <h2>Streak</h2>
-              <span>Days in a row</span>
+              <span>Active days only</span>
             </header>
             <div className="we-streak-value">
               {formatNumber(data.streak)}
               <span>{plural(data.streak, 'day')}</span>
             </div>
-            <p className="we-streak-note">Consecutive days with landed work.</p>
+            <p className="we-streak-note">Active days only · {streakConfigCopy(data.streakConfig)}.</p>
             <div className="we-dots" role="img" aria-label="Last 14 days landed work">
               {recentDays.map((day) => (
                 <span

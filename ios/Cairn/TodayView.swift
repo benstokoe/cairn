@@ -37,7 +37,7 @@ struct TodayView: View {
     }
 
     @ViewBuilder
-    private func header(dayLabel: String?) -> some View {
+    private func header(dayLabel: String?, timeZoneLabel: String? = nil) -> some View {
         HStack(alignment: .center, spacing: 12) {
             Image("CairnMark")
                 .resizable()
@@ -48,7 +48,7 @@ struct TodayView: View {
                     .font(.custom("Sora-Bold", size: 28))
                     .foregroundStyle(Ops.bright)
                 if let dayLabel {
-                    Text("\(dayLabel) · Europe/London")
+                    Text("\(dayLabel) · \(StreakCopy.zoneLabel(timeZoneLabel))")
                         .font(.system(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(Ops.muted)
                 }
@@ -80,7 +80,7 @@ struct TodayView: View {
         let maxRepoWork = max(1, today.repos.map(\.landedWork).max() ?? 0)
 
         VStack(alignment: .leading, spacing: 14) {
-            header(dayLabel: DayMath.label(today.day))
+            header(dayLabel: DayMath.label(today.day), timeZoneLabel: today.dayZoneLabel)
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 StatTile(
@@ -121,7 +121,7 @@ struct TodayView: View {
                     icon: "flame.fill",
                     iconWarm: true,
                     delta: nil,
-                    footnote: "consecutive days with landed work"
+                    footnote: today.streakRuleShort
                 )
             }
 

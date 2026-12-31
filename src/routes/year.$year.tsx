@@ -1,9 +1,10 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
-import { formatDayLabel, formatWeekLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
+import { formatDayLabel, formatWeekLabel, plural, repoSlug } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
+import { streakConfigCopy } from '~/lib/streak'
 import type { DashboardResultOf } from '~/server/fns'
 import { requireYear } from '~/server/guards'
 import type { YearData } from '~/server/year'
@@ -47,8 +48,8 @@ function YearPage() {
   const maxMonth = Math.max(1, ...data.months.map((month) => month.landedWork))
   const range =
     data.startDay === data.endDay
-      ? formatWeekLabel(data.startDay)
-      : `${formatWeekLabel(data.startDay)} – ${formatWeekLabel(data.endDay)} · ${TIME_ZONE_LABEL}`
+      ? `${formatWeekLabel(data.startDay)} · ${data.timeZoneLabel}`
+      : `${formatWeekLabel(data.startDay)} – ${formatWeekLabel(data.endDay)} · ${data.timeZoneLabel}`
 
   return (
     <OpsShell active="history">
@@ -103,7 +104,7 @@ function YearPage() {
             <span className="ops-tile-unit">{plural(data.bestStreak, 'day')}</span>
           </div>
           <div className="ops-tile-foot">
-            <span className="ops-tile-sub">longest run of days with landed work</span>
+            <span className="ops-tile-sub">Active days only · {streakConfigCopy(data.streakConfig)}</span>
           </div>
         </div>
       </section>

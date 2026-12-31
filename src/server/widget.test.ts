@@ -4,6 +4,9 @@ import { type WidgetTodaySource, widgetTodayResponse } from './widget'
 const source: WidgetTodaySource = {
   generatedAt: '2026-12-31T09:00:00.000Z',
   today: '2026-12-31',
+  timeZone: 'Europe/London',
+  timeZoneLabel: 'London',
+  streakConfig: { timeZone: 'Europe/London', restDays: [5, 6], graceDays: 1, graceWindowDays: 7 },
   todaySummary: {
     day: '2026-12-31',
     landedWork: 0,
@@ -33,6 +36,9 @@ describe('widget today payload', () => {
     expect(widgetTodayResponse(source, { days: {} })).toEqual({
       generatedAt: '2026-12-31T09:00:00.000Z',
       day: '2026-12-31',
+      timeZone: 'Europe/London',
+      timeZoneLabel: 'London',
+      streakConfig: { timeZone: 'Europe/London', restDays: [5, 6], graceDays: 1, graceWindowDays: 7 },
       landedWork: 0,
       landedLines: 0,
       repos: [],

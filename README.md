@@ -25,7 +25,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **Personal bests** — `/all-time` shows a Personal bests card (best day by PRs and by landed lines, best week, best month, longest streak). Today shows a subtle "New record" callout when today or this week strictly beats a best from earlier history; ties and the first day of history claim nothing (see [GLOSSARY.md](GLOSSARY.md)).
 - **Year in review** — `/year/<YYYY>` rolls the calendar year up into PRs, landed lines, repos, best day, best month, top repo, best streak and active days, with a month-by-month chart and per-repo shares, plus a 1200×630 share card at `/year/<YYYY>.png`.
 - **Milestones** — `/milestones` tracks cumulative pull request counts, landed lines and streak milestones, with the next one and progress toward it; Today shows a "Milestone" callout when one lands today, otherwise the next milestone. Derived from existing history, no new storage (see [GLOSSARY.md](GLOSSARY.md)).
-- **Weekly goal + streak** — Today shows weekly progress against `weeklyGoalPrs` ("18 of 20 PRs"). A streak is consecutive London days with landed work, uncapped; a quiet day breaks it (see [GLOSSARY.md](GLOSSARY.md)).
+- **Weekly goal + streak** — Today shows weekly progress against `weeklyGoalPrs` ("18 of 20 PRs"). A streak counts consecutive active days (days with landed work), uncapped, using the time zone, rest days and grace days set in Settings (default `Europe/London`, Saturday and Sunday rest, one grace day per seven). Rest days are skipped without breaking the run; a grace day bridges a quiet non-rest day; neither rest days nor grace days count as active until work lands (see [GLOSSARY.md](GLOSSARY.md)).
 - **iPhone widgets** — four Home Screen widgets in the Ops palette, small and medium with light/dark and signed-out/unreachable cold states: Today (PRs merged, lines, streak and a Check in button), Streak (with "At risk" until today's merge lands and the week's dots), Week goal (progress bar and daily bars) and Check-in. The Check in button uses an App Intent to `POST /api/checkin` and refresh widget timelines without opening Cairn. Check-ins are a per-login daily marker and never change Landed Work, Streak or Weekly Goal (see [GLOSSARY.md](GLOSSARY.md)).
 - **Per-repo goals** — each tracked repo can carry a goal of PRs merged or landed lines per week or month, set in Settings. Today shows a Per-repo goals card, a repo's page shows its own goal card, and goal cards on Today and the repo page carry a goal line ("12 of 20 PRs this week"). Goals persist per signed-in GitHub login in Workers KV alongside the other Settings (see [GLOSSARY.md](GLOSSARY.md)).
 - **Share cards** — server-rendered 1200×630 PNGs at `/share/today.png`, `/share/week.png` and `/year/<YYYY>.png` in the Ops palette, plus Open Graph/Twitter tags so links preview with the card. Cards show totals only, never PR titles or repo names.
@@ -35,7 +35,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **Compare** — `/compare` puts two months side by side: PRs merged, landed lines, repos with work and active days, with a per-repo breakdown and green/red deltas from A to B. Pick any two months, swap them, and the choice lives in the URL (`/compare?a=2026-10-01..2026-10-31&b=2026-11-01..2026-11-30`). Computed from the all-time snapshot Cairn already holds, clipped to the history it has.
 - **Weekly digest** — `/digest` shows last week's numbers plus a short narrative at the top, written from real PR titles and landed lines by Workers AI, cached in Workers KV per week and snapshot generation with a Regenerate button; when the model is unavailable or returns bad copy it falls back to a plain template. `bun run digest` renders the same digest as text/HTML and emails it through Resend when configured.
 - **iPhone push notifications** — the SwiftUI client registers its APNs device token per signed-in GitHub login in Workers KV, and an hourly cron sends alerts for a met weekly or per-repo goal, a new record, a crossed milestone, or a streak still open after 20:00 London. Tapping a notification opens Today, Records, Milestones or Settings. It reuses the same goal, record, milestone and streak rules as the app and is inert until APNs credentials are set (see [GLOSSARY.md](GLOSSARY.md)).
-- **Settings** — `/settings` lists every tracked repo with a show/hide switch, a display-name field and a goal editor (measure: PRs merged or landed lines; period: per week or per month; target). Names default to the GitHub repo name; "Use GitHub description" copies the repo's description in, or type a custom name. Hidden repos drop out of Today, History, all-time, the digest and every total; display names replace the GitHub name across the UI (slugs stay canonical). Changes save immediately and persist per signed-in GitHub login in Workers KV (`CAIRN_KV`), falling back to a file under `CAIRN_CACHE_DIR` in local Node runs.
+- **Settings** — `/settings` lists every tracked repo with a show/hide switch, a display-name field and a goal editor (measure: PRs merged or landed lines; period: per week or per month; target), plus a **Streak fairness** form: time zone (IANA name, default `Europe/London`), rest days (default Saturday and Sunday), grace days (0–7, default 1) and grace window (1–30 days, default 7, Monday-anchored). Names default to the GitHub repo name; "Use GitHub description" copies the repo's description in, or type a custom name. Hidden repos drop out of Today, History, all-time, the digest and every total; display names replace the GitHub name across the UI (slugs stay canonical). One streak rule set drives every surface: Today, History, all-time bests, milestones, the year in review, the weekly digest, share cards, the badge, the JSON API and the iOS app. Repository changes save immediately and streak rules save with "Save streak rules"; everything persists per signed-in GitHub login in Workers KV (`CAIRN_KV`), falling back to a file under `CAIRN_CACHE_DIR` in local Node runs.
 
 Stills from the web app (Ops console skin):
 
@@ -62,8 +62,8 @@ A shareable, signed-out profile page for the configured GitHub login at `/u/<log
 
 A live SVG badge for `/badge.svg`, public and cached (`max-age=300`). `stat` chooses the number; it defaults to `prs`.
 
-- `stat=prs` — today's **Landed Work** (PRs merged today in Europe/London).
-- `stat=streak` — the current **Streak** in days.
+- `stat=prs` — today's **Landed Work** (PRs merged today in the configured time zone, `Europe/London` by default).
+- `stat=streak` — the current **Streak** in active days, using the configured rest days and grace rules.
 
 Markdown snippets (use the deployed origin in place of `http://127.0.0.1:5173`):
 
@@ -162,7 +162,7 @@ The hourly cron (`src/server-entry.ts`, `scheduled`) runs the same check for eve
 - `GITHUB_OAUTH_BASE` and `GITHUB_API_URL` (optional): override `https://github.com` and `https://api.github.com`, for tests or GitHub Enterprise.
 - `CAIRN_CACHE_DIR` (optional, local Node runs only): where GitHub responses are cached. Defaults to `.cache/cairn`. On Workers responses go to the Cache API (`caches.default`).
 - `CAIRN_CONFIG` (optional): path to the config file. Defaults to `cairn.config.json`.
-- `CAIRN_KV` (Workers binding, in `wrangler.jsonc`): KV namespace for Settings (hidden repos, display names and per-repo goals), iPhone push registrations (device tokens, environment, the GitHub token used to evaluate the login's events, and sent event keys), daily Check-ins, and the cached **Weekly Digest** narrative keyed by week and snapshot generation, keyed by the signed-in GitHub login. Without the binding, settings and check-ins fall back to `settings-<login>.json` and `checkins-<login>.json` under `CAIRN_CACHE_DIR`, and the digest narrative falls back to files under `CAIRN_CACHE_DIR`.
+- `CAIRN_KV` (Workers binding, in `wrangler.jsonc`): KV namespace for Settings (hidden repos, display names, per-repo goals and streak fairness rules), iPhone push registrations (device tokens, environment, the GitHub token used to evaluate the login's events, and sent event keys), daily Check-ins, and the cached **Weekly Digest** narrative keyed by week and snapshot generation, keyed by the signed-in GitHub login. Without the binding, settings and check-ins fall back to `settings-<login>.json` and `checkins-<login>.json` under `CAIRN_CACHE_DIR`, and the digest narrative falls back to files under `CAIRN_CACHE_DIR`.
 - `AI` (Workers AI binding, in `wrangler.jsonc`): optional model binding used to write the **Weekly Digest** narrative. Needs a Workers AI enabled account; if the binding is missing, times out or returns copy that fails validation, the digest uses the plain template.
 - `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY`, `APNS_BUNDLE_ID` (optional, push only): token-based APNs sender credentials. `APNS_KEY` holds the `.p8` contents. Debug iOS builds register for the APNs sandbox; other builds register for production.
 - `CAIRN_PUBLIC_URL` (optional, runtime) / `VITE_CAIRN_PUBLIC_URL` (optional, build time): public origin used for Open Graph image URLs in link previews. Defaults to `http://127.0.0.1:5173`.
@@ -187,13 +187,13 @@ The hourly cron (`src/server-entry.ts`, `scheduled`) runs the same check for eve
 - `pinnedRepos`: array of `owner/name` strings; add a pin by adding an entry, remove one by deleting it. Pinned repos are tracked regardless of when they were last pushed.
 - `weeklyGoalPrs`: Monday-to-Sunday PR target shown on Today. Defaults to 20. Per-repo goals are separate and live in Settings, not in this file.
 
-Days are bucketed as Europe/London calendar days. A day with no merged PR is a Quiet Day; a Streak counts consecutive days with landed work.
+Days are bucketed by the time zone set in Settings (default `Europe/London`). A day with no merged PR is a Quiet Day. A Streak counts consecutive Active Days, skipping rest days and bridging grace days without counting them as active; rest days, grace days and the grace window are set in Settings on `/settings`.
 
 ## Checks
 
 ```sh
 bun dev          # local dev server on http://127.0.0.1:5173
-bun test         # domain unit tests: London days, line filtering, streak, heat levels
+bun test         # domain unit tests: day boundaries, line filtering, streak fairness, heat levels
 bun run test     # same tests through Vitest
 bun typecheck    # tsc --noEmit
 bun run build    # production build (Cloudflare Workers output in dist/)

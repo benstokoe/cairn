@@ -7,11 +7,12 @@ import { NewRecordCallout } from '~/components/ops/Records'
 import { RepoGoalsCard } from '~/components/ops/RepoGoals'
 import { WeekStrip } from '~/components/ops/WeekStrip'
 import { IconArrow, IconChart, IconFlame, IconRepo } from '~/components/variants/icons'
-import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
+import { formatDayLabel, plural, repoSlug } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { Milestones } from '~/lib/milestones'
 import type { NewRecord } from '~/lib/records'
+import { streakConfigCopy } from '~/lib/streak'
 import type { DashboardData } from '~/server/dashboard'
 import { requireMilestones, requireRecordHighlights } from '~/server/guards'
 import { requireDashboard } from '~/server/loaders'
@@ -151,7 +152,7 @@ function TodayView({
         <div className="ops-title-wrap">
           <h1 className="ops-title">Today</h1>
           <span className="ops-date">
-            {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
+            {formatDayLabel(data.today)} · {data.timeZoneLabel}
           </span>
         </div>
       </header>
@@ -235,7 +236,7 @@ function TodayView({
             <span className="ops-tile-unit">{plural(data.streak, 'day')}</span>
           </div>
           <div className="ops-tile-foot">
-            <span className="ops-tile-sub">consecutive days with landed work</span>
+            <span className="ops-tile-sub">Active days only · {streakConfigCopy(data.streakConfig)}</span>
             <div className="ops-tile-meter">
               <div className="ops-goal-row">
                 <span className="ops-goal-label">This week</span>
@@ -299,7 +300,7 @@ function TodayView({
                 <p className="ops-quiet-sub">A calm day. The week so far is still here.</p>
               </div>
             ) : (
-              <MergePills prs={today.prs} />
+              <MergePills prs={today.prs} timeZone={data.timeZone} />
             )}
           </section>
 
@@ -331,7 +332,7 @@ function TodayView({
                 <h2>Biggest merges this week</h2>
                 <span>Landed lines</span>
               </header>
-              <MergePills prs={weekTop} />
+              <MergePills prs={weekTop} timeZone={data.timeZone} />
             </section>
           ) : null}
         </div>

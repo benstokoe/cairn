@@ -3,9 +3,10 @@ import { DigestNarrativeCard } from '~/components/ops/DigestNarrative'
 import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
-import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
+import { formatDayLabel, plural, repoSlug } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
+import { streakConfigCopy } from '~/lib/streak'
 import { requireDigest } from '~/server/guards'
 import digestNarrativeCss from '~/styles/digest-narrative.css?url'
 import opsCss from '~/styles/ops.css?url'
@@ -46,7 +47,7 @@ function DigestPage() {
           </Link>
           <h1 className="ops-title">Weekly digest</h1>
           <span className="ops-date">
-            {formatDayLabel(digest.weekStart)} – {formatDayLabel(digest.weekEnd)} · {TIME_ZONE_LABEL}
+            {formatDayLabel(digest.weekStart)} – {formatDayLabel(digest.weekEnd)} · {digest.timeZoneLabel}
           </span>
         </div>
       </header>
@@ -92,7 +93,7 @@ function DigestPage() {
             <span className="ops-tile-unit">{plural(digest.streak, 'day')}</span>
           </div>
           <div className="ops-tile-foot">
-            <span className="ops-tile-sub">consecutive days with landed work</span>
+            <span className="ops-tile-sub">Active days only · {streakConfigCopy(digest.streakConfig)}</span>
           </div>
         </div>
       </section>
@@ -135,7 +136,7 @@ function DigestPage() {
             {digest.topPrs.length === 0 ? (
               <p className="ops-quiet-sub">Quiet week — nothing landed.</p>
             ) : (
-              <MergePills prs={digest.topPrs} />
+              <MergePills prs={digest.topPrs} timeZone={digest.timeZone} />
             )}
           </section>
         </div>

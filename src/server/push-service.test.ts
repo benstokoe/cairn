@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Milestones } from '~/lib/milestones'
+import { DEFAULT_STREAK_CONFIG } from '~/lib/streak'
 import type { AllTimeData } from './alltime'
 import type { DashboardData } from './dashboard'
 
@@ -35,6 +36,9 @@ function dashboard(overrides: Partial<DashboardData> = {}): DashboardData {
     generatedAt: '2026-12-31T12:00:00.000Z',
     today: '2026-12-31',
     gridStart: '2026-10-05',
+    timeZone: 'Europe/London',
+    timeZoneLabel: 'London',
+    streakConfig: DEFAULT_STREAK_CONFIG,
     days: [],
     weeks: [],
     todaySummary: { day: '2026-12-31', landedWork: 0, landedLines: 0, repos: [], prs: [] },
@@ -55,6 +59,9 @@ function allTime(): AllTimeData {
     generatedAt: '2026-12-31T12:00:00.000Z',
     today: '2026-12-31',
     earliestDay: '2026-12-01',
+    timeZone: 'Europe/London',
+    timeZoneLabel: 'London',
+    streakConfig: DEFAULT_STREAK_CONFIG,
     days: [{ day: '2026-12-31', landedWork: 3, landedLines: 50, repos: [], prs: [] }],
     weeks: [],
     repoTotals: [],
@@ -78,6 +85,9 @@ function milestones(): Milestones {
   return {
     today: '2026-12-31',
     earliestDay: '2026-12-01',
+    timeZone: 'Europe/London',
+    timeZoneLabel: 'London',
+    streakConfig: DEFAULT_STREAK_CONFIG,
     totals: { prs: 3, lines: 50 },
     streak: 3,
     crossed: [],

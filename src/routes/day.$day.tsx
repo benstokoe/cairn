@@ -76,7 +76,7 @@ function DayPage() {
               {summary.weekTop.length > 0 ? (
                 <div className="ops-day-pills">
                   <span className="ops-week-label">Biggest merges that week</span>
-                  <MergePills prs={summary.weekTop} />
+                  <MergePills prs={summary.weekTop} timeZone={summary.timeZone} />
                 </div>
               ) : null}
             </div>
@@ -150,7 +150,7 @@ function DayPage() {
                   {summary.landedWork} {plural(summary.landedWork, 'PR')}
                 </span>
               </header>
-              <MergePills prs={summary.prs} />
+              <MergePills prs={summary.prs} timeZone={summary.timeZone} />
             </section>
           </>
         )

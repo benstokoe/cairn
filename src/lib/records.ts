@@ -1,4 +1,5 @@
 import { addDays, weekStart } from './domain'
+import { DEFAULT_STREAK_CONFIG, type StreakConfig, streakRuns } from './streak'
 
 export type RecordsDay = { day: string; landedWork: number; landedLines: number }
 export type RecordsWeek = { startDay: string; landedWork: number; landedLines: number }
@@ -8,6 +9,7 @@ export type RecordsInput = {
   earliestDay: string
   days: RecordsDay[]
   weeks: RecordsWeek[]
+  streakConfig?: StreakConfig
 }
 
 export type DayBest = { day: string; landedWork: number; landedLines: number }
@@ -65,32 +67,6 @@ function compareScores(a: number[], b: number[]): number {
   return 0
 }
 
-type Run = { startDay: string; endDay: string; length: number }
-
-function streaks(days: RecordsDay[]): Run[] {
-  const worked = [...days].filter((day) => day.landedWork > 0).sort((a, b) => a.day.localeCompare(b.day))
-  const runs: Run[] = []
-  let run: Run | null = null
-  for (const day of worked) {
-    if (run && day.day === addDays(run.endDay, 1)) {
-      run.endDay = day.day
-      run.length += 1
-    } else {
-      run = { startDay: day.day, endDay: day.day, length: 1 }
-      runs.push(run)
-    }
-  }
-  return runs
-}
-
-function currentRun(runs: Run[], today: string): Run | null {
-  const yesterday = addDays(today, -1)
-  for (const run of runs) {
-    if (run.startDay <= today && (run.endDay === today || run.endDay === yesterday)) return run
-  }
-  return null
-}
-
 export function personalRecords(input: RecordsInput): PersonalRecords {
   const workedDays = input.days.filter((day) => day.landedWork > 0)
   const workedWeeks = input.weeks.filter((week) => week.landedWork > 0)
@@ -132,8 +108,11 @@ export function personalRecords(input: RecordsInput): PersonalRecords {
     (a, b) => a.month.localeCompare(b.month),
   )
 
-  const runs = streaks(input.days)
-  const current = currentRun(runs, input.today)
+  const runs = streakRuns(
+    input.days.filter((day) => day.landedWork > 0).map((day) => day.day),
+    input.today,
+    input.streakConfig ?? DEFAULT_STREAK_CONFIG,
+  )
   const longest = pickEarliest(
     runs,
     (run) => [run.length],
@@ -144,8 +123,7 @@ export function personalRecords(input: RecordsInput): PersonalRecords {
         length: longest.length,
         startDay: longest.startDay,
         endDay: longest.endDay,
-        current:
-          current !== null && longest.startDay === current.startDay && longest.endDay === current.endDay,
+        current: longest.current,
       }
     : null
 
@@ -208,12 +186,14 @@ export function newRecords(input: RecordsInput): NewRecord[] {
     }
   }
 
-  const runs = streaks(input.days)
-  const active = currentRun(runs, today)
+  const runs = streakRuns(
+    input.days.filter((day) => day.landedWork > 0).map((day) => day.day),
+    today,
+    input.streakConfig ?? DEFAULT_STREAK_CONFIG,
+  )
+  const active = runs.find((run) => run.current) ?? null
   if (active) {
-    const priorRuns = runs.filter(
-      (run) => !(run.startDay === active.startDay && run.endDay === active.endDay),
-    )
+    const priorRuns = runs.filter((run) => run !== active)
     const priorBest = pickEarliest(priorRuns, (run) => [run.length])
     if (priorBest && active.length > priorBest.length) {
       records.push({

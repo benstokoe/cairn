@@ -6,15 +6,24 @@ import type { DashboardData, PrSummary } from '~/server/dashboard'
 const LETTERS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 const HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
 
-const londonClock = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/London',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
+const clocks = new Map<string, Intl.DateTimeFormat>()
 
-function londonTime(iso: string): { label: string; minutes: number } {
-  const parts = londonClock.formatToParts(new Date(iso))
+function clockFor(timeZone: string): Intl.DateTimeFormat {
+  let formatter = clocks.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+    clocks.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+function timeAt(iso: string, timeZone: string): { label: string; minutes: number } {
+  const parts = clockFor(timeZone).formatToParts(new Date(iso))
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0')
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0')
   return {
@@ -23,7 +32,7 @@ function londonTime(iso: string): { label: string; minutes: number } {
   }
 }
 
-function ClockRuler({ prs }: { prs: PrSummary[] }) {
+function ClockRuler({ prs, timeZone }: { prs: PrSummary[]; timeZone: string }) {
   const maxLines = Math.max(1, ...prs.map((pr) => pr.landedLines))
   return (
     <div className="wb-clock">
@@ -32,7 +41,7 @@ function ClockRuler({ prs }: { prs: PrSummary[] }) {
           <span className="wb-clock-gridline" key={hour} style={{ left: `${(hour / 24) * 100}%` }} />
         ))}
         {prs.map((pr) => {
-          const time = londonTime(pr.mergedAt)
+          const time = timeAt(pr.mergedAt, timeZone)
           const height = 18 + Math.round((Math.min(pr.landedLines, maxLines) / maxLines) * 128)
           return (
             <a
@@ -161,7 +170,7 @@ export function VariantB({ data }: { data: DashboardData }) {
             <header className="wb-panel-head">
               <h2>TODAY'S CLOCK</h2>
               <span>
-                {formatDayLabel(data.today)} · EUROPE/LONDON · {today.prs.length} MERGE
+                {formatDayLabel(data.today)} · {data.timeZoneLabel.toUpperCase()} · {today.prs.length} MERGE
                 {today.prs.length === 1 ? '' : 'S'}
               </span>
             </header>
@@ -172,7 +181,7 @@ export function VariantB({ data }: { data: DashboardData }) {
                 <WeekTrace data={data} />
               </div>
             ) : (
-              <ClockRuler prs={today.prs} />
+              <ClockRuler prs={today.prs} timeZone={data.timeZone} />
             )}
           </section>
 

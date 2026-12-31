@@ -1,5 +1,11 @@
 /* ---------- milestone callout ---------- */
 
+.ops-milestone-rule {
+  margin: 0 0 14px;
+  max-width: none;
+  font-size: 12px;
+}
+
 .ops-milestone-callout {
   display: flex;
   align-items: center;

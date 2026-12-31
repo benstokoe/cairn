@@ -88,7 +88,7 @@ struct HistoryView: View {
         let currentWeekStart = DayMath.weekStart(history.today)
 
         VStack(alignment: .leading, spacing: 14) {
-            header(subtitle: "12 weeks to \(DayMath.label(history.today)) · Europe/London")
+            header(subtitle: "12 weeks to \(DayMath.label(history.today)) · \(history.dayZoneLabel)")
 
             VStack(alignment: .leading, spacing: 14) {
                 CardHead(title: "Last 12 weeks", subtitle: "Merged PRs per day — pick a day")

@@ -9,6 +9,7 @@ import {
   type Milestones,
   type NextMilestone,
 } from '~/lib/milestones'
+import { streakConfigCopy } from '~/lib/streak'
 
 const KINDS: MilestoneKind[] = ['prs', 'lines', 'streak']
 
@@ -285,6 +286,9 @@ export function MilestonesView({ milestones }: { milestones: Milestones }) {
   const moment = crossedToday(milestones)
   return (
     <>
+      <p className="ops-settings-lede ops-milestone-rule">
+        Active days only · {streakConfigCopy(milestones.streakConfig)}
+      </p>
       {moment.length > 0 ? <MilestoneCallout milestones={milestones} link={false} /> : null}
       <NextCard milestones={milestones} />
       <div className="ops-milestone-tracks">

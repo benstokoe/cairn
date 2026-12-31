@@ -1,6 +1,7 @@
 import { DesignSwitcher } from '~/components/DesignSwitcher'
 import { formatDayLabel, plural } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
+import { streakConfigCopy } from '~/lib/streak'
 import type { DashboardData } from '~/server/dashboard'
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -86,7 +87,9 @@ export function VariantA({ data }: { data: DashboardData }) {
 
         <main className="wa-main">
           <section className="wa-hero">
-            <p className="wa-date">{formatDayLabel(data.today)} · London</p>
+            <p className="wa-date">
+              {formatDayLabel(data.today)} · {data.timeZoneLabel}
+            </p>
             <div className={`wa-number${quiet ? ' is-quiet' : ''}`}>{formatNumber(today.landedWork)}</div>
             {quiet ? (
               <p className="wa-title">Quiet day — nothing landed</p>
@@ -156,7 +159,7 @@ export function VariantA({ data }: { data: DashboardData }) {
               <p className="wa-streak-value">
                 {data.streak} <span>{plural(data.streak, 'day')} unbroken</span>
               </p>
-              <p className="wa-streak-note">consecutive days with landed work</p>
+              <p className="wa-streak-note">Active days only · {streakConfigCopy(data.streakConfig)}</p>
             </section>
           </aside>
         </main>

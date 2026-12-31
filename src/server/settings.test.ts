@@ -2,7 +2,13 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { preferenceFor, readSettings, setRepoPreference } from './settings'
+import {
+  preferenceFor,
+  readSettings,
+  setRepoPreference,
+  setStreakSettings,
+  streakConfigFor,
+} from './settings'
 
 let dir = ''
 
@@ -61,5 +67,38 @@ describe('repo goals in settings', () => {
     expect(await readSettings('benstokoe')).toEqual({
       repos: { 'benstokoe/cairn': { hidden: true, displayName: 'Cairn HQ' } },
     })
+  })
+})
+
+describe('streak settings', () => {
+  it('keeps defaults when no settings are stored', async () => {
+    expect(await readSettings('benstokoe')).toEqual({ repos: {} })
+  })
+
+  it('persists streak config beside repo preferences', async () => {
+    await setRepoPreference('benstokoe', 'benstokoe/cairn', { hidden: true, displayName: 'Cairn' })
+    const saved = await setStreakSettings('BenStokoe', {
+      timeZone: 'America/New_York',
+      restDays: [6, 0, 6],
+      graceDays: 2,
+      graceWindowDays: 14,
+    })
+    expect(saved).toEqual({
+      timeZone: 'America/New_York',
+      restDays: [0, 6],
+      graceDays: 2,
+      graceWindowDays: 14,
+    })
+    const stored = await readSettings('benstokoe')
+    expect(streakConfigFor(stored)).toEqual(saved)
+    expect(preferenceFor(stored, 'benstokoe/cairn')).toEqual({ hidden: true, displayName: 'Cairn' })
+  })
+
+  it('keeps streak settings when repo preference changes and clears', async () => {
+    const config = { timeZone: 'UTC', restDays: [], graceDays: 0, graceWindowDays: 7 }
+    await setStreakSettings('benstokoe', config)
+    await setRepoPreference('benstokoe', 'benstokoe/cairn', { hidden: true })
+    await setRepoPreference('benstokoe', 'benstokoe/cairn', { hidden: false })
+    expect(await readSettings('benstokoe')).toEqual({ repos: {}, streak: config })
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Milestones } from '~/lib/milestones'
+import { DEFAULT_STREAK_CONFIG } from '~/lib/streak'
 import type { AllTimeData } from './alltime'
 import type { DashboardData } from './dashboard'
 import { detectPushEvents, londonHour } from './push-events'
@@ -9,6 +10,9 @@ function dashboard(overrides: Partial<DashboardData> = {}): DashboardData {
     generatedAt: '2026-12-31T12:00:00.000Z',
     today: '2026-12-31',
     gridStart: '2026-10-05',
+    timeZone: 'Europe/London',
+    timeZoneLabel: 'London',
+    streakConfig: DEFAULT_STREAK_CONFIG,
     days: [],
     weeks: [],
     todaySummary: { day: '2026-12-31', landedWork: 0, landedLines: 0, repos: [], prs: [] },
@@ -29,6 +33,9 @@ function allTime(days: { day: string; landedWork: number; landedLines: number }[
     generatedAt: '2026-12-31T12:00:00.000Z',
     today: '2026-12-31',
     earliestDay: '2026-12-01',
+    timeZone: 'Europe/London',
+    timeZoneLabel: 'London',
+    streakConfig: DEFAULT_STREAK_CONFIG,
     days: days.map((day) => ({ ...day, repos: [], prs: [] })),
     weeks: [],
     repoTotals: [],
@@ -52,6 +59,9 @@ function milestones(overrides: Partial<Milestones> = {}): Milestones {
   return {
     today: '2026-12-31',
     earliestDay: '2026-12-01',
+    timeZone: 'Europe/London',
+    timeZoneLabel: 'London',
+    streakConfig: DEFAULT_STREAK_CONFIG,
     totals: { prs: 0, lines: 0 },
     streak: 4,
     crossed: [],

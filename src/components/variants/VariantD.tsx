@@ -4,6 +4,7 @@ import { DesignSwitcher } from '~/components/DesignSwitcher'
 import { IconArrow, IconChart, IconFlame, IconHome } from '~/components/variants/icons'
 import { addDays, formatDayLabel, heatLevel, plural } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
+import { streakConfigCopy } from '~/lib/streak'
 import type { DashboardData } from '~/server/dashboard'
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -62,7 +63,9 @@ export function VariantD({ data }: { data: DashboardData }) {
           <header className="wd-head">
             <div className="wd-title-wrap">
               <h1 className="wd-title">Today</h1>
-              <span className="wd-date">{formatDayLabel(data.today)} · Europe/London</span>
+              <span className="wd-date">
+                {formatDayLabel(data.today)} · {data.timeZoneLabel}
+              </span>
             </div>
             <DesignSwitcher current="d" />
           </header>
@@ -120,7 +123,7 @@ export function VariantD({ data }: { data: DashboardData }) {
                 <span className="wd-tile-unit"> {plural(data.streak, 'day')}</span>
               </div>
               <div className="wd-tile-foot">
-                <span className="wd-tile-sub">consecutive days with landed work</span>
+                <span className="wd-tile-sub">Active days only · {streakConfigCopy(data.streakConfig)}</span>
               </div>
             </div>
           </section>

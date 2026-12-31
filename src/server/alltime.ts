@@ -1,8 +1,17 @@
-import { addDays, computeStreak, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
+import {
+  addDays,
+  daysBetween,
+  startOfDayUtc,
+  TIME_ZONE,
+  timeZoneLabel,
+  toDayString,
+  weekStart,
+} from '~/lib/domain'
 import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
+import { currentStreak, type StreakConfig, streakConfigSignature, streakRuns } from '~/lib/streak'
 import type { DaySummary, PrSummary, RepoTotal, WeekSummary } from './dashboard'
 import { listAllMergedPrs, listAllMergedPullDays, listTrackedRepos, viewerLogin } from './github'
-import { preferenceFor, readSettings } from './settings'
+import { preferenceFor, readSettings, streakConfigFor } from './settings'
 
 export type AllTimeData = {
   generatedAt: string
@@ -15,6 +24,9 @@ export type AllTimeData = {
   bestDay: DaySummary | null
   activeDays: number
   streak: number
+  timeZone: string
+  timeZoneLabel: string
+  streakConfig: StreakConfig
 }
 
 export type RepoDetail = {
@@ -36,6 +48,8 @@ export type DayDetail = DaySummary & {
   weekLandedWork: number
   weekLandedLines: number
   weekTop: PrSummary[]
+  timeZone: string
+  timeZoneLabel: string
 }
 
 export type DigestData = {
@@ -49,13 +63,16 @@ export type DigestData = {
   days: { day: string; landedWork: number; landedLines: number }[]
   topPrs: PrSummary[]
   prs: PrSummary[]
+  timeZone: string
+  timeZoneLabel: string
+  streakConfig: StreakConfig
 }
 
 const MEMO_TTL = 30 * 1000
 const HISTORY_WEEKS = 12
 
-let allTimeMemo: { today: string; loadedAt: number; data: AllTimeData } | null = null
-let streakMemo: { today: string; loadedAt: number; streak: number } | null = null
+let allTimeMemo: { key: string; loadedAt: number; data: AllTimeData } | null = null
+let streakMemo: { key: string; loadedAt: number; streak: number } | null = null
 
 export function clearAllTimeMemo(): void {
   allTimeMemo = null
@@ -156,8 +173,13 @@ function bestOf(days: DaySummary[]): DaySummary | null {
 }
 
 export async function loadAllTime(token: string, now = new Date()): Promise<AllTimeData> {
-  const today = toDayString(now)
-  if (allTimeMemo && allTimeMemo.today === today && Date.now() - allTimeMemo.loadedAt < MEMO_TTL) {
+  const login = await viewerLogin(token)
+  const settings = await readSettings(login)
+  const config = streakConfigFor(settings)
+  const signature = streakConfigSignature(config)
+  const today = toDayString(now, config.timeZone)
+  const memoKey = `${login}|${signature}|${today}`
+  if (allTimeMemo && allTimeMemo.key === memoKey && Date.now() - allTimeMemo.loadedAt < MEMO_TTL) {
     return allTimeMemo.data
   }
 
@@ -167,7 +189,7 @@ export async function loadAllTime(token: string, now = new Date()): Promise<AllT
   const pullLists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token)))
   for (const pulls of pullLists) {
     for (const pull of pulls) {
-      const day = toDayString(new Date(pull.mergedAt))
+      const day = toDayString(new Date(pull.mergedAt), config.timeZone)
       if (day > today) continue
       if (day < earliestDay) earliestDay = day
       const list = buckets.get(day) ?? []
@@ -189,8 +211,8 @@ export async function loadAllTime(token: string, now = new Date()): Promise<AllT
   const days = daysBetween(weekStart(earliestDay), today).map((day) =>
     summarizeDay(day, buckets.get(day) ?? []),
   )
-  const dayMap = new Map(days.map((d) => [d.day, d]))
-  const streak = computeStreak((day) => (dayMap.get(day)?.landedWork ?? 0) > 0, today)
+  const workedDays = days.filter((day) => day.landedWork > 0).map((day) => day.day)
+  const streak = currentStreak(streakRuns(workedDays, today, config))
   const { repoTotals, overall } = repoAndOverall(days)
 
   const data: AllTimeData = {
@@ -204,14 +226,24 @@ export async function loadAllTime(token: string, now = new Date()): Promise<AllT
     bestDay: bestOf(days),
     activeDays: days.filter((d) => d.landedWork > 0).length,
     streak,
+    timeZone: config.timeZone,
+    timeZoneLabel: timeZoneLabel(config.timeZone),
+    streakConfig: config,
   }
-  allTimeMemo = { today, loadedAt: Date.now(), data }
+  allTimeMemo = { key: memoKey, loadedAt: Date.now(), data }
   return data
 }
 
-export async function loadAllTimeStreak(token: string, now = new Date()): Promise<number> {
-  const today = toDayString(now)
-  if (streakMemo && streakMemo.today === today && Date.now() - streakMemo.loadedAt < MEMO_TTL) {
+export async function loadAllTimeStreak(
+  token: string,
+  now = new Date(),
+  context?: { login: string; config: StreakConfig },
+): Promise<number> {
+  const login = context?.login ?? (await viewerLogin(token))
+  const config = context?.config ?? streakConfigFor(await readSettings(login))
+  const today = toDayString(now, config.timeZone)
+  const memoKey = `${login}|${streakConfigSignature(config)}|${today}`
+  if (streakMemo && streakMemo.key === memoKey && Date.now() - streakMemo.loadedAt < MEMO_TTL) {
     return streakMemo.streak
   }
   const repos = await listTrackedRepos(token, now)
@@ -219,12 +251,12 @@ export async function loadAllTimeStreak(token: string, now = new Date()): Promis
   const pullDays = await Promise.all(repos.map((repo) => listAllMergedPullDays(repo, token)))
   for (const days of pullDays) {
     for (const mergedAt of days) {
-      const day = toDayString(new Date(mergedAt))
+      const day = toDayString(new Date(mergedAt), config.timeZone)
       if (day <= today) worked.add(day)
     }
   }
-  const streak = computeStreak((day) => worked.has(day), today)
-  streakMemo = { today, loadedAt: Date.now(), streak }
+  const streak = currentStreak(streakRuns(worked, today, config))
+  streakMemo = { key: memoKey, loadedAt: Date.now(), streak }
   return streak
 }
 
@@ -233,7 +265,10 @@ export async function loadRepoDetail(
   repoName: string,
   now = new Date(),
 ): Promise<RepoDetail | null> {
-  const today = toDayString(now)
+  const login = await viewerLogin(token)
+  const settings = await readSettings(login)
+  const config = streakConfigFor(settings)
+  const today = toDayString(now, config.timeZone)
   const repos = await listTrackedRepos(token, now)
   const repo = repos.find(
     (candidate) =>
@@ -246,7 +281,7 @@ export async function loadRepoDetail(
   const pulls = await listAllMergedPrs(repo, token)
   const buckets = new Map<string, PrSummary[]>()
   for (const pull of pulls) {
-    const day = toDayString(new Date(pull.mergedAt))
+    const day = toDayString(new Date(pull.mergedAt), config.timeZone)
     if (day > today) continue
     const list = buckets.get(day) ?? []
     list.push({
@@ -274,7 +309,6 @@ export async function loadRepoDetail(
     summarizeDay(day, buckets.get(day) ?? []),
   )
 
-  const settings = await readSettings(await viewerLogin(token))
   const goal = preferenceFor(settings, repo.fullName).goal
   const goalProgress = goal ? goalProgressFor(goal, repo.fullName, days, today) : null
 
@@ -326,12 +360,14 @@ export async function loadDayDetail(token: string, day: string, now = new Date()
       .flatMap((each) => dayMap.get(each)?.prs ?? [])
       .sort((a, b) => b.landedLines - a.landedLines)
       .slice(0, 2),
+    timeZone: data.timeZone,
+    timeZoneLabel: data.timeZoneLabel,
   }
 }
 
 export async function loadDigest(token: string, now = new Date()): Promise<DigestData> {
-  const today = toDayString(now)
   const data = await loadAllTime(token, now)
+  const today = data.today
   const start = addDays(weekStart(today), -7)
   const end = addDays(start, 6)
   const dayMap = new Map(data.days.map((d) => [d.day, d]))
@@ -371,9 +407,12 @@ export async function loadDigest(token: string, now = new Date()): Promise<Diges
     days,
     topPrs,
     prs,
+    timeZone: data.timeZone,
+    timeZoneLabel: data.timeZoneLabel,
+    streakConfig: data.streakConfig,
   }
 }
 
-export function startOfDayIso(day: string): string {
-  return startOfDayUtc(day).toISOString()
+export function startOfDayIso(day: string, timeZone = TIME_ZONE): string {
+  return startOfDayUtc(day, timeZone).toISOString()
 }

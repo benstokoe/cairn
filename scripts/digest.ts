@@ -1,5 +1,6 @@
-import { formatDayLabel, plural } from '~/lib/domain'
+import { formatDayLabel, plural, timeZoneLabel } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
+import { streakConfigCopy } from '~/lib/streak'
 import { type DigestData, loadDigest } from '~/server/alltime'
 
 function escapeHtml(value: string): string {
@@ -7,7 +8,8 @@ function escapeHtml(value: string): string {
 }
 
 export function renderDigestText(digest: DigestData): string {
-  const range = `${formatDayLabel(digest.weekStart)} – ${formatDayLabel(digest.weekEnd)}`
+  const zone = digest.timeZoneLabel?.trim() || timeZoneLabel(digest.timeZone)
+  const range = `${formatDayLabel(digest.weekStart)} – ${formatDayLabel(digest.weekEnd)} · ${zone}`
   const lines = [
     `CAIRN WEEKLY DIGEST`,
     range,
@@ -16,6 +18,7 @@ export function renderDigestText(digest: DigestData): string {
     `Landed lines: ${formatNumber(digest.landedLines)}`,
     `Repos:        ${digest.repos.length}`,
     `Streak:       ${digest.streak} ${plural(digest.streak, 'day')}`,
+    `Streak rules: ${streakConfigCopy(digest.streakConfig)}`,
     `Best day:     ${
       digest.bestDay
         ? `${formatDayLabel(digest.bestDay.day)} — ${digest.bestDay.landedWork} ${plural(digest.bestDay.landedWork, 'PR')}, ${formatNumber(digest.bestDay.landedLines)} lines`
@@ -39,6 +42,7 @@ export function renderDigestText(digest: DigestData): string {
 
 export function renderDigestHtml(digest: DigestData): string {
   const range = `${formatDayLabel(digest.weekStart)} – ${formatDayLabel(digest.weekEnd)}`
+  const zone = digest.timeZoneLabel?.trim() || timeZoneLabel(digest.timeZone)
   const base = (process.env.VITE_CAIRN_PUBLIC_URL || 'http://127.0.0.1:5173').replace(/\/$/, '')
   const repoRows = digest.repos
     .map(
@@ -51,7 +55,7 @@ export function renderDigestHtml(digest: DigestData): string {
 <body style="margin:0;background:#0b0c0e;color:#f4efe6;font-family:Gabarito,ui-sans-serif,sans-serif">
   <div style="max-width:560px;margin:0 auto;padding:32px 24px">
     <p style="margin:0 0 6px;font-size:20px;font-weight:700;color:#f4efe6">Cairn weekly digest</p>
-    <p style="margin:0 0 24px;font-size:13px;color:#9a958d">${escapeHtml(range)} · Europe/London</p>
+    <p style="margin:0 0 24px;font-size:13px;color:#9a958d">${escapeHtml(range)} · ${escapeHtml(zone)}</p>
     <div style="background:#15171a;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:24px">
       <p style="margin:0;font-size:13px;color:#b3aea6">PRs merged</p>
       <p style="margin:2px 0 18px;font-size:56px;font-weight:760;letter-spacing:-2px;color:#ff8a54">${formatNumber(digest.landedWork)}</p>
@@ -59,6 +63,7 @@ export function renderDigestHtml(digest: DigestData): string {
         <tr><td style="padding:8px 0;border-bottom:1px solid #23262a;color:#9a958d">Landed lines</td><td style="padding:8px 0;border-bottom:1px solid #23262a;text-align:right;color:#f1ede6;font-weight:600">${formatNumber(digest.landedLines)}</td></tr>
         <tr><td style="padding:8px 0;border-bottom:1px solid #23262a;color:#9a958d">Repos</td><td style="padding:8px 0;border-bottom:1px solid #23262a;text-align:right;color:#f1ede6;font-weight:600">${digest.repos.length}</td></tr>
         <tr><td style="padding:8px 0;border-bottom:1px solid #23262a;color:#9a958d">Streak</td><td style="padding:8px 0;border-bottom:1px solid #23262a;text-align:right;color:#f1ede6;font-weight:600">${digest.streak} ${plural(digest.streak, 'day')}</td></tr>
+        <tr><td colspan="2" style="padding:0 0 8px;border-bottom:1px solid #23262a;font-size:12px;color:#9a958d">Active days only · ${escapeHtml(streakConfigCopy(digest.streakConfig))}</td></tr>
         <tr><td style="padding:8px 0;color:#9a958d">Best day</td><td style="padding:8px 0;text-align:right;color:#f1ede6;font-weight:600">${digest.bestDay ? `${escapeHtml(formatDayLabel(digest.bestDay.day))} — ${digest.bestDay.landedWork} PRs` : 'quiet week'}</td></tr>
       </table>
     </div>

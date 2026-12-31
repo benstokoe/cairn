@@ -1,6 +1,7 @@
 import { DesignSwitcher } from '~/components/DesignSwitcher'
 import { formatDayLabel, plural } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
+import { streakConfigCopy } from '~/lib/streak'
 import type { DashboardData } from '~/server/dashboard'
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -36,7 +37,7 @@ export function VariantC({ data }: { data: DashboardData }) {
           <section className="wc-hero">
             <div className="wc-hero-left">
               <p className="wc-date">
-                {formatDayLabel(data.today)} <span>·</span> London
+                {formatDayLabel(data.today)} <span>·</span> {data.timeZoneLabel}
               </p>
               <div className={`wc-number-wrap${quiet ? ' is-quiet' : ''}`}>
                 <span className="wc-number-shadow" aria-hidden="true">
@@ -74,9 +75,10 @@ export function VariantC({ data }: { data: DashboardData }) {
                 <span className="wc-streak-label">Streak</span>
                 <p className="wc-streak-value">
                   {formatNumber(data.streak)}
-                  <span>{plural(data.streak, 'day')} in a row</span>
+                  <span>active {plural(data.streak, 'day')}</span>
                 </p>
                 <DotChain count={data.streak} />
+                <p className="wc-streak-note">Active days only · {streakConfigCopy(data.streakConfig)}</p>
               </div>
               {quiet ? (
                 <div className="wc-week">

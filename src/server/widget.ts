@@ -4,7 +4,15 @@ import type { DashboardData } from './dashboard'
 
 export type WidgetTodaySource = Pick<
   DashboardData,
-  'generatedAt' | 'today' | 'todaySummary' | 'streak' | 'weekSoFar' | 'goal'
+  | 'generatedAt'
+  | 'today'
+  | 'todaySummary'
+  | 'streak'
+  | 'weekSoFar'
+  | 'goal'
+  | 'timeZone'
+  | 'timeZoneLabel'
+  | 'streakConfig'
 >
 
 export function widgetTodayResponse(data: WidgetTodaySource, checkins: CheckinsStore) {
@@ -12,6 +20,9 @@ export function widgetTodayResponse(data: WidgetTodaySource, checkins: CheckinsS
   return {
     generatedAt: data.generatedAt,
     day: data.today,
+    timeZone: data.timeZone,
+    timeZoneLabel: data.timeZoneLabel,
+    streakConfig: data.streakConfig,
     landedWork: data.todaySummary.landedWork,
     landedLines: data.todaySummary.landedLines,
     repos: data.todaySummary.repos,
