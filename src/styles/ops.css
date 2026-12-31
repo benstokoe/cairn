@@ -2896,6 +2896,10 @@ button.ops-cell:active {
   height: 635px;
 }
 
+.ops-loading[data-variant='all-time'] > .ops-skeleton-card.is-records {
+  height: 171px;
+}
+
 .ops-loading[data-variant='digest'] .ops-loading-stack .ops-skeleton-card.is-chart:first-child {
   height: 254px;
 }
@@ -2942,6 +2946,9 @@ button.ops-cell:active {
   }
   .ops-loading[data-variant='all-time'] > .ops-skeleton-card:not(.is-chart) {
     height: 699px;
+  }
+  .ops-loading[data-variant='all-time'] > .ops-skeleton-card.is-records {
+    height: 394px;
   }
   .ops-loading[data-variant='digest'] .ops-loading-stack .ops-skeleton-card.is-chart:first-child {
     height: 220px;
