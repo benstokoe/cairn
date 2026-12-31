@@ -19,6 +19,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MilestonesRouteImport } from './routes/milestones'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
+import { Route as ApiMilestonesRouteImport } from './routes/api/milestones'
+import { Route as ApiRecordsRouteImport } from './routes/api/records'
 import { Route as ApiTodayRouteImport } from './routes/api/today'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
@@ -34,6 +36,9 @@ import { Route as DesignFRouteImport } from './routes/design/f'
 import { Route as RepoNameRouteImport } from './routes/repo.$name'
 import { Route as ShareKindRouteImport } from './routes/share/$kind'
 import { Route as YearYearRouteImport } from './routes/year.$year'
+import { Route as ApiPushCheckRouteImport } from './routes/api/push/check'
+import { Route as ApiPushRegisterRouteImport } from './routes/api/push/register'
+import { Route as ApiPushStatusRouteImport } from './routes/api/push/status'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -83,6 +88,16 @@ const SettingsRoute = SettingsRouteImport.update({
 const ApiHistoryRoute = ApiHistoryRouteImport.update({
   id: '/api/history',
   path: '/api/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMilestonesRoute = ApiMilestonesRouteImport.update({
+  id: '/api/milestones',
+  path: '/api/milestones',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRecordsRoute = ApiRecordsRouteImport.update({
+  id: '/api/records',
+  path: '/api/records',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTodayRoute = ApiTodayRouteImport.update({
@@ -160,6 +175,21 @@ const YearYearRoute = YearYearRouteImport.update({
   path: '/year/$year',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPushCheckRoute = ApiPushCheckRouteImport.update({
+  id: '/api/push/check',
+  path: '/api/push/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPushRegisterRoute = ApiPushRegisterRouteImport.update({
+  id: '/api/push/register',
+  path: '/api/push/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPushStatusRoute = ApiPushStatusRouteImport.update({
+  id: '/api/push/status',
+  path: '/api/push/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -172,6 +202,8 @@ export interface FileRoutesByFullPath {
   '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/milestones': typeof ApiMilestonesRoute
+  '/api/records': typeof ApiRecordsRoute
   '/api/today': typeof ApiTodayRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
@@ -187,6 +219,9 @@ export interface FileRoutesByFullPath {
   '/share/$kind': typeof ShareKindRoute
   '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
+  '/api/push/check': typeof ApiPushCheckRoute
+  '/api/push/register': typeof ApiPushRegisterRoute
+  '/api/push/status': typeof ApiPushStatusRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -199,6 +234,8 @@ export interface FileRoutesByTo {
   '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/milestones': typeof ApiMilestonesRoute
+  '/api/records': typeof ApiRecordsRoute
   '/api/today': typeof ApiTodayRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
@@ -214,6 +251,9 @@ export interface FileRoutesByTo {
   '/share/$kind': typeof ShareKindRoute
   '/year/$year': typeof YearYearRoute
   '/design': typeof DesignIndexRoute
+  '/api/push/check': typeof ApiPushCheckRoute
+  '/api/push/register': typeof ApiPushRegisterRoute
+  '/api/push/status': typeof ApiPushStatusRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -227,6 +267,8 @@ export interface FileRoutesById {
   '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/milestones': typeof ApiMilestonesRoute
+  '/api/records': typeof ApiRecordsRoute
   '/api/today': typeof ApiTodayRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
@@ -242,6 +284,9 @@ export interface FileRoutesById {
   '/share/$kind': typeof ShareKindRoute
   '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
+  '/api/push/check': typeof ApiPushCheckRoute
+  '/api/push/register': typeof ApiPushRegisterRoute
+  '/api/push/status': typeof ApiPushStatusRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -256,6 +301,8 @@ export interface FileRouteTypes {
     | '/milestones'
     | '/settings'
     | '/api/history'
+    | '/api/milestones'
+    | '/api/records'
     | '/api/today'
     | '/auth/callback'
     | '/auth/login'
@@ -271,6 +318,9 @@ export interface FileRouteTypes {
     | '/share/$kind'
     | '/year/$year'
     | '/design/'
+    | '/api/push/check'
+    | '/api/push/register'
+    | '/api/push/status'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -283,6 +333,8 @@ export interface FileRouteTypes {
     | '/milestones'
     | '/settings'
     | '/api/history'
+    | '/api/milestones'
+    | '/api/records'
     | '/api/today'
     | '/auth/callback'
     | '/auth/login'
@@ -298,6 +350,9 @@ export interface FileRouteTypes {
     | '/share/$kind'
     | '/year/$year'
     | '/design'
+    | '/api/push/check'
+    | '/api/push/register'
+    | '/api/push/status'
   id:
     | '__root__'
     | '/'
@@ -310,6 +365,8 @@ export interface FileRouteTypes {
     | '/milestones'
     | '/settings'
     | '/api/history'
+    | '/api/milestones'
+    | '/api/records'
     | '/api/today'
     | '/auth/callback'
     | '/auth/login'
@@ -325,6 +382,9 @@ export interface FileRouteTypes {
     | '/share/$kind'
     | '/year/$year'
     | '/design/'
+    | '/api/push/check'
+    | '/api/push/register'
+    | '/api/push/status'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -338,6 +398,8 @@ export interface RootRouteChildren {
   MilestonesRoute: typeof MilestonesRoute
   SettingsRoute: typeof SettingsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
+  ApiMilestonesRoute: typeof ApiMilestonesRoute
+  ApiRecordsRoute: typeof ApiRecordsRoute
   ApiTodayRoute: typeof ApiTodayRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
@@ -353,6 +415,9 @@ export interface RootRouteChildren {
   ShareKindRoute: typeof ShareKindRoute
   YearYearRoute: typeof YearYearRoute
   DesignIndexRoute: typeof DesignIndexRoute
+  ApiPushCheckRoute: typeof ApiPushCheckRoute
+  ApiPushRegisterRoute: typeof ApiPushRegisterRoute
+  ApiPushStatusRoute: typeof ApiPushStatusRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -425,6 +490,20 @@ declare module '@tanstack/react-router' {
       path: '/api/history'
       fullPath: '/api/history'
       preLoaderRoute: typeof ApiHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/milestones': {
+      id: '/api/milestones'
+      path: '/api/milestones'
+      fullPath: '/api/milestones'
+      preLoaderRoute: typeof ApiMilestonesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/records': {
+      id: '/api/records'
+      path: '/api/records'
+      fullPath: '/api/records'
+      preLoaderRoute: typeof ApiRecordsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/today': {
@@ -532,6 +611,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YearYearRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/push/check': {
+      id: '/api/push/check'
+      path: '/api/push/check'
+      fullPath: '/api/push/check'
+      preLoaderRoute: typeof ApiPushCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/push/register': {
+      id: '/api/push/register'
+      path: '/api/push/register'
+      fullPath: '/api/push/register'
+      preLoaderRoute: typeof ApiPushRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/push/status': {
+      id: '/api/push/status'
+      path: '/api/push/status'
+      fullPath: '/api/push/status'
+      preLoaderRoute: typeof ApiPushStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -546,6 +646,8 @@ const rootRouteChildren: RootRouteChildren = {
   MilestonesRoute: MilestonesRoute,
   SettingsRoute: SettingsRoute,
   ApiHistoryRoute: ApiHistoryRoute,
+  ApiMilestonesRoute: ApiMilestonesRoute,
+  ApiRecordsRoute: ApiRecordsRoute,
   ApiTodayRoute: ApiTodayRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
@@ -561,6 +663,9 @@ const rootRouteChildren: RootRouteChildren = {
   ShareKindRoute: ShareKindRoute,
   YearYearRoute: YearYearRoute,
   DesignIndexRoute: DesignIndexRoute,
+  ApiPushCheckRoute: ApiPushCheckRoute,
+  ApiPushRegisterRoute: ApiPushRegisterRoute,
+  ApiPushStatusRoute: ApiPushStatusRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

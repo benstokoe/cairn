@@ -49,15 +49,52 @@ struct APIClient {
         try await get("/api/history")
     }
 
+    func fetchRecords() async throws -> RecordsResponse {
+        try await get("/api/records")
+    }
+
+    func fetchMilestones() async throws -> MilestonesResponse {
+        try await get("/api/milestones")
+    }
+
+    func fetchPushStatus() async throws -> PushStatusResponse {
+        try await get("/api/push/status")
+    }
+
+    func registerPush(token: String, environment: String, deviceId: String) async throws -> PushStatusResponse {
+        try await send(
+            "POST",
+            "/api/push/register",
+            body: ["token": token, "environment": environment, "deviceId": deviceId]
+        )
+    }
+
+    func unregisterPush(deviceId: String) async throws -> PushStatusResponse {
+        try await send("DELETE", "/api/push/register", body: ["deviceId": deviceId])
+    }
+
     private func get<T: Decodable>(_ path: String) async throws -> T {
+        try await request("GET", path, body: nil)
+    }
+
+    private func send<T: Decodable>(_ method: String, _ path: String, body: [String: String]) async throws -> T {
+        try await request(method, path, body: body)
+    }
+
+    private func request<T: Decodable>(_ method: String, _ path: String, body: [String: String]?) async throws -> T {
         guard let target = url(path) else {
             throw APIError.unreachable(baseURL: baseURL, detail: "That is not a valid URL.")
         }
         var request = URLRequest(url: target)
+        request.httpMethod = method
         request.timeoutInterval = 12
         request.cachePolicy = .reloadIgnoringLocalCacheData
         if let session = KeychainStore.session, !session.isEmpty {
             request.setValue("cairn_session=\(session)", forHTTPHeaderField: "Cookie")
+        }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         }
         let data: Data
         let response: URLResponse

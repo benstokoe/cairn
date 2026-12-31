@@ -83,6 +83,103 @@ struct HistoryResponse: Decodable {
     let streak: Int
 }
 
+struct DayBest: Decodable {
+    let day: String
+    let landedWork: Int
+    let landedLines: Int
+}
+
+struct WeekBest: Decodable {
+    let startDay: String
+    let endDay: String
+    let landedWork: Int
+    let landedLines: Int
+    let inProgress: Bool
+}
+
+struct MonthBest: Decodable {
+    let month: String
+    let landedWork: Int
+    let landedLines: Int
+    let days: Int
+    let totalDays: Int
+}
+
+struct StreakBest: Decodable {
+    let length: Int
+    let startDay: String
+    let endDay: String
+    let current: Bool
+}
+
+struct PersonalRecords: Decodable {
+    let bestDay: DayBest?
+    let bestDayLines: DayBest?
+    let bestWeek: WeekBest?
+    let bestMonth: MonthBest?
+    let longestStreak: StreakBest?
+}
+
+struct NewRecord: Decodable, Identifiable {
+    let kind: String
+    let value: Int
+    let priorValue: Int
+    let priorDay: String
+
+    var id: String { kind }
+}
+
+struct RecordsResponse: Decodable {
+    let today: String
+    let earliestDay: String
+    let personalRecords: PersonalRecords
+    let newRecords: [NewRecord]
+}
+
+struct MilestoneTotals: Decodable {
+    let prs: Int
+    let lines: Int
+}
+
+struct CrossedMilestone: Decodable, Identifiable {
+    let id: String
+    let kind: String
+    let threshold: Int
+    let achievedDay: String
+}
+
+struct NextMilestone: Decodable {
+    let kind: String
+    let threshold: Int
+    let current: Int
+    let from: Int
+    let remaining: Int
+    let progress: Double
+    let projectedDay: String?
+}
+
+struct MilestonesNext: Decodable {
+    let prs: NextMilestone
+    let lines: NextMilestone
+    let streak: NextMilestone
+}
+
+struct MilestonesResponse: Decodable {
+    let today: String
+    let earliestDay: String
+    let totals: MilestoneTotals
+    let streak: Int
+    let crossed: [CrossedMilestone]
+    let next: MilestonesNext
+    let nextUp: NextMilestone
+}
+
+struct PushStatusResponse: Decodable {
+    let configured: Bool
+    let missing: [String]?
+    let devices: Int
+}
+
 struct APIErrorPayload: Decodable {
     let error: String
 }
@@ -152,6 +249,26 @@ enum DayMath {
 
     static func plural(_ count: Int, _ single: String, _ many: String? = nil) -> String {
         count == 1 ? single : (many ?? single + "s")
+    }
+
+    private static let monthLabelFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "MMM yyyy"
+        return f
+    }()
+
+    static func monthLabel(_ month: String) -> String {
+        let parts = month.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 2 else { return month }
+        var comps = DateComponents()
+        comps.year = parts[0]
+        comps.month = parts[1]
+        comps.day = 1
+        let calendar = Calendar(identifier: .gregorian)
+        guard let date = calendar.date(from: comps) else { return month }
+        return monthLabelFormatter.string(from: date)
     }
 
     private static let numberFormatter: NumberFormatter = {

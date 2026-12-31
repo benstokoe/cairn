@@ -3,9 +3,9 @@ import UIKit
 
 @main
 struct CairnApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store: DashboardStore
     @StateObject private var auth: AuthManager
-    @State private var tab: Int = 0
 
     init() {
 #if DEBUG
@@ -54,17 +54,8 @@ struct CairnApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(store: store, auth: auth, tab: $tab)
+            RootView(store: store, auth: auth)
                 .preferredColorScheme(.dark)
-                .onOpenURL { url in
-                    auth.handle(callbackURL: url)
-                }
-                .onAppear {
-                    let args = ProcessInfo.processInfo.arguments
-                    if let idx = args.firstIndex(of: "-tab"), idx + 1 < args.count, args[idx + 1] == "history" {
-                        tab = 1
-                    }
-                }
         }
     }
 }
@@ -72,16 +63,17 @@ struct CairnApp: App {
 struct RootView: View {
     @ObservedObject var store: DashboardStore
     @ObservedObject var auth: AuthManager
-    @Binding var tab: Int
+    @StateObject private var router = AppRouter()
+    @StateObject private var push = PushManager.shared
 
     var body: some View {
         Group {
             if auth.isAuthenticated && !store.unauthorized {
-                TabView(selection: $tab) {
-                    TodayView(store: store, auth: auth)
+                TabView(selection: $router.tab) {
+                    TodayView(store: store, auth: auth, openSettings: { router.sheet = .settings })
                         .tabItem { Label("Today", systemImage: "house.fill") }
                         .tag(0)
-                    HistoryView(store: store, auth: auth)
+                    HistoryView(store: store, auth: auth, openSettings: { router.sheet = .settings })
                         .tabItem { Label("History", systemImage: "chart.bar.fill") }
                         .tag(1)
                 }
@@ -90,10 +82,53 @@ struct RootView: View {
                 LoginView(auth: auth, store: store)
             }
         }
+        .sheet(item: $router.sheet) { sheet in
+            switch sheet {
+            case .settings:
+                SettingsSheet(store: store, auth: auth, push: push)
+            case .records:
+                RecordsView()
+            case .milestones:
+                MilestonesView()
+            }
+        }
         .task(id: auth.isAuthenticated) {
             if auth.isAuthenticated {
                 await store.refreshIfNeeded()
+                await push.syncRegistration()
+                consumePendingDeepLink()
+            } else {
+                router.sheet = nil
             }
         }
+        .task {
+            await push.syncOnLaunch()
+            consumePendingDeepLink()
+        }
+        .onOpenURL { url in
+            auth.handle(callbackURL: url)
+            if auth.isAuthenticated {
+                _ = router.open(url)
+            }
+        }
+        .onChange(of: push.pendingDeepLink) { _, _ in
+            consumePendingDeepLink()
+        }
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            if let idx = args.firstIndex(of: "-tab"), idx + 1 < args.count, args[idx + 1] == "history" {
+                router.tab = 1
+            }
+            if let idx = args.firstIndex(of: "-open"), idx + 1 < args.count {
+                router.open(named: args[idx + 1])
+            }
+            consumePendingDeepLink()
+        }
+    }
+
+    private func consumePendingDeepLink() {
+        guard auth.isAuthenticated, let link = push.pendingDeepLink, !link.isEmpty else { return }
+        router.open(deepLink: link)
+        push.pendingDeepLink = nil
     }
 }

@@ -67,6 +67,24 @@ A round number of **Landed Work**, **Landed Lines** or **Streak** days crossed f
 The nearest uncrossed threshold per kind, shown on **Milestones** and **Today** with progress toward it. Progress runs from the last crossed threshold to the next, and the ETA is projected from the average pace since the first day of history.
 _Avoid_: target, goal
 
+### Push Notifications
+
+**Device Registration**:
+One iPhone's APNs device token, environment (sandbox for Debug, production otherwise) and device id, stored per signed-in GitHub login in Workers KV (`CAIRN_KV`). Signed out devices are removed before the session is cleared. Apple's `410`/`Unregistered` response removes a dead device automatically.
+_Avoid_: subscription, token record
+
+**Push Notification**:
+An iPhone alert from the hourly cron or `/api/push/check`, covering a met **Weekly Goal** or **Per-repo Goal** ("Weekly goal met", "Goal met · <repo>"), a **New Record** ("New record"), a crossed **Milestone** ("Milestone crossed"), or **Streak Open**. Detection reuses the existing records, goals, milestones and streak logic; each event is deduped per login so it sends once after at least one device accepts it.
+_Avoid_: reminder, alert
+
+**Streak Open**:
+A **Push Notification** sent at or after 20:00 Europe/London when the **Streak** is longer than zero but today has no **Landed Work** yet. It names a still-open streak, not a broken one.
+_Avoid_: streak warning, streak lost
+
+**Push Deep Link**:
+The `cairn://` URL in a **Push Notification** that opens the matching view when tapped: `cairn://today` for goals and an open streak, `cairn://records` for a **New Record**, `cairn://milestones` for a **Milestone**, and `cairn://settings` for notification preferences.
+_Avoid_: notification action, callback URL
+
 ### Views
 
 **Today**:
@@ -74,6 +92,9 @@ The current **Day**'s landed work; the home view.
 
 **History**:
 The trailing 12 weeks of landed work; the second view. Toggles to **All time** for every merge Cairn has seen, including before the 12-week window.
+
+**Records**:
+The iPhone view of **Personal Bests** and any **New Record** claimed today, opened by a **New Record** **Push Notification**.
 
 **Day View**:
 A single **Day**'s page: every merged pull request that Day, grouped by repo, reachable from Today, History or a repo page.

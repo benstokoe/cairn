@@ -3,7 +3,7 @@ import SwiftUI
 struct TodayView: View {
     @ObservedObject var store: DashboardStore
     @ObservedObject var auth: AuthManager
-    @State private var showSettings = false
+    var openSettings: () -> Void = {}
 
     var body: some View {
         ZStack {
@@ -33,9 +33,6 @@ struct TodayView: View {
             }
             .refreshable { await store.load() }
         }
-        .sheet(isPresented: $showSettings) {
-            SettingsSheet(store: store, auth: auth)
-        }
         .task { await store.refreshIfNeeded() }
     }
 
@@ -58,7 +55,7 @@ struct TodayView: View {
             }
             Spacer()
             Button {
-                showSettings = true
+                openSettings()
             } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 15, weight: .semibold))
