@@ -4,6 +4,7 @@ import {
   getAllTime,
   getDayDetail,
   getDigest,
+  getMilestones,
   getRecordHighlights,
   getRepoDetail,
   getSettings,
@@ -53,6 +54,12 @@ export async function requireRecordHighlights() {
 
 export async function requireYear(year: number) {
   const result = await getYear({ data: { year } })
+  if (result.unauthenticated) throw redirectToLogin(result.expired)
+  return result
+}
+
+export async function requireMilestones() {
+  const result = await getMilestones()
   if (result.unauthenticated) throw redirectToLogin(result.expired)
   return result
 }

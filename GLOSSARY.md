@@ -54,6 +54,15 @@ The all-time high for one measure: most **Landed Work** in a **Day**, most **Lan
 A Personal Best beaten by today or the current week, shown as a subtle callout on **Today**. Only the day, day-lines, week and streak kinds can be claimed on Today; a tie never claims a record, and the first day of history never claims one.
 _Avoid_: personal record, PR record, all-time high
 
+### Milestones
+
+**Milestone**:
+A round number of **Landed Work**, **Landed Lines** or **Streak** days crossed for the first time: 50, 100 or 500 PRs; 1,000, 10,000 or 50,000 landed lines; a 7, 30 or 100-day streak. A milestone's day is the first **Day** its cumulative total reaches the threshold, and each one is recorded once.
+
+**Next Milestone**:
+The nearest uncrossed threshold per kind, shown on **Milestones** and **Today** with progress toward it. Progress runs from the last crossed threshold to the next, and the ETA is projected from the average pace since the first day of history.
+_Avoid_: target, goal
+
 ### Views
 
 **Today**:

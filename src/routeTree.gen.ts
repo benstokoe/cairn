@@ -16,6 +16,7 @@ import { Route as CompareRouteImport } from './routes/compare'
 import { Route as DigestRouteImport } from './routes/digest'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MilestonesRouteImport } from './routes/milestones'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiTodayRouteImport } from './routes/api/today'
@@ -67,6 +68,11 @@ const HistoryRoute = HistoryRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MilestonesRoute = MilestonesRouteImport.update({
+  id: '/milestones',
+  path: '/milestones',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -163,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
+  '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
+  '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
@@ -216,6 +224,7 @@ export interface FileRoutesById {
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
+  '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/today': typeof ApiTodayRoute
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | '/digest'
     | '/history'
     | '/login'
+    | '/milestones'
     | '/settings'
     | '/api/history'
     | '/api/today'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/digest'
     | '/history'
     | '/login'
+    | '/milestones'
     | '/settings'
     | '/api/history'
     | '/api/today'
@@ -296,6 +307,7 @@ export interface FileRouteTypes {
     | '/digest'
     | '/history'
     | '/login'
+    | '/milestones'
     | '/settings'
     | '/api/history'
     | '/api/today'
@@ -323,6 +335,7 @@ export interface RootRouteChildren {
   DigestRoute: typeof DigestRoute
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
+  MilestonesRoute: typeof MilestonesRoute
   SettingsRoute: typeof SettingsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiTodayRoute: typeof ApiTodayRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/milestones': {
+      id: '/milestones'
+      path: '/milestones'
+      fullPath: '/milestones'
+      preLoaderRoute: typeof MilestonesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -523,6 +543,7 @@ const rootRouteChildren: RootRouteChildren = {
   DigestRoute: DigestRoute,
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,
+  MilestonesRoute: MilestonesRoute,
   SettingsRoute: SettingsRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiTodayRoute: ApiTodayRoute,

@@ -6,6 +6,7 @@ import { newRecords } from '~/lib/records'
 import { clearAllTimeMemo, loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
 import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDashboard } from './dashboard'
 import { GitHubApiError, listTrackedRepos, viewerLogin } from './github'
+import { loadMilestones } from './milestones'
 import { clearSessionCookie, currentSession, oauthConfig } from './session'
 import { preferenceFor, type RepoPreference, readSettings, setRepoPreference } from './settings'
 import { clearYearMemo, loadYear } from './year'
@@ -168,4 +169,8 @@ export const getRecordHighlights = createServerFn({ method: 'GET' }).handler(asy
     const data = await loadAllTime(token)
     return { newRecords: newRecords(data) }
   })
+})
+
+export const getMilestones = createServerFn({ method: 'GET' }).handler(async () => {
+  return guarded((token) => loadMilestones(token))
 })
