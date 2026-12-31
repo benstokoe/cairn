@@ -58,6 +58,20 @@ The all-time high for one measure: most **Landed Work** in a **Day**, most **Lan
 A Personal Best beaten by today or the current week, shown as a subtle callout on **Today**. Only the day, day-lines, week and streak kinds can be claimed on Today; a tie never claims a record, and the first day of history never claims one.
 _Avoid_: personal record, PR record, all-time high
 
+**Time to Merge**:
+The elapsed time from a pull request being opened to being merged. Shown as a median and p75 (the value 75% of merges finish within) across all tracked history and for each Monday-to-Sunday week in the trailing 12 weeks. Merged pull requests without both timestamps are left out of the stats.
+_Avoid_: cycle time, lead time
+
+**PR Size Bucket**:
+A range of **Landed Lines** for pull requests merged in the trailing 12 weeks: 0–50, 51–150, 151–500, 501–1,500 and 1,501+. Shown as counts and shares in the PR size card on **Flow**.
+
+**Aging Bucket**:
+An age range for an open pull request: under 1 day, 1–2 days, 3–6 days, 7–13 days, 14–29 days and 30 days or more. Shown on **Flow** over the open pull requests authored by the signed-in user.
+_Avoid_: staleness bucket, old bucket
+
+**Reviews Given**:
+Review submissions and pull request conversation comments left by the signed-in user on pull requests authored by someone else. Self-authored pull requests and comments on them are excluded. Shown on **Flow** as a weekly chart for the trailing 12 weeks plus all-time totals for pull requests reviewed, reviews and comments.
+
 ### Milestones
 
 **Milestone**:
@@ -95,6 +109,9 @@ The trailing 12 weeks of landed work; the second view. Toggles to **All time** f
 
 **Records**:
 The iPhone view of **Personal Bests** and any **New Record** claimed today, opened by a **New Record** **Push Notification**.
+
+**Flow**:
+The `/flow` view: median and p75 **Time to Merge** per week and all time, PRs merged, **Reviews Given** on other people's pull requests, **PR Size Bucket** shares, open pull requests authored by the signed-in user with **Aging Bucket** counts, and pull requests waiting on their review. Merge metrics come from tracked repos; review and open-work metrics come from GitHub search. A section whose GitHub query fails shows an unavailable note while the rest of the page still loads.
 
 **Day View**:
 A single **Day**'s page: every merged pull request that Day, grouped by repo, reachable from Today, History or a repo page.

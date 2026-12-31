@@ -250,6 +250,7 @@ export type MergedPull = {
   number: number
   title: string
   url: string
+  createdAt: string
   mergedAt: string
   author: string
   landedLines: number
@@ -262,6 +263,7 @@ type GqlPullNode = {
   number: number
   title: string
   url: string
+  createdAt: string
   mergedAt: string | null
   additions: number
   author: { login: string } | null
@@ -274,7 +276,7 @@ query MergedPulls($owner: String!, $name: String!, $cursor: String) {
     pullRequests(states: MERGED, first: 100, after: $cursor) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number title url mergedAt additions author { login }
+        number title url createdAt mergedAt additions author { login }
         files(first: 100) { pageInfo { hasNextPage } nodes { path additions } }
       }
     }
@@ -317,6 +319,7 @@ async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPu
         number: node.number,
         title: node.title,
         url: node.url,
+        createdAt: node.createdAt,
         mergedAt: node.mergedAt,
         author: node.author?.login ?? 'unknown',
         landedLines,
@@ -331,7 +334,7 @@ async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPu
 
 function repoMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
   return cached(
-    `pulls:${repo.fullName}`,
+    `pulls:v2:${repo.fullName}`,
     { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
     () => fetchMergedPulls(repo, token),
   )
@@ -369,4 +372,182 @@ export async function listAllMergedPrs(repo: RepoInfo, token: string): Promise<M
 export async function listAllMergedPullDays(repo: RepoInfo, token: string): Promise<string[]> {
   const pulls = await repoPulls(repo, token)
   return pulls.map((pull) => pull.mergedAt)
+}
+
+export type ReviewSearchEvent = {
+  author: string
+  createdAt: string
+}
+
+export type ReviewSearchPr = {
+  repo: string
+  number: number
+  author: string
+  reviews: ReviewSearchEvent[]
+  comments: ReviewSearchEvent[]
+}
+
+export type OpenSearchPr = {
+  repo: string
+  repoName: string
+  number: number
+  title: string
+  url: string
+  createdAt: string
+  isDraft: boolean
+  author: string
+}
+
+const FLOW_SEARCH_PAGES = 3
+
+type GqlAuthor = { login: string } | null
+type GqlEventNode = { author: GqlAuthor; createdAt: string }
+type GqlReviewSearchNode = {
+  number: number
+  author: GqlAuthor
+  repository: { nameWithOwner: string } | null
+  reviews: { nodes: (GqlEventNode | null)[] } | null
+  comments: { nodes: (GqlEventNode | null)[] } | null
+}
+type GqlOpenSearchNode = {
+  number: number
+  title: string
+  url: string
+  createdAt: string
+  isDraft: boolean
+  author: GqlAuthor
+  repository: { nameWithOwner: string } | null
+}
+type GqlSearchConnection<TNode> = {
+  pageInfo: GqlPageInfo
+  nodes: (TNode | null)[]
+}
+type GqlSearchData<TNode> = { search: GqlSearchConnection<TNode> }
+
+const FLOW_REVIEWS_QUERY = `
+query FlowReviews($search: String!, $cursor: String) {
+  search(query: $search, type: ISSUE, first: 100, after: $cursor) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        number author { login } repository { nameWithOwner }
+        reviews(first: 50) { nodes { author { login } createdAt } }
+        comments(first: 100) { nodes { author { login } createdAt } }
+      }
+    }
+  }
+}`
+
+const FLOW_OPEN_QUERY = `
+query FlowOpen($search: String!, $cursor: String) {
+  search(query: $search, type: ISSUE, first: 100, after: $cursor) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        number title url createdAt isDraft author { login } repository { nameWithOwner }
+      }
+    }
+  }
+}`
+
+function searchEvents(nodes: (GqlEventNode | null)[] | null): ReviewSearchEvent[] {
+  return (nodes ?? [])
+    .filter((node): node is GqlEventNode => Boolean(node))
+    .map((node) => ({ author: node.author?.login ?? '', createdAt: node.createdAt }))
+}
+
+async function fetchReviewSearch(
+  login: string,
+  qualifier: 'commenter' | 'reviewed-by',
+  token: string,
+): Promise<ReviewSearchPr[]> {
+  const search = `is:pr ${qualifier}:${login} -author:${login}`
+  const prs: ReviewSearchPr[] = []
+  let cursor: string | null = null
+  for (let page = 0; page < FLOW_SEARCH_PAGES; page++) {
+    const data: GqlSearchData<GqlReviewSearchNode> = await ghGraphQL<GqlSearchData<GqlReviewSearchNode>>(
+      'FlowReviews',
+      FLOW_REVIEWS_QUERY,
+      { search, cursor },
+      token,
+    )
+    for (const node of data.search.nodes) {
+      if (!node?.repository) continue
+      prs.push({
+        repo: node.repository.nameWithOwner,
+        number: node.number,
+        author: node.author?.login ?? '',
+        reviews: searchEvents(node.reviews?.nodes ?? null),
+        comments: searchEvents(node.comments?.nodes ?? null),
+      })
+    }
+    if (!data.search.pageInfo.hasNextPage) break
+    cursor = data.search.pageInfo.endCursor
+  }
+  return prs
+}
+
+export async function listReviewSearchPrs(login: string, token: string): Promise<ReviewSearchPr[]> {
+  return cached(
+    `flow:reviews:${login}`,
+    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    async () => {
+      const [commented, reviewed] = await Promise.all([
+        fetchReviewSearch(login, 'commenter', token),
+        fetchReviewSearch(login, 'reviewed-by', token),
+      ])
+      const merged = new Map<string, ReviewSearchPr>()
+      for (const pr of [...commented, ...reviewed]) {
+        merged.set(`${pr.repo.toLowerCase()}#${pr.number}`, pr)
+      }
+      return [...merged.values()]
+    },
+  )
+}
+
+async function fetchOpenSearch(
+  login: string,
+  kind: 'authored' | 'review-requested',
+  token: string,
+): Promise<OpenSearchPr[]> {
+  const search =
+    kind === 'authored' ? `is:pr is:open author:${login}` : `is:pr is:open review-requested:${login}`
+  const prs: OpenSearchPr[] = []
+  let cursor: string | null = null
+  for (let page = 0; page < FLOW_SEARCH_PAGES; page++) {
+    const data: GqlSearchData<GqlOpenSearchNode> = await ghGraphQL<GqlSearchData<GqlOpenSearchNode>>(
+      'FlowOpen',
+      FLOW_OPEN_QUERY,
+      { search, cursor },
+      token,
+    )
+    for (const node of data.search.nodes) {
+      if (!node?.repository) continue
+      prs.push({
+        repo: node.repository.nameWithOwner,
+        repoName: node.repository.nameWithOwner,
+        number: node.number,
+        title: node.title,
+        url: node.url,
+        createdAt: node.createdAt,
+        isDraft: node.isDraft,
+        author: node.author?.login ?? '',
+      })
+    }
+    if (!data.search.pageInfo.hasNextPage) break
+    cursor = data.search.pageInfo.endCursor
+  }
+  return prs
+}
+
+export async function listOpenSearchPrs(
+  login: string,
+  kind: 'authored' | 'review-requested',
+  token: string,
+): Promise<OpenSearchPr[]> {
+  return cached(
+    `flow:open:${kind}:${login}`,
+    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    () => fetchOpenSearch(login, kind, token),
+  )
 }
