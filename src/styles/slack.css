@@ -1,0 +1,112 @@
+/* settings: slack digest */
+
+.ops-slack-card {
+  margin-top: 14px;
+  padding: 18px 22px 20px;
+  min-width: 0;
+}
+
+.ops-slack-hint {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ops-slack-lede {
+  margin: 0 0 14px;
+  max-width: 66ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ops-muted);
+}
+
+.ops-slack-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ops-slack-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ops-slack-webhook {
+  width: 100%;
+}
+
+.ops-slack-row {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, auto);
+  align-items: end;
+  gap: 12px 20px;
+  min-width: 0;
+}
+
+.ops-slack-switch {
+  justify-self: start;
+}
+
+.ops-slack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ops-slack-card .ops-btn {
+  transition:
+    background 160ms ease,
+    opacity 160ms ease;
+}
+
+.ops-slack-card .ops-btn:hover:not(:disabled) {
+  background: var(--ops-pill-hover);
+}
+
+.ops-slack-card .ops-btn:disabled {
+  background: var(--ops-pill-bg);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ops-slack-card .ops-btn:focus-visible {
+  outline: 2px solid var(--ops-accent-ink);
+  outline-offset: 2px;
+}
+
+.ops-slack-note {
+  flex: 1 1 100%;
+  margin-top: -2px;
+  min-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.ops-slack-last {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ops-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .ops-slack-card {
+    margin-top: 12px;
+    padding: 16px;
+  }
+  .ops-slack-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .ops-slack-switch {
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-slack-card .ops-btn {
+    transition: none;
+  }
+}

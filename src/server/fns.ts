@@ -19,6 +19,13 @@ import {
   setStreakSettings,
   streakConfigFor,
 } from './settings'
+import {
+  saveSlackSettings as persistSlackSettings,
+  readSlackSettingsView,
+  type SlackSettingsInput,
+  type SlackSettingsView,
+  sendSlackTestMessage,
+} from './slack'
 import { clearYearMemo, loadYear } from './year'
 
 export type DashboardResult = DashboardResultOf<DashboardData>
@@ -188,6 +195,27 @@ export const saveStreakSettings = createServerFn({ method: 'POST' })
     })
   })
 
+export type { SlackSettingsView }
+
+export const getSlackSettings = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<DashboardResultOf<SlackSettingsView>> => {
+    return guarded(() => readSlackSettingsView())
+  },
+)
+
+export const saveSlackSettings = createServerFn({ method: 'POST' })
+  .validator((input: SlackSettingsInput) => ({
+    webhookUrl: typeof input?.webhookUrl === 'string' ? input.webhookUrl.slice(0, 500) : undefined,
+    frequency: input?.frequency === 'weekly' ? ('weekly' as const) : ('daily' as const),
+    enabled: Boolean(input?.enabled),
+  }))
+  .handler(async ({ data }) => {
+    return guarded(() => persistSlackSettings(data))
+  })
+
+export const sendSlackTest = createServerFn({ method: 'POST' }).handler(async () => {
+  return guarded((token) => sendSlackTestMessage(token))
+})
 export const getAuthInfo = createServerFn({ method: 'GET' }).handler(async (): Promise<AuthInfo> => {
   const session = await currentSession()
   const config = oauthConfig()

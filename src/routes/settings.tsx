@@ -1,8 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useId, useRef, useState } from 'react'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { TIME_ZONE } from '~/lib/domain'
 import type { GoalMetric, GoalPeriod, RepoGoal } from '~/lib/goals'
 import { shareMeta } from '~/lib/meta'
+import type { SlackFrequency } from '~/lib/slack'
 import {
   DEFAULT_STREAK_CONFIG,
   GRACE_DAYS_MAX,
@@ -20,25 +22,33 @@ import {
   errorMessage,
   type RepoSetting,
   type SettingsData,
+  type SlackSettingsView,
   saveRepoSettings,
+  saveSlackSettings,
   saveStreakSettings,
+  sendSlackTest,
 } from '~/server/fns'
-import { requireSettings } from '~/server/guards'
+import { requireSettings, requireSlackSettings } from '~/server/guards'
 import goalsCss from '~/styles/goals.css?url'
 import opsCss from '~/styles/ops.css?url'
+import slackCss from '~/styles/slack.css?url'
 
 export const Route = createFileRoute('/settings')({
   head: () => ({
     meta: shareMeta(
       'Settings',
-      'Choose which repositories appear in Cairn, what they are called, their goals, and how streaks are counted.',
+      'Choose which repositories appear in Cairn, what they are called, their goals, how streaks are counted and your Slack digest.',
     ),
     links: [
       { rel: 'stylesheet', href: opsCss },
       { rel: 'stylesheet', href: goalsCss },
+      { rel: 'stylesheet', href: slackCss },
     ],
   }),
-  loader: () => requireSettings(),
+  loader: async () => {
+    const [settings, slack] = await Promise.all([requireSettings(), requireSlackSettings()])
+    return { settings, slack }
+  },
   pendingMs: 150,
   pendingMinMs: 300,
   pendingComponent: () => <OpsLoading active="settings" variant="settings" />,
@@ -46,14 +56,32 @@ export const Route = createFileRoute('/settings')({
 })
 
 function SettingsPage() {
-  const result = Route.useLoaderData() as DashboardResultOf<SettingsData>
-  if (result.error !== null || result.data === null) {
-    return <OpsError message={result.error ?? 'Not signed in'} active="settings" />
+  const result = Route.useLoaderData() as {
+    settings: DashboardResultOf<SettingsData>
+    slack: DashboardResultOf<SlackSettingsView>
   }
-  return <SettingsView initial={result.data.repos} initialStreak={result.data.streak} />
+  const failure = result.settings.error ?? result.slack.error
+  if (failure !== null || result.settings.data === null || result.slack.data === null) {
+    return <OpsError message={failure ?? 'Not signed in'} active="settings" />
+  }
+  return (
+    <SettingsView
+      initial={result.settings.data.repos}
+      initialStreak={result.settings.data.streak}
+      slack={result.slack.data}
+    />
+  )
 }
 
-function SettingsView({ initial, initialStreak }: { initial: RepoSetting[]; initialStreak: StreakConfig }) {
+function SettingsView({
+  initial,
+  initialStreak,
+  slack,
+}: {
+  initial: RepoSetting[]
+  initialStreak: StreakConfig
+  slack: SlackSettingsView
+}) {
   const [repos, setRepos] = useState(initial)
   const update = (fullName: string, patch: Partial<RepoSetting>) => {
     setRepos((current) => current.map((repo) => (repo.fullName === fullName ? { ...repo, ...patch } : repo)))
@@ -93,11 +121,207 @@ function SettingsView({ initial, initialStreak }: { initial: RepoSetting[]; init
           </ul>
         </section>
       )}
+      <SlackCard initial={slack} />
     </OpsShell>
   )
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+
+const lastSentFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TIME_ZONE,
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+function lastSentCopy(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return lastSentFormatter.format(date)
+}
+
+function SlackCard({ initial }: { initial: SlackSettingsView }) {
+  const titleId = useId()
+  const webhookId = useId()
+  const frequencyId = useId()
+  const [saved, setSaved] = useState(initial)
+  const [webhook, setWebhook] = useState('')
+  const [frequency, setFrequency] = useState<SlackFrequency>(initial.frequency)
+  const [enabled, setEnabled] = useState(initial.enabled)
+  const [state, setState] = useState<SaveState>('idle')
+  const [testing, setTesting] = useState(false)
+  const [testSent, setTestSent] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const dirty = webhook.trim() !== '' || frequency !== saved.frequency || enabled !== saved.enabled
+  const busy = state === 'saving' || testing
+  const canSave = dirty && !busy && (saved.configured || webhook.trim() !== '')
+  const canTest = saved.configured && !dirty && !busy
+  const testHint = !saved.configured
+    ? 'Save a webhook first'
+    : dirty
+      ? 'Save changes before sending a test'
+      : 'Send a test message with the saved settings'
+
+  function touch() {
+    setError(null)
+    setState('idle')
+    setTestSent(false)
+  }
+
+  async function save() {
+    if (!canSave) return
+    setState('saving')
+    setError(null)
+    setTestSent(false)
+    try {
+      const result = await saveSlackSettings({
+        data: { webhookUrl: webhook, frequency, enabled },
+      })
+      if (result.error !== null) throw new Error(result.error)
+      if (result.data === null) throw new Error('Not signed in.')
+      setSaved(result.data)
+      setWebhook('')
+      setFrequency(result.data.frequency)
+      setEnabled(result.data.enabled)
+      setState('saved')
+    } catch (cause) {
+      setError(errorMessage(cause))
+      setState('error')
+    }
+  }
+
+  async function test() {
+    if (!canTest) return
+    setTesting(true)
+    setError(null)
+    setTestSent(false)
+    try {
+      const result = await sendSlackTest()
+      if (result.error !== null) throw new Error(result.error)
+      if (result.data === null) throw new Error('Not signed in.')
+      setTestSent(true)
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  const note =
+    error ??
+    (state === 'saving'
+      ? 'Saving…'
+      : testing
+        ? 'Sending test…'
+        : testSent
+          ? 'Test message sent to Slack.'
+          : state === 'saved'
+            ? 'Saved'
+            : dirty
+              ? saved.configured
+                ? 'Unsaved changes. Save before sending a test.'
+                : 'Add a webhook URL to turn on the digest.'
+              : saved.configured
+                ? ''
+                : 'Add a webhook URL to turn on the digest.')
+
+  return (
+    <section className="ops-card ops-slack-card" aria-labelledby={titleId}>
+      <div className="ops-card-head">
+        <h2 id={titleId}>Slack digest</h2>
+        <span className="ops-slack-hint">
+          {saved.configured ? `Saved webhook ${saved.webhookHint}` : 'No webhook saved'}
+        </span>
+      </div>
+      <p className="ops-slack-lede">
+        Send a digest to Slack every morning at 08:00 UTC. Daily covers yesterday; weekly covers the last full
+        Monday to Sunday week and sends on Mondays. Paste an incoming webhook from Slack admin → Apps →
+        Incoming Webhooks. The URL is stored on the server and only its last four characters are shown back.
+      </p>
+      <div className="ops-slack-fields">
+        <div className="ops-slack-field">
+          <label className="ops-field-label" htmlFor={webhookId}>
+            Webhook URL
+          </label>
+          <input
+            id={webhookId}
+            className="ops-input ops-slack-webhook"
+            type="password"
+            value={webhook}
+            placeholder={saved.configured ? 'Saved — paste to replace' : 'https://hooks.slack.com/services/…'}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            onChange={(event) => {
+              setWebhook(event.target.value)
+              touch()
+            }}
+          />
+        </div>
+        <div className="ops-slack-row">
+          <div className="ops-slack-field ops-slack-frequency">
+            <label className="ops-field-label" htmlFor={frequencyId}>
+              Frequency
+            </label>
+            <select
+              id={frequencyId}
+              className="ops-select"
+              value={frequency}
+              onChange={(event) => {
+                setFrequency(event.target.value as SlackFrequency)
+                touch()
+              }}
+            >
+              <option value="daily">Daily · every morning</option>
+              <option value="weekly">Weekly · Mondays</option>
+            </select>
+          </div>
+          <label className="ops-switch ops-slack-switch">
+            <input
+              type="checkbox"
+              checked={enabled}
+              aria-label="Send scheduled Slack digests"
+              onChange={(event) => {
+                setEnabled(event.target.checked)
+                touch()
+              }}
+            />
+            <span className="ops-switch-track" aria-hidden="true">
+              <span className="ops-switch-thumb" />
+            </span>
+            <span className="ops-switch-label">{enabled ? 'Scheduled' : 'Paused'}</span>
+          </label>
+        </div>
+      </div>
+      <div className="ops-slack-actions">
+        <button className="ops-btn" type="button" disabled={!canSave} onClick={() => void save()}>
+          Save
+        </button>
+        <button
+          className="ops-ghost-btn"
+          type="button"
+          disabled={!canTest}
+          title={testHint}
+          onClick={() => void test()}
+        >
+          {testing ? 'Sending test…' : 'Send test'}
+        </button>
+      </div>
+      <p className="ops-setting-note ops-slack-note" role="status">
+        {note}
+      </p>
+      <p className="ops-slack-last">
+        {saved.lastSentAt
+          ? `Last sent ${lastSentCopy(saved.lastSentAt)}${saved.lastSentPeriod ? ` · ${saved.lastSentPeriod}` : ''}`
+          : 'No digest sent yet.'}
+      </p>
+    </section>
+  )
+}
 
 function StreakSettings({ initial }: { initial: StreakConfig }) {
   const headingId = useId()

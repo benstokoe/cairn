@@ -17,7 +17,7 @@
     "binding": "AI"
   },
   "triggers": {
-    "crons": ["0 * * * *"]
+    "crons": ["0 * * * *", "0 8 * * *"]
   },
   "observability": {
     "enabled": true
