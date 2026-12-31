@@ -68,10 +68,13 @@ final class AuthManager: ObservableObject {
     }
 
     func signOut() {
-        KeychainStore.delete(KeychainStore.sessionAccount)
         store.clear()
         isAuthenticated = false
         authError = nil
+        Task { @MainActor in
+            await PushManager.shared.unregisterForSignOut()
+            KeychainStore.delete(KeychainStore.sessionAccount)
+        }
     }
 }
 

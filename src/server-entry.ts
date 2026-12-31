@@ -1,11 +1,12 @@
 import { waitUntil } from 'cloudflare:workers'
 import { createServerEntry, createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server'
+import { runPushChecks } from './server/push-service'
 import { runWithRequestScope } from './server/request-scope'
 import { handleYearCardRequest } from './server/year-share'
 
 const start = createStartHandler(defaultStreamHandler)
 
-export default createServerEntry({
+const entry = createServerEntry({
   async fetch(request) {
     return runWithRequestScope(
       async () => {
@@ -17,3 +18,29 @@ export default createServerEntry({
     )
   },
 })
+
+type ScheduledController = {
+  cron?: string
+  scheduledTime?: number
+}
+
+type ExecutionContext = {
+  waitUntil(promise: Promise<unknown>): void
+}
+
+export default {
+  ...entry,
+  async scheduled(controller: ScheduledController, _env: unknown, ctx: ExecutionContext) {
+    const summary = await runWithRequestScope(
+      async () => {
+        const result = await runPushChecks()
+        console.log(
+          `cairn: push check cron=${controller.cron ?? 'unknown'} configured=${result.configured} logins=${result.logins} sent=${result.sent} failed=${result.results.filter((item) => item.errors.length > 0).length}`,
+        )
+        return result
+      },
+      { waitUntil: (promise) => ctx.waitUntil(promise) },
+    )
+    return summary
+  },
+}

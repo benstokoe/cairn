@@ -15,7 +15,7 @@ export type SettingsStore = {
 
 const SETTINGS_KEY = 'cairn:settings'
 
-type KvStore = {
+export type KvStore = {
   get(key: string): Promise<string | null>
   put(key: string, value: string): Promise<void>
 }
@@ -28,7 +28,7 @@ function isKv(value: unknown): value is KvStore {
   )
 }
 
-async function kvStore(): Promise<KvStore | null> {
+export async function kvStore(): Promise<KvStore | null> {
   try {
     const fromProcess = (process.env as Record<string, unknown> | undefined)?.CAIRN_KV
     if (isKv(fromProcess)) return fromProcess

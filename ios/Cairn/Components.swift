@@ -253,3 +253,64 @@ struct ErrorCard: View {
         .opsCard()
     }
 }
+
+struct SheetHeader: View {
+    let title: String
+    var subtitle: String? = nil
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundStyle(Ops.bright)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .foregroundStyle(Ops.muted)
+                }
+            }
+            Spacer()
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Ops.muted)
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(Ops.inset))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close")
+        }
+    }
+}
+
+struct InlineErrorCard: View {
+    let message: String
+    let onRetry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Could not load this yet")
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .foregroundStyle(Ops.bright)
+            Text(message)
+                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .foregroundStyle(Ops.body)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: onRetry) {
+                Text("Try again")
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Color(hex: 0x1B100A))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(Ops.orange))
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .opsCard()
+    }
+}

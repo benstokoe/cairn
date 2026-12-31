@@ -3,8 +3,8 @@ import SwiftUI
 struct HistoryView: View {
     @ObservedObject var store: DashboardStore
     @ObservedObject var auth: AuthManager
+    var openSettings: () -> Void = {}
     @State private var selectedDay: String?
-    @State private var showSettings = false
 
     var body: some View {
         ZStack {
@@ -34,9 +34,6 @@ struct HistoryView: View {
             }
             .refreshable { await store.load() }
         }
-        .sheet(isPresented: $showSettings) {
-            SettingsSheet(store: store, auth: auth)
-        }
         .task { await store.refreshIfNeeded() }
     }
 
@@ -59,7 +56,7 @@ struct HistoryView: View {
             }
             Spacer()
             Button {
-                showSettings = true
+                openSettings()
             } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 15, weight: .semibold))

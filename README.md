@@ -18,7 +18,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **History** — a 12-week day grid you can click, per-day merged PRs, weekly bars, and a per-repo breakdown of the window.
 - **GitHub only** — every merged pull request into a tracked repo's default branch counts as landed work; lines added by those PRs (excluding lockfiles, generated files and snapshots) are the receipt. Every landed PR counts, whoever or whatever authored it.
 - **Contributed repos** — merged PRs Ben authored in repos he does not own also count as landed work, so the dashboard and snapshot reflect open-source and other people's merged PRs. Owned repos keep counting every merged PR; a contributed repo counts only the PRs Ben authored. On **All time**, the By repo card splits owned versus contributed work and tags contributed rows.
-- **One API** — the site is the dashboard of record; the JSON API at `/api/today` and `/api/history` feeds it and other clients.
+- **One API** — the site is the dashboard of record; the JSON API at `/api/today`, `/api/history`, `/api/records` and `/api/milestones` feeds it and other clients.
 - **Sign in with GitHub** — the site is single-user and private: `/login` starts a GitHub OAuth flow, `/auth/callback` exchanges the code for a token stored only in a signed, httpOnly session cookie, and signing out clears it. Pages redirect to `/login` when signed out; `/api/*` returns 401.
 - **Deeper history** — History keeps 12 weeks as the default and adds **All time** (personal bests, month-by-month totals and repo shares). Personal bests cover the best day by PRs, best day by landed lines, best week, best month and longest streak, all computed from every merge Cairn has seen. Click a repo for its own page (`/repo/<name>`), or a day for every PR merged that day (`/day/<YYYY-MM-DD>`).
 - **Personal bests** — `/all-time` shows a Personal bests card (best day by PRs and by landed lines, best week, best month, longest streak). Today shows a subtle "New record" callout when today or this week strictly beats a best from earlier history; ties and the first day of history claim nothing (see [GLOSSARY.md](GLOSSARY.md)).
@@ -30,6 +30,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **README badge** — a public shields.io-style SVG at `/badge.svg` showing today's merged PRs (`?stat=prs`, the default) or the current streak (`?stat=streak`), in the Ops palette and crisp in light and dark. Reads the warm snapshot, so it renders without signing in once the dashboard has been opened signed in once.
 - **Compare** — `/compare` puts two months side by side: PRs merged, landed lines, repos with work and active days, with a per-repo breakdown and green/red deltas from A to B. Pick any two months, swap them, and the choice lives in the URL (`/compare?a=2026-10-01..2026-10-31&b=2026-11-01..2026-11-30`). Computed from the all-time snapshot Cairn already holds, clipped to the history it has.
 - **Weekly digest** — `/digest` shows last week's numbers; `bun run digest` renders the same digest as text/HTML and emails it through Resend when configured.
+- **iPhone push notifications** — the SwiftUI client registers its APNs device token per signed-in GitHub login in Workers KV, and an hourly cron sends alerts for a met weekly or per-repo goal, a new record, a crossed milestone, or a streak still open after 20:00 London. Tapping a notification opens Today, Records, Milestones or Settings. It reuses the same goal, record, milestone and streak rules as the app and is inert until APNs credentials are set (see [GLOSSARY.md](GLOSSARY.md)).
 - **Settings** — `/settings` lists every tracked repo with a show/hide switch, a display-name field and a goal editor (measure: PRs merged or landed lines; period: per week or per month; target). Names default to the GitHub repo name; "Use GitHub description" copies the repo's description in, or type a custom name. Hidden repos drop out of Today, History, all-time, the digest and every total; display names replace the GitHub name across the UI (slugs stay canonical). Changes save immediately and persist per signed-in GitHub login in Workers KV (`CAIRN_KV`), falling back to a file under `CAIRN_CACHE_DIR` in local Node runs.
 
 Stills from the web app (Ops console skin):
@@ -94,11 +95,35 @@ Or with a token: `CLOUDFLARE_API_TOKEN=... bun run deploy`.
 
 After the first deploy, add the worker URL as the GitHub OAuth App's Authorization callback URL: `https://<worker-host>/auth/callback` (and Homepage URL to the worker origin). Set `CAIRN_PUBLIC_URL` in `wrangler.jsonc` `vars` (or rebuild with `VITE_CAIRN_PUBLIC_URL`) so Open Graph image links point at the deployed origin.
 
+Push notifications also need an APNs token-based key (Apple Developer → Certificates, Identifiers & Profiles → Keys → Apple Push Notifications service key). Add the secrets once:
+
+```sh
+bunx wrangler secret put APNS_KEY_ID    # 10-character Key ID
+bunx wrangler secret put APNS_TEAM_ID   # Apple Developer Team ID
+bunx wrangler secret put APNS_KEY       # contents of the .p8 file (escaped \n accepted)
+bunx wrangler secret put APNS_BUNDLE_ID # com.benstokoe.cairn
+```
+
+Enable Push Notifications on the `com.benstokoe.cairn` App ID, and sign the iOS app with a provisioning profile that carries `aps-environment` (the checked-in entitlement is `development`). `wrangler.jsonc` schedules the push check hourly (`0 * * * *`); without all four APNs secrets the cron and `/api/push/check` skip sending, and `/api/push/status` reports `configured: false` with the missing names.
+
 Settings are stored in the `CAIRN_KV` Workers KV namespace (one key per signed-in GitHub login, `cairn:settings:<login>`) bound in `wrangler.jsonc`. Create it once with `bunx wrangler kv namespace create CAIRN_KV` and paste the id into the `kv_namespaces` binding. Values survive deploys; `wrangler dev` uses the same binding locally.
 
 GitHub reads go through GraphQL (one query per repo returning merged PRs with their files), so a cold dashboard build is ~23 subrequests instead of hundreds of REST calls — comfortably inside the Workers free-plan limit of 50. Responses and the share-card dashboard snapshot are cached in the Workers Cache API (`caches.default`) with the same stale-while-revalidate behaviour, and `cairn.config.json` is bundled at build time. Local Node runs still use the `.cache/cairn` file cache. Share cards render with `@resvg/resvg-wasm` and bundled font files, so they work without native binaries.
 
 Local Workers check: `bun run build && bunx wrangler dev` (reads `.dev.vars`).
+
+## iPhone push notifications
+
+The iOS client asks for notification permission from **Settings → Notifications**, then registers its APNs token with the worker for the signed-in GitHub login. Signing out unregisters the device before clearing the Keychain session.
+
+Push API (all require the signed-in session cookie; unauthenticated requests return 401):
+
+- `GET /api/push/status` — `{ configured, missing, devices }`; names missing APNs secrets without exposing values.
+- `POST /api/push/register` — body `{ token, deviceId, environment }`; validates a hex APNs token and stores it in the login's KV registration.
+- `DELETE /api/push/register` — removes the calling device.
+- `POST /api/push/check` — runs event detection for the signed-in login; sends only when credentials are configured and the login's devices exist.
+
+The hourly cron (`src/server-entry.ts`, `scheduled`) runs the same check for every login with devices. Events come from existing logic: weekly and per-repo goals met, new records, milestones crossed, and a streak open at or after 20:00 Europe/London with no landed work today. Sent keys are recorded per login so each event sends once. Deep links use `cairn://today`, `cairn://records`, `cairn://milestones` and `cairn://settings`.
 
 ## Environment
 
@@ -108,7 +133,8 @@ Local Workers check: `bun run build && bunx wrangler dev` (reads `.dev.vars`).
 - `GITHUB_OAUTH_BASE` and `GITHUB_API_URL` (optional): override `https://github.com` and `https://api.github.com`, for tests or GitHub Enterprise.
 - `CAIRN_CACHE_DIR` (optional, local Node runs only): where GitHub responses are cached. Defaults to `.cache/cairn`. On Workers responses go to the Cache API (`caches.default`).
 - `CAIRN_CONFIG` (optional): path to the config file. Defaults to `cairn.config.json`.
-- `CAIRN_KV` (Workers binding, in `wrangler.jsonc`): KV namespace for Settings (hidden repos, display names and per-repo goals), keyed by the signed-in GitHub login. Without the binding, settings fall back to `settings-<login>.json` under `CAIRN_CACHE_DIR`.
+- `CAIRN_KV` (Workers binding, in `wrangler.jsonc`): KV namespace for Settings (hidden repos, display names and per-repo goals) and iPhone push registrations (device tokens, environment, the GitHub token used to evaluate the login's events, and sent event keys), keyed by the signed-in GitHub login. Without the binding, settings fall back to `settings-<login>.json` under `CAIRN_CACHE_DIR`.
+- `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY`, `APNS_BUNDLE_ID` (optional, push only): token-based APNs sender credentials. `APNS_KEY` holds the `.p8` contents. Debug iOS builds register for the APNs sandbox; other builds register for production.
 - `CAIRN_PUBLIC_URL` (optional, runtime) / `VITE_CAIRN_PUBLIC_URL` (optional, build time): public origin used for Open Graph image URLs in link previews. Defaults to `http://127.0.0.1:5173`.
 - `GITHUB_TOKEN` (CLI only, optional): read-only token used by `bun run digest`; the web app does not read it.
 - `RESEND_API_KEY`, `DIGEST_TO`, `DIGEST_FROM` (optional): let `bun run digest` email the digest through Resend. Without `RESEND_API_KEY` (or `DIGEST_TO`) the script prints the digest instead. `DIGEST_FROM` defaults to Resend's onboarding sender.
@@ -157,7 +183,7 @@ CI runs `bun install`, `bun lint`, `bun typecheck`, `bun test` and `bun run buil
 - First cold load walks the merged-PR history for every tracked repo, so it can take a while on a busy account; later loads hit the cache.
 - Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only. The year card at `/year/<YYYY>.png` is rendered per request from live year data and returns 404 when signed out.
 - Design variants explored for the Today view remain at `/design/a`–`/design/f` for reference.
-- The SwiftUI client in `ios/` still expects a token supplied locally and does not use the web sign-in; wiring it to the OAuth flow (e.g. via `ASWebAuthenticationSession` and a shared callback) is left for a follow-up.
+- The SwiftUI client in `ios/` signs in through `ASWebAuthenticationSession` against `/auth/login?app=1` and stores the session in Keychain; it reads `/api/today`, `/api/history`, `/api/records` and `/api/milestones`. Build it with the `Cairn` scheme; a real device needs a signing team and provisioning profile with Push Notifications enabled. On the Simulator, APNs registration fails without a signing profile, so the Settings toggle shows the server configuration state instead.
 
 ## License
 
