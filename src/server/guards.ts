@@ -4,6 +4,7 @@ import {
   getAllTime,
   getDayDetail,
   getDigest,
+  getFlow,
   getMilestones,
   getRecordHighlights,
   getRepoDetail,
@@ -60,6 +61,12 @@ export async function requireYear(year: number) {
 
 export async function requireMilestones() {
   const result = await getMilestones()
+  if (result.unauthenticated) throw redirectToLogin(result.expired)
+  return result
+}
+
+export async function requireFlow() {
+  const result = await getFlow()
   if (result.unauthenticated) throw redirectToLogin(result.expired)
   return result
 }

@@ -14,6 +14,7 @@ import { Route as AllTimeRouteImport } from './routes/all-time'
 import { Route as BadgeDotsvgRouteImport } from './routes/badge[.]svg'
 import { Route as CompareRouteImport } from './routes/compare'
 import { Route as DigestRouteImport } from './routes/digest'
+import { Route as FlowRouteImport } from './routes/flow'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MilestonesRouteImport } from './routes/milestones'
@@ -65,6 +66,11 @@ const CompareRoute = CompareRouteImport.update({
 const DigestRoute = DigestRouteImport.update({
   id: '/digest',
   path: '/digest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FlowRoute = FlowRouteImport.update({
+  id: '/flow',
+  path: '/flow',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/badge.svg': typeof BadgeDotsvgRoute
   '/compare': typeof CompareRoute
   '/digest': typeof DigestRoute
+  '/flow': typeof FlowRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/milestones': typeof MilestonesRoute
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/badge.svg': typeof BadgeDotsvgRoute
   '/compare': typeof CompareRoute
   '/digest': typeof DigestRoute
+  '/flow': typeof FlowRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/milestones': typeof MilestonesRoute
@@ -278,6 +286,7 @@ export interface FileRoutesById {
   '/badge.svg': typeof BadgeDotsvgRoute
   '/compare': typeof CompareRoute
   '/digest': typeof DigestRoute
+  '/flow': typeof FlowRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/milestones': typeof MilestonesRoute
@@ -314,6 +323,7 @@ export interface FileRouteTypes {
     | '/badge.svg'
     | '/compare'
     | '/digest'
+    | '/flow'
     | '/history'
     | '/login'
     | '/milestones'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/badge.svg'
     | '/compare'
     | '/digest'
+    | '/flow'
     | '/history'
     | '/login'
     | '/milestones'
@@ -382,6 +393,7 @@ export interface FileRouteTypes {
     | '/badge.svg'
     | '/compare'
     | '/digest'
+    | '/flow'
     | '/history'
     | '/login'
     | '/milestones'
@@ -417,6 +429,7 @@ export interface RootRouteChildren {
   BadgeDotsvgRoute: typeof BadgeDotsvgRoute
   CompareRoute: typeof CompareRoute
   DigestRoute: typeof DigestRoute
+  FlowRoute: typeof FlowRoute
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
   MilestonesRoute: typeof MilestonesRoute
@@ -481,6 +494,13 @@ declare module '@tanstack/react-router' {
       path: '/digest'
       fullPath: '/digest'
       preLoaderRoute: typeof DigestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/flow': {
+      id: '/flow'
+      path: '/flow'
+      fullPath: '/flow'
+      preLoaderRoute: typeof FlowRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -681,6 +701,7 @@ const rootRouteChildren: RootRouteChildren = {
   BadgeDotsvgRoute: BadgeDotsvgRoute,
   CompareRoute: CompareRoute,
   DigestRoute: DigestRoute,
+  FlowRoute: FlowRoute,
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,
   MilestonesRoute: MilestonesRoute,

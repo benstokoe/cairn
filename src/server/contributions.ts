@@ -17,6 +17,7 @@ export type ContributedPull = {
   number: number
   title: string
   url: string
+  createdAt: string
   mergedAt: string
   author: string
   landedLines: number
@@ -40,6 +41,7 @@ type GqlContributionNode = {
   number?: number
   title?: string
   url?: string
+  createdAt?: string | null
   mergedAt?: string | null
   additions?: number
   author?: { login?: string } | null
@@ -73,7 +75,7 @@ query ContributedWork($q: String!, $cursor: String) {
     pageInfo { hasNextPage endCursor }
     nodes {
       ... on PullRequest {
-        number title url mergedAt additions author { login }
+        number title url createdAt mergedAt additions author { login }
         repository { nameWithOwner name description pushedAt isPrivate owner { login } defaultBranchRef { name } }
         files(first: 100) { pageInfo { hasNextPage } nodes { path additions } }
       }
@@ -147,6 +149,7 @@ export function contributionsFromNodes(nodes: (GqlContributionNode | null)[], lo
       number: node.number,
       title: node.title ?? '',
       url: node.url ?? `https://github.com/${fullName}/pull/${node.number}`,
+      createdAt: node.createdAt ?? node.mergedAt,
       mergedAt: node.mergedAt,
       author: authorLogin,
       landedLines,
