@@ -1,4 +1,4 @@
-import { addDays, type RepoSource, timeZoneLabel, toDayString } from './domain'
+import { type RepoSource, timeZoneLabel, toDayString } from './domain'
 import { DEFAULT_STREAK_CONFIG, type StreakConfig, streakRuns } from './streak'
 
 export type YearPullInput = {
