@@ -48,6 +48,7 @@ export type DigestData = {
   streak: number
   days: { day: string; landedWork: number; landedLines: number }[]
   topPrs: PrSummary[]
+  prs: PrSummary[]
 }
 
 const MEMO_TTL = 30 * 1000
@@ -349,10 +350,16 @@ export async function loadDigest(token: string, now = new Date()): Promise<Diges
   }
   const daySummaries = daysBetween(start, end).map((day) => summarizeDay(day, buckets.get(day) ?? []))
   const { repoTotals, overall } = repoAndOverall(daySummaries)
-  const topPrs = [...buckets.values()]
+  const prs = [...buckets.values()]
     .flat()
-    .sort((a, b) => b.landedLines - a.landedLines)
-    .slice(0, 3)
+    .sort(
+      (a, b) =>
+        b.landedLines - a.landedLines ||
+        b.mergedAt.localeCompare(a.mergedAt) ||
+        a.repo.localeCompare(b.repo) ||
+        a.number - b.number,
+    )
+  const topPrs = prs.slice(0, 3)
   return {
     weekStart: start,
     weekEnd: end,
@@ -363,6 +370,7 @@ export async function loadDigest(token: string, now = new Date()): Promise<Diges
     streak: data.streak,
     days,
     topPrs,
+    prs,
   }
 }
 
