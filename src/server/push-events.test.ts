@@ -17,6 +17,7 @@ function dashboard(overrides: Partial<DashboardData> = {}): DashboardData {
     repoTotals: [],
     overall: { landedWork: 0, landedLines: 0 },
     trackedRepos: [],
+    publicRepos: [],
     goal: { target: 20, landedWork: 0 },
     repoGoals: [],
     ...overrides,
