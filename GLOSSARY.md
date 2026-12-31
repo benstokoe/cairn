@@ -64,6 +64,9 @@ A single **Day**'s page: every merged pull request that Day, grouped by repo, re
 **Repo View**:
 A single **Tracked Repo**'s pages: all-time totals, weeks, and its pull requests grouped by day.
 
+**Compare**:
+Two periods side by side at `/compare`, measured in PRs merged, landed lines, repos with work and active days, with a per-repo breakdown and a delta from A to B. Periods are whole calendar months drawn from the history Cairn holds; a range that runs past the first day or today is clipped to it.
+
 **Year in Review**:
 The `/year/<YYYY>` page: the calendar year's PRs, landed lines, repos, best day, best month, top repo, best streak and active days, plus a month-by-month chart and a per-repo breakdown. For the current year it covers 1 Jan up to today; its share card is `/year/<YYYY>.png`, rendered on demand for signed-in users.
 

@@ -1,12 +1,19 @@
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
-import { IconChart, IconDoc, IconHome, IconLogout, IconSettings } from '~/components/variants/icons'
+import {
+  IconChart,
+  IconCompare,
+  IconDoc,
+  IconHome,
+  IconLogout,
+  IconSettings,
+} from '~/components/variants/icons'
 
 export function OpsShell({
   active,
   children,
 }: {
-  active?: 'today' | 'history' | 'digest' | 'settings'
+  active?: 'today' | 'history' | 'compare' | 'digest' | 'settings'
   children: ReactNode
 }) {
   useEffect(() => {
@@ -40,6 +47,15 @@ export function OpsShell({
             >
               <IconChart />
               <span className="ops-nav-label">History</span>
+            </Link>
+            <Link
+              className={`ops-nav-item${active === 'compare' ? ' is-active' : ''}`}
+              to="/compare"
+              title="Compare"
+              aria-current={active === 'compare' ? 'page' : undefined}
+            >
+              <IconCompare />
+              <span className="ops-nav-label">Compare</span>
             </Link>
             <Link
               className={`ops-nav-item${active === 'digest' ? ' is-active' : ''}`}
@@ -88,7 +104,7 @@ export function OpsLoading({
   active,
   variant = 'today',
 }: {
-  active?: 'today' | 'history' | 'digest' | 'settings'
+  active?: 'today' | 'history' | 'compare' | 'digest' | 'settings'
   variant?: OpsLoadingVariant
 }) {
   const back = variant === 'digest' || variant === 'repo' || variant === 'day'
@@ -170,7 +186,7 @@ export function OpsError({
   active = 'today',
 }: {
   message: string
-  active?: 'today' | 'history' | 'digest' | 'settings'
+  active?: 'today' | 'history' | 'compare' | 'digest' | 'settings'
 }) {
   return (
     <OpsShell active={active}>

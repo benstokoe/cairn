@@ -63,6 +63,25 @@ export function IconSplit({ size = 18 }: IconProps) {
   )
 }
 
+export function IconCompare({ size = 18 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="5" width="7" height="15" rx="1.6" />
+      <rect x="14" y="5" width="7" height="9" rx="1.6" />
+    </svg>
+  )
+}
+
 export function IconFlame({ size = 18 }: IconProps) {
   return (
     <svg
