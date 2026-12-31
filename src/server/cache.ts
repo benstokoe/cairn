@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { cacheDir } from './config'
+import { dedupeInRequest, scheduleBackground } from './request-scope'
 
 type CacheEntry<T> = { storedAt: number; data: T }
 
@@ -11,7 +12,6 @@ type CachedOptions = {
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>()
-const inflight = new Map<string, Promise<unknown>>()
 let fileCacheEnabled: boolean | null = null
 
 function cacheFile(key: string): string {
@@ -116,18 +116,11 @@ export async function writePersisted<T>(key: string, data: T, maxAgeMs: number):
 }
 
 function refresh<T>(key: string, fetcher: () => Promise<T>, maxAgeMs: number): Promise<T> {
-  const existing = inflight.get(key)
-  if (existing) return existing as Promise<T>
-  const promise = fetcher()
-    .then(async (data) => {
-      await writeEntry(key, data, maxAgeMs)
-      return data
-    })
-    .finally(() => {
-      inflight.delete(key)
-    })
-  inflight.set(key, promise)
-  return promise
+  return dedupeInRequest(key, async () => {
+    const data = await fetcher()
+    await writeEntry(key, data, maxAgeMs)
+    return data
+  })
 }
 
 export async function cached<T>(key: string, opts: CachedOptions, fetcher: () => Promise<T>): Promise<T> {
@@ -138,7 +131,7 @@ export async function cached<T>(key: string, opts: CachedOptions, fetcher: () =>
   if (entry && age < opts.ttlMs) return entry.data
 
   if (entry && opts.staleWhileRevalidate && age < maxAgeMs) {
-    refresh(key, fetcher, maxAgeMs).catch(() => {})
+    scheduleBackground(refresh(key, fetcher, maxAgeMs))
     return entry.data
   }
 
