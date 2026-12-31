@@ -2,21 +2,31 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ActivityHeatmap, HeatmapFooter } from '~/components/ops/Heatmap'
 import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { NewRecordCallout } from '~/components/ops/Records'
 import { WeekStrip } from '~/components/ops/WeekStrip'
 import { IconArrow, IconChart, IconFlame, IconRepo } from '~/components/variants/icons'
 import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber, formatShortDay } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
+import type { NewRecord } from '~/lib/records'
 import type { DashboardData } from '~/server/dashboard'
+import { requireRecordHighlights } from '~/server/guards'
 import { requireDashboard } from '~/server/loaders'
 import opsCss from '~/styles/ops.css?url'
+import recordsCss from '~/styles/records.css?url'
 
 export const Route = createFileRoute('/')({
   head: () => ({
     meta: shareMeta('Today', 'How much software landed today, measured from GitHub.'),
-    links: [{ rel: 'stylesheet', href: opsCss }],
+    links: [
+      { rel: 'stylesheet', href: opsCss },
+      { rel: 'stylesheet', href: recordsCss },
+    ],
   }),
-  loader: () => requireDashboard(),
+  loader: async () => {
+    const [dashboard, records] = await Promise.all([requireDashboard(), requireRecordHighlights()])
+    return { dashboard, records }
+  },
   pendingMs: 150,
   pendingMinMs: 300,
   pendingComponent: () => <OpsLoading active="today" variant="today" />,
@@ -79,12 +89,13 @@ function GoalProgress({ goal }: { goal: { target: number; landedWork: number } }
 
 function TodayPage() {
   const result = Route.useLoaderData()
-  if (result.error !== null || result.data === null)
-    return <OpsError message={result.error ?? 'Not signed in'} />
-  return <TodayView data={result.data} />
+  const dashboard = result.dashboard
+  if (dashboard.error !== null || dashboard.data === null)
+    return <OpsError message={dashboard.error ?? 'Not signed in'} />
+  return <TodayView data={dashboard.data} records={result.records.data?.newRecords ?? []} />
 }
 
-function TodayView({ data }: { data: DashboardData }) {
+function TodayView({ data, records }: { data: DashboardData; records: NewRecord[] }) {
   const today = data.todaySummary
   const quiet = today.landedWork === 0
   const dayIndex = new Map(data.days.map((day) => [day.day, day]))
@@ -119,6 +130,8 @@ function TodayView({ data }: { data: DashboardData }) {
           </span>
         </div>
       </header>
+
+      <NewRecordCallout records={records} />
 
       <section className="ops-tiles" aria-label="Today at a glance">
         <div className="ops-tile ops-tile-primary">

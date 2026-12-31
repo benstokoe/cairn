@@ -43,6 +43,13 @@ _Avoid_: streak count, streak run
 A target number of **Landed Work** per Monday-to-Sunday software week, set by `weeklyGoalPrs` in `cairn.config.json`. Shown on Today as "18 of 20 PRs". Progress resets each Monday.
 _Avoid_: quota, target score
 
+**Personal Best**:
+The all-time high for one measure: most **Landed Work** in a **Day**, most **Landed Lines** in a Day, most Landed Work in a Monday-to-Sunday week, most Landed Work in a calendar month, and the longest **Streak**. Shown on **All time**; only claimed from the history Cairn actually holds.
+
+**New Record**:
+A Personal Best beaten by today or the current week, shown as a subtle callout on **Today**. Only the day, day-lines, week and streak kinds can be claimed on Today; a tie never claims a record, and the first day of history never claims one.
+_Avoid_: personal record, PR record, all-time high
+
 ### Views
 
 **Today**:

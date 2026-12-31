@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { isExpiredSessionStatus } from '~/lib/auth'
+import { newRecords } from '~/lib/records'
 import { clearAllTimeMemo, loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
 import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDashboard } from './dashboard'
 import { GitHubApiError, listTrackedRepos, viewerLogin } from './github'
@@ -135,4 +136,11 @@ export const getAuthInfo = createServerFn({ method: 'GET' }).handler(async (): P
     configured: config.missing.length === 0,
     missing: config.missing,
   }
+})
+
+export const getRecordHighlights = createServerFn({ method: 'GET' }).handler(async () => {
+  return guarded(async (token) => {
+    const data = await loadAllTime(token)
+    return { newRecords: newRecords(data) }
+  })
 })

@@ -116,6 +116,7 @@ export function OpsLoading({
         ) : variant === 'all-time' ? (
           <>
             <LoadingTiles />
+            <span className="ops-skeleton ops-skeleton-card is-records" />
             <span className="ops-skeleton ops-skeleton-card is-chart" />
             <span className="ops-skeleton ops-skeleton-card" />
           </>

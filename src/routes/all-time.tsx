@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { PersonalBests } from '~/components/ops/Records'
 import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { requireAllTime } from '~/server/guards'
 import opsCss from '~/styles/ops.css?url'
+import recordsCss from '~/styles/records.css?url'
 
 export const Route = createFileRoute('/all-time')({
   head: () => ({
@@ -13,7 +15,10 @@ export const Route = createFileRoute('/all-time')({
       'Every merged pull request Cairn has seen, beyond the 12-week window.',
       'week.png',
     ),
-    links: [{ rel: 'stylesheet', href: opsCss }],
+    links: [
+      { rel: 'stylesheet', href: opsCss },
+      { rel: 'stylesheet', href: recordsCss },
+    ],
   }),
   loader: () => requireAllTime(),
   pendingMs: 150,
@@ -128,6 +133,8 @@ function AllTimePage() {
           </div>
         </div>
       </section>
+
+      <PersonalBests data={data} />
 
       <section className="ops-card ops-weeks ops-months">
         <header className="ops-card-head">
