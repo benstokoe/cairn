@@ -252,11 +252,7 @@ function SlackCard({ initial }: { initial: SlackSettingsView }) {
             className="ops-input ops-slack-webhook"
             type="password"
             value={webhook}
-            placeholder={
-              saved.configured
-                ? 'Saved — paste a new webhook to replace it'
-                : 'https://hooks.slack.com/services/…'
-            }
+            placeholder={saved.configured ? 'Saved — paste to replace' : 'https://hooks.slack.com/services/…'}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
