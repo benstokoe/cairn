@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { PersonalBests } from '~/components/ops/Records'
-import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
+import { formatDayLabel, plural, repoSlug } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
+import { streakConfigCopy } from '~/lib/streak'
 import { requireAllTime } from '~/server/guards'
 import opsCss from '~/styles/ops.css?url'
 import recordsCss from '~/styles/records.css?url'
@@ -92,7 +93,7 @@ function AllTimePage() {
         <div className="ops-title-wrap">
           <h1 className="ops-title">All time</h1>
           <span className="ops-date">
-            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
+            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · {data.timeZoneLabel}
           </span>
         </div>
         <nav className="ops-toggle" aria-label="History range">
@@ -142,7 +143,7 @@ function AllTimePage() {
             <span className="ops-tile-unit">{plural(data.streak, 'day')}</span>
           </div>
           <div className="ops-tile-foot">
-            <span className="ops-tile-sub">consecutive days with landed work</span>
+            <span className="ops-tile-sub">Active days only · {streakConfigCopy(data.streakConfig)}</span>
           </div>
         </div>
       </section>

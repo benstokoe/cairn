@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { newRecords, personalRecords, type RecordsInput } from './records'
 
+const STRICT = { timeZone: 'Europe/London', restDays: [], graceDays: 0, graceWindowDays: 7 }
+
 function day(day: string, landedWork: number, landedLines = landedWork * 100) {
   return { day, landedWork, landedLines }
 }
@@ -18,7 +20,7 @@ function input(days: RecordsInput['days'], today: string, earliestDay: string): 
     byStart.set(start, current)
   }
   weeks.push(...byStart.values())
-  return { today, earliestDay, days, weeks }
+  return { today, earliestDay, days, weeks, streakConfig: STRICT }
 }
 
 describe('personalRecords', () => {

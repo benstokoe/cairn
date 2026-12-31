@@ -12,5 +12,6 @@ export async function loadMilestones(token: string, now = new Date()): Promise<M
       landedLines: day.landedLines,
     })),
     streak: data.streak,
+    streakConfig: data.streakConfig,
   })
 }

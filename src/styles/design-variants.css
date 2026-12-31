@@ -1232,6 +1232,13 @@
   color: #fff3cf;
 }
 
+.world-c .wc-streak-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgba(255, 243, 207, 0.88);
+}
+
 .world-c .wc-dots {
   display: flex;
   flex-wrap: wrap;

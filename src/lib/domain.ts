@@ -1,25 +1,62 @@
-export const TIME_ZONE = 'Europe/London'
+import { currentStreakFromHasWork, DEFAULT_STREAK_CONFIG, type StreakConfig, TIME_ZONE } from './streak'
+
+export { TIME_ZONE }
 export const TIME_ZONE_LABEL = 'London'
 
 export type RepoSource = 'owned' | 'contributed'
 
-const dayFormatter = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
+const dayFormatters = new Map<string, Intl.DateTimeFormat>()
+const offsetFormatters = new Map<string, Intl.DateTimeFormat>()
 
-const offsetFormatter = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TIME_ZONE,
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
+function dayFormatterFor(timeZone: string): Intl.DateTimeFormat {
+  let formatter = dayFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+    dayFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+function offsetFormatterFor(timeZone: string): Intl.DateTimeFormat {
+  let formatter = offsetFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+    offsetFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+export function isTimeZone(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: value.trim() })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function timeZoneLabel(timeZone?: string | null): string {
+  const normalized = typeof timeZone === 'string' && timeZone.trim() ? timeZone.trim() : TIME_ZONE
+  if (normalized === 'UTC' || normalized === 'Etc/UTC' || normalized === 'GMT') return 'UTC'
+  const segments = normalized.split('/')
+  const last = (segments[segments.length - 1] ?? normalized).replace(/_/g, ' ')
+  return last || normalized
+}
 
 function partMap(formatter: Intl.DateTimeFormat, date: Date): Record<string, string> {
   const map: Record<string, string> = {}
@@ -29,13 +66,13 @@ function partMap(formatter: Intl.DateTimeFormat, date: Date): Record<string, str
   return map
 }
 
-export function toDayString(date: Date): string {
-  const parts = partMap(dayFormatter, date)
+export function toDayString(date: Date, timeZone = TIME_ZONE): string {
+  const parts = partMap(dayFormatterFor(timeZone), date)
   return `${parts.year}-${parts.month}-${parts.day}`
 }
 
-function londonOffsetMs(instant: Date): number {
-  const parts = partMap(offsetFormatter, instant)
+function zoneOffsetMs(instant: Date, timeZone: string): number {
+  const parts = partMap(offsetFormatterFor(timeZone), instant)
   const asUtc = Date.UTC(
     Number(parts.year),
     Number(parts.month) - 1,
@@ -57,11 +94,11 @@ function isoFromUtc(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
-export function startOfDayUtc(day: string): Date {
+export function startOfDayUtc(day: string, timeZone = TIME_ZONE): Date {
   const [year, month, date] = parseDay(day)
   const midnightUtc = Date.UTC(year, month - 1, date)
-  const firstGuess = new Date(midnightUtc - londonOffsetMs(new Date(midnightUtc)))
-  return new Date(midnightUtc - londonOffsetMs(firstGuess))
+  const firstGuess = new Date(midnightUtc - zoneOffsetMs(new Date(midnightUtc), timeZone))
+  return new Date(midnightUtc - zoneOffsetMs(firstGuess, timeZone))
 }
 
 export function addDays(day: string, delta: number): string {
@@ -139,14 +176,12 @@ export function countLandedLines(files: ChangedFile[]): {
   return { landedLines, excludedLines, totalAdditions: landedLines + excludedLines }
 }
 
-export function computeStreak(hasWork: (day: string) => boolean, today: string): number {
-  let cursor = hasWork(today) ? today : addDays(today, -1)
-  let streak = 0
-  while (hasWork(cursor)) {
-    streak += 1
-    cursor = addDays(cursor, -1)
-  }
-  return streak
+export function computeStreak(
+  hasWork: (day: string) => boolean,
+  today: string,
+  config: StreakConfig = DEFAULT_STREAK_CONFIG,
+): number {
+  return currentStreakFromHasWork(hasWork, today, config)
 }
 
 export function heatLevel(landedWork: number): 0 | 1 | 2 | 3 | 4 {

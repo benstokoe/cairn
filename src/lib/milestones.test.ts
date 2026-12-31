@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { crossedToday, milestonesFor } from './milestones'
 
+const STRICT = { timeZone: 'Europe/London', restDays: [], graceDays: 0, graceWindowDays: 7 }
+
 function day(day: string, landedWork: number, landedLines = landedWork * 100) {
   return { day, landedWork, landedLines }
 }
@@ -68,6 +70,7 @@ describe('milestonesFor', () => {
       earliestDay: '2026-01-01',
       days,
       streak: 8,
+      streakConfig: STRICT,
     })
     const streakCrossings = result.crossed.filter((entry) => entry.kind === 'streak')
     expect(streakCrossings.map((entry) => entry.id)).toEqual(['streak-3', 'streak-7'])

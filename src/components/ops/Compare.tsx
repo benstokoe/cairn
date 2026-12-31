@@ -14,7 +14,7 @@ import {
   parseRange,
   summarizePeriod,
 } from '~/lib/compare'
-import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
+import { formatDayLabel, plural, repoSlug } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import type { AllTimeData } from '~/server/alltime'
 
@@ -217,7 +217,7 @@ export function CompareView({
       <header className="ops-head">
         <div className="ops-title-wrap">
           <h1 className="ops-title">Compare</h1>
-          <span className="ops-date">Two periods side by side · {TIME_ZONE_LABEL}</span>
+          <span className="ops-date">Two periods side by side · {data.timeZoneLabel}</span>
         </div>
       </header>
 

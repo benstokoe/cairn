@@ -15,6 +15,9 @@ export const Route = createFileRoute('/api/history')({
           return Response.json({
             generatedAt: data.generatedAt,
             today: data.today,
+            timeZone: data.timeZone,
+            timeZoneLabel: data.timeZoneLabel,
+            streakConfig: data.streakConfig,
             gridStart: data.gridStart,
             days: data.days,
             weeks: data.weeks,

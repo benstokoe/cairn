@@ -1,11 +1,12 @@
-import { addDays, daysBetween, type RepoSource, toDayString, weekStart } from '~/lib/domain'
+import { addDays, daysBetween, type RepoSource, timeZoneLabel, toDayString, weekStart } from '~/lib/domain'
 import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
+import { type StreakConfig, streakConfigSignature } from '~/lib/streak'
 import { loadAllTimeStreak } from './alltime'
 import { type AllTimeSummary, summarizeAllTime } from './alltime-summary'
 import { readPersisted, writePersisted } from './cache'
 import { readConfig } from './config'
 import { listAllMergedPrs, listTrackedRepos, viewerLogin } from './github'
-import { preferenceFor, readSettings } from './settings'
+import { preferenceFor, readSettings, streakConfigFor } from './settings'
 
 export type PrSummary = {
   repo: string
@@ -45,6 +46,9 @@ export type DashboardData = {
   generatedAt: string
   today: string
   gridStart: string
+  timeZone: string
+  timeZoneLabel: string
+  streakConfig: StreakConfig
   days: DaySummary[]
   weeks: WeekSummary[]
   todaySummary: DaySummary
@@ -66,7 +70,7 @@ export type DashboardData = {
 const HISTORY_WEEKS = 12
 const MEMO_TTL = 30 * 1000
 
-let memo: { today: string; loadedAt: number; data: DashboardData } | null = null
+let memo: { key: string; loadedAt: number; data: DashboardData } | null = null
 
 export function clearDashboardMemo(): void {
   memo = null
@@ -74,8 +78,12 @@ export function clearDashboardMemo(): void {
 }
 
 export async function loadDashboard(token: string, now = new Date()): Promise<DashboardData> {
-  const today = toDayString(now)
-  if (memo && memo.today === today && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
+  const login = await viewerLogin(token)
+  const settings = await readSettings(login)
+  const config = streakConfigFor(settings)
+  const today = toDayString(now, config.timeZone)
+  const memoKey = `${login}|${streakConfigSignature(config)}|${today}`
+  if (memo && memo.key === memoKey && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
 
   const gridStart = addDays(weekStart(today), -7 * (HISTORY_WEEKS - 1))
   const repos = await listTrackedRepos(token, now)
@@ -84,7 +92,7 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   const pullLists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token)))
   for (const pulls of pullLists) {
     for (const pull of pulls) {
-      const day = toDayString(new Date(pull.mergedAt))
+      const day = toDayString(new Date(pull.mergedAt), config.timeZone)
       if (day < gridStart || day > today) continue
       const list = buckets.get(day) ?? []
       list.push({
@@ -124,8 +132,8 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   const todaySummary: DaySummary = days[days.length - 1] ?? summarizeDay(today, [])
 
   const dayMap = new Map(days.map((d) => [d.day, d]))
-  const streak = await loadAllTimeStreak(token, now)
-  const config = await readConfig()
+  const streak = await loadAllTimeStreak(token, now, { login, config })
+  const runtimeConfig = await readConfig()
 
   const monday = weekStart(today)
   const weekDays = daysBetween(monday, addDays(monday, 6))
@@ -172,7 +180,6 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     { landedWork: 0, landedLines: 0 },
   )
 
-  const settings = await readSettings(await viewerLogin(token))
   const repoGoals: RepoGoalProgress[] = []
   for (const repo of repos) {
     const goal = preferenceFor(settings, repo.fullName).goal
@@ -192,6 +199,9 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     generatedAt: new Date().toISOString(),
     today,
     gridStart,
+    timeZone: config.timeZone,
+    timeZoneLabel: timeZoneLabel(config.timeZone),
+    streakConfig: config,
     days,
     weeks,
     todaySummary,
@@ -201,11 +211,11 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     overall,
     trackedRepos: repos.map((repo) => repo.fullName),
     publicRepos: repos.filter((repo) => !repo.isPrivate).map((repo) => repo.fullName),
-    goal: { target: config.weeklyGoalPrs, landedWork: weekSoFar.landedWork },
+    goal: { target: runtimeConfig.weeklyGoalPrs, landedWork: weekSoFar.landedWork },
     repoGoals,
     allTime: summarizeAllTime(pullLists.flat(), today),
   }
-  memo = { today, loadedAt: Date.now(), data }
+  memo = { key: memoKey, loadedAt: Date.now(), data }
   await writeSnapshot(data)
   return data
 }

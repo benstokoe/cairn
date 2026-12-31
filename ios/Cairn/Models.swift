@@ -56,6 +56,38 @@ struct WeekSoFar: Decodable {
     let landedLines: Int
 }
 
+struct StreakConfigResponse: Decodable {
+    let timeZone: String?
+    let restDays: [Int]?
+    let graceDays: Int?
+    let graceWindowDays: Int?
+}
+
+enum StreakCopy {
+    private static let weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+    static func zoneLabel(_ label: String?) -> String {
+        let trimmed = label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? "Europe/London" : trimmed
+    }
+
+    static func short(config: StreakConfigResponse?) -> String {
+        let restDays = Array(Set((config?.restDays ?? [5, 6]).filter { (0...6).contains($0) })).sorted()
+        let graceDays = config?.graceDays ?? 1
+        let windowDays = config?.graceWindowDays ?? 7
+        let rest: String
+        if restDays.isEmpty {
+            rest = "no rest days"
+        } else if restDays.count == 7 {
+            rest = "every day is a rest day"
+        } else {
+            rest = "rest " + restDays.map { weekdayLabels[$0] }.joined(separator: ", ")
+        }
+        let grace = graceDays == 0 ? "no grace days" : "\(graceDays) grace/\(windowDays)d"
+        return "Active days only · \(rest) · \(grace)"
+    }
+}
+
 struct TodayResponse: Decodable {
     let generatedAt: String
     let day: String
@@ -64,7 +96,13 @@ struct TodayResponse: Decodable {
     let repos: [RepoTotal]
     let prs: [PrSummary]
     let streak: Int
+    let timeZone: String?
+    let timeZoneLabel: String?
+    let streakConfig: StreakConfigResponse?
     let weekSoFar: WeekSoFar
+
+    var dayZoneLabel: String { StreakCopy.zoneLabel(timeZoneLabel) }
+    var streakRuleShort: String { StreakCopy.short(config: streakConfig) }
 }
 
 struct OverallTotal: Decodable {
@@ -81,6 +119,11 @@ struct HistoryResponse: Decodable {
     let repoTotals: [RepoTotal]
     let overall: OverallTotal
     let streak: Int
+    let timeZone: String?
+    let timeZoneLabel: String?
+    let streakConfig: StreakConfigResponse?
+
+    var dayZoneLabel: String { StreakCopy.zoneLabel(timeZoneLabel) }
 }
 
 struct DayBest: Decodable {

@@ -199,9 +199,7 @@ export function OpsLoading({
             <span className="ops-skeleton ops-skeleton-card" />
           </>
         ) : variant === 'settings' ? (
-          <>
-            <span className="ops-skeleton ops-skeleton-card is-table" />
-          </>
+          <span className="ops-skeleton ops-skeleton-card is-table" />
         ) : (
           <>
             <LoadingTiles />

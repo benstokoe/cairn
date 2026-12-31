@@ -4,6 +4,7 @@ import { DesignSwitcher } from '~/components/DesignSwitcher'
 import { IconChart, IconCheck, IconHome } from '~/components/variants/icons'
 import { formatDayLabel, plural } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
+import { streakConfigCopy } from '~/lib/streak'
 import type { DashboardData } from '~/server/dashboard'
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -36,7 +37,7 @@ export function VariantF({ data }: { data: DashboardData }) {
             </Link>
           </nav>
           <div className="wf-side-note">
-            <span className="wf-side-note-label">London</span>
+            <span className="wf-side-note-label">{data.timeZoneLabel}</span>
             <span className="wf-side-note-value">{formatDayLabel(data.today)}</span>
           </div>
           <div className="wf-side-card">
@@ -44,7 +45,7 @@ export function VariantF({ data }: { data: DashboardData }) {
             <span className="wf-side-card-value">
               {formatNumber(data.streak)} {plural(data.streak, 'day')}
             </span>
-            <span className="wf-side-card-note">unbroken run</span>
+            <span className="wf-side-card-note">active days in a row</span>
           </div>
         </aside>
 
@@ -112,7 +113,9 @@ export function VariantF({ data }: { data: DashboardData }) {
                   <span>{plural(data.streak, 'day')}</span>
                 </div>
               </div>
-              <p className="wf-ring-note">Consecutive days with landed work. Ring fills across 30 days.</p>
+              <p className="wf-ring-note">
+                Active days only · {streakConfigCopy(data.streakConfig)}. Ring fills across 30 days.
+              </p>
             </section>
 
             <section className="wf-card wf-cal-card">

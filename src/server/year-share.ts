@@ -94,7 +94,7 @@ export function yearCardSvg(data: YearData): string {
   <text x="152" y="112" font-family="Sora" font-weight="700" font-size="26" fill="#f4efe6">Cairn</text>
   <text x="1108" y="108" text-anchor="end" font-family="Gabarito" font-weight="650" font-size="22" fill="#9a958d">Year in review</text>
   <text x="92" y="196" font-family="Sora" font-weight="700" font-size="54" letter-spacing="-1.5" fill="#f4efe6">${data.year} in review</text>
-  <text x="92" y="236" font-family="Gabarito" font-weight="500" font-size="22" fill="#9a958d">${escapeXml(dayRange)} · Europe/London</text>
+  <text x="92" y="236" font-family="Gabarito" font-weight="500" font-size="22" fill="#9a958d">${escapeXml(dayRange)} · ${escapeXml(data.timeZoneLabel)}</text>
   <text x="92" y="382" font-family="Gabarito" font-weight="760" font-size="160" letter-spacing="-5" fill="#ff8a54">${formatNumber(data.overall.landedWork)}</text>
   <text x="98" y="432" font-family="Gabarito" font-weight="650" font-size="26" fill="#f4efe6">PRs merged in ${data.year}</text>
   <line x1="700" y1="292" x2="700" y2="478" stroke="rgba(255,255,255,0.08)" />

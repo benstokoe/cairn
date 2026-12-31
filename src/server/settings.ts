@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { normalizeGoal, type RepoGoal } from '~/lib/goals'
+import { DEFAULT_STREAK_CONFIG, normalizeStreakConfig, type StreakConfig } from '~/lib/streak'
 import { cacheDir } from './config'
 
 export type RepoPreference = {
@@ -11,6 +12,7 @@ export type RepoPreference = {
 
 export type SettingsStore = {
   repos: Record<string, RepoPreference>
+  streak?: StreakConfig
 }
 
 const SETTINGS_KEY = 'cairn:settings'
@@ -76,7 +78,10 @@ function normalizeStore(raw: unknown): SettingsStore {
       if (pref.hidden || pref.displayName || pref.goal) repos[key.toLowerCase()] = pref
     }
   }
-  return { repos }
+  const store: SettingsStore = { repos }
+  const streak = raw && typeof raw === 'object' ? (raw as SettingsStore).streak : undefined
+  if (streak && typeof streak === 'object') store.streak = normalizeStreakConfig(streak)
+  return store
 }
 
 export async function readSettings(login: string): Promise<SettingsStore> {
@@ -120,6 +125,18 @@ export async function setRepoPreference(
   if (next.hidden || next.displayName || next.goal) store.repos[key] = next
   else delete store.repos[key]
   await writeSettings(login, store)
+}
+
+export async function setStreakSettings(login: string, config: StreakConfig): Promise<StreakConfig> {
+  const store = await readSettings(login)
+  const normalized = normalizeStreakConfig(config)
+  store.streak = normalized
+  await writeSettings(login, store)
+  return normalized
+}
+
+export function streakConfigFor(store: SettingsStore): StreakConfig {
+  return store.streak ?? DEFAULT_STREAK_CONFIG
 }
 
 export function preferenceFor(store: SettingsStore, fullName: string): RepoPreference {

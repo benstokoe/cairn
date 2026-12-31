@@ -1,6 +1,14 @@
 import { initWasm, Resvg } from '@resvg/resvg-wasm'
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm'
-import { addDays, formatDayLabel, formatWeekLabel, heatLevel, plural, weekStart } from '~/lib/domain'
+import {
+  addDays,
+  formatDayLabel,
+  formatWeekLabel,
+  heatLevel,
+  plural,
+  timeZoneLabel,
+  weekStart,
+} from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import gabarito500 from '../../public/fonts/gabarito-500.ttf?inline'
 import gabarito650 from '../../public/fonts/gabarito-650.ttf?inline'
@@ -153,12 +161,16 @@ export async function renderSharePng(svg: string): Promise<Uint8Array> {
   return resvg.render().asPng()
 }
 
+function zoneLabel(data: DashboardData): string {
+  return data.timeZoneLabel?.trim() || timeZoneLabel(data.timeZone)
+}
+
 export function todayCard(data: DashboardData): ShareCardInput {
   const today = data.todaySummary
   return {
     kind: 'today',
     title: formatDayLabel(data.today),
-    subtitle: `${data.today} · Europe/London`,
+    subtitle: `${data.today} · ${zoneLabel(data)}`,
     value: today.landedWork,
     valueLabel: 'PRs merged',
     landedLines: today.landedLines,
@@ -181,7 +193,7 @@ export function weekCard(data: DashboardData): ShareCardInput {
   return {
     kind: 'week',
     title: `Week of ${formatWeekLabel(monday)}`,
-    subtitle: `${formatDayLabel(monday)} – ${formatDayLabel(sunday)} · Europe/London`,
+    subtitle: `${formatDayLabel(monday)} – ${formatDayLabel(sunday)} · ${zoneLabel(data)}`,
     value: data.weekSoFar.landedWork,
     valueLabel: 'PRs merged this week',
     landedLines: data.weekSoFar.landedLines,

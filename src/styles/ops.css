@@ -3190,6 +3190,256 @@ button.ops-cell:active {
   }
 }
 
+/* settings: streak fairness */
+.ops-streak-card {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding: 20px 22px 18px;
+}
+.ops-streak-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.ops-streak-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ops-ink-head);
+}
+.ops-streak-intro {
+  margin: 5px 0 0;
+  max-width: 66ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ops-muted);
+}
+.ops-streak-badge {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ops-accent-tint-35);
+  background: var(--ops-accent-tint-10);
+  color: var(--ops-accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ops-streak-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-areas:
+    'zone grace'
+    'days window';
+  gap: 16px 22px;
+  align-items: start;
+}
+.ops-streak-zone {
+  grid-area: zone;
+}
+.ops-streak-days-field {
+  grid-area: days;
+}
+.ops-streak-grace {
+  grid-area: grace;
+}
+.ops-streak-window {
+  grid-area: window;
+}
+.ops-streak-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ops-streak-days-field legend {
+  float: none;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 0;
+}
+.ops-streak-card .ops-streak-input,
+.ops-streak-card .ops-streak-select {
+  width: 100%;
+  min-height: 44px;
+}
+.ops-streak-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.ops-streak-day {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 11px;
+  border: 1px solid var(--ops-line-strong);
+  background: var(--ops-fill);
+  color: var(--ops-muted-strong);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ops-streak-day:hover:not(.is-on) {
+    background: var(--ops-fill-3);
+    color: var(--ops-ink);
+  }
+}
+.ops-streak-day.is-on {
+  background: var(--ops-accent);
+  border-color: var(--ops-accent);
+  color: var(--ops-on-accent);
+}
+.ops-streak-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ops-muted);
+}
+.ops-streak-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ops-line-soft);
+}
+.ops-streak-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ops-ink-2);
+}
+.ops-streak-preview-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ops-muted);
+}
+.ops-streak-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ops-streak-reset,
+.ops-streak-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+.ops-streak-reset {
+  border: 1px solid var(--ops-line-strong);
+  background: transparent;
+  color: var(--ops-ink-2);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ops-streak-reset:hover:not(:disabled) {
+    background: var(--ops-fill);
+    color: var(--ops-ink);
+  }
+}
+.ops-streak-reset:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ops-streak-save {
+  appearance: none;
+  border: 1px solid var(--ops-accent);
+  background: var(--ops-accent);
+  color: var(--ops-on-accent);
+  font-weight: 700;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ops-streak-save:hover:not(:disabled) {
+    background: var(--ops-accent-hover);
+    border-color: var(--ops-accent-hover);
+  }
+}
+.ops-streak-save:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ops-streak-note {
+  min-height: 18px;
+  margin-top: -6px;
+}
+.ops-streak-note.is-error {
+  color: var(--ops-accent-ink);
+}
+@media (max-width: 820px) {
+  .ops-streak-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'zone'
+      'days'
+      'grace'
+      'window';
+    gap: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .ops-streak-card {
+    padding: 16px 14px 14px;
+    gap: 14px;
+    border-radius: 18px;
+  }
+  .ops-streak-days {
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+  }
+  .ops-streak-foot {
+    align-items: stretch;
+  }
+  .ops-streak-actions {
+    width: 100%;
+  }
+  .ops-streak-reset,
+  .ops-streak-save {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-streak-day,
+  .ops-streak-reset,
+  .ops-streak-save {
+    transition: none;
+  }
+}
+
 .ops-year-months .ops-months-wrap {
   display: block;
 }

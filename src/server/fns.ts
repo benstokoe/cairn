@@ -3,6 +3,7 @@ import { setResponseHeader } from '@tanstack/react-start/server'
 import { isExpiredSessionStatus } from '~/lib/auth'
 import { normalizeGoal, type RepoGoal } from '~/lib/goals'
 import { newRecords } from '~/lib/records'
+import { type StreakConfig, validateStreakConfig } from '~/lib/streak'
 import { clearAllTimeMemo, loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
 import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDashboard } from './dashboard'
 import { loadDigestNarrative } from './digest-narrative'
@@ -10,7 +11,14 @@ import { loadFlow } from './flow'
 import { GitHubApiError, listTrackedRepos, viewerLogin } from './github'
 import { loadMilestones } from './milestones'
 import { clearSessionCookie, currentSession, oauthConfig } from './session'
-import { preferenceFor, type RepoPreference, readSettings, setRepoPreference } from './settings'
+import {
+  preferenceFor,
+  type RepoPreference,
+  readSettings,
+  setRepoPreference,
+  setStreakSettings,
+  streakConfigFor,
+} from './settings'
 import { clearYearMemo, loadYear } from './year'
 
 export type DashboardResult = DashboardResultOf<DashboardData>
@@ -94,6 +102,7 @@ export type RepoSetting = {
 
 export type SettingsData = {
   repos: RepoSetting[]
+  streak: StreakConfig
 }
 
 async function loadSettings(token: string): Promise<SettingsData> {
@@ -104,6 +113,7 @@ async function loadSettings(token: string): Promise<SettingsData> {
     readSettings(login),
   ])
   return {
+    streak: streakConfigFor(store),
     repos: repos.map((repo) => {
       const preference = preferenceFor(store, repo.fullName)
       return {
@@ -157,6 +167,24 @@ export const saveRepoSettings = createServerFn({ method: 'POST' })
         hidden: Boolean(data.hidden),
         goal: goal ?? null,
       }
+    })
+  })
+
+export const saveStreakSettings = createServerFn({ method: 'POST' })
+  .validator(
+    (input: { timeZone: string; restDays: number[]; graceDays: number; graceWindowDays: number }) => input,
+  )
+  .handler(async ({ data }) => {
+    return guarded(async (token) => {
+      const validation = validateStreakConfig(data)
+      if (!validation.config) throw new Error(validation.error)
+      const login = await viewerLogin(token)
+      const config = await setStreakSettings(login, validation.config)
+      clearDashboardMemo()
+      clearAllTimeMemo()
+      clearYearMemo()
+      await clearDashboardSnapshot()
+      return config
     })
   })
 

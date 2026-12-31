@@ -1,4 +1,5 @@
-import { addDays, daysBetween } from './domain'
+import { addDays, daysBetween, timeZoneLabel } from './domain'
+import { DEFAULT_STREAK_CONFIG, type StreakConfig, streakRuns } from './streak'
 
 export type MilestoneKind = 'prs' | 'lines' | 'streak'
 
@@ -15,6 +16,7 @@ export type MilestonesInput = {
   earliestDay: string
   days: MilestoneDay[]
   streak: number
+  streakConfig?: StreakConfig
 }
 
 export type CrossedMilestone = {
@@ -39,6 +41,9 @@ export type Milestones = {
   earliestDay: string
   totals: { prs: number; lines: number }
   streak: number
+  timeZone: string
+  timeZoneLabel: string
+  streakConfig: StreakConfig
   crossed: CrossedMilestone[]
   next: Record<MilestoneKind, NextMilestone>
   nextUp: NextMilestone
@@ -67,21 +72,10 @@ function cumulativeCrossings(kind: 'prs' | 'lines', days: MilestoneDay[], today:
   return crossed
 }
 
-function streakCrossings(days: MilestoneDay[], today: string): CrossedMilestone[] {
+function streakCrossings(days: MilestoneDay[], today: string, config: StreakConfig): CrossedMilestone[] {
   const thresholds = MILESTONE_THRESHOLDS.streak
-  const worked = days
-    .filter((day) => day.day <= today && day.landedWork > 0)
-    .map((day) => day.day)
-    .sort()
-  const runs: { startDay: string; length: number }[] = []
-  for (const day of worked) {
-    const last = runs[runs.length - 1]
-    if (last && day === addDays(last.startDay, last.length)) {
-      last.length += 1
-    } else {
-      runs.push({ startDay: day, length: 1 })
-    }
-  }
+  const worked = days.filter((day) => day.day <= today && day.landedWork > 0).map((day) => day.day)
+  const runs = streakRuns(worked, today, config)
   const crossed: CrossedMilestone[] = []
   let index = 0
   for (const run of runs) {
@@ -90,7 +84,7 @@ function streakCrossings(days: MilestoneDay[], today: string): CrossedMilestone[
         id: `streak-${thresholds[index]}`,
         kind: 'streak',
         threshold: thresholds[index],
-        achievedDay: addDays(run.startDay, thresholds[index] - 1),
+        achievedDay: run.activeDays[thresholds[index] - 1],
       })
       index += 1
     }
@@ -125,6 +119,7 @@ function nextMilestone(
 
 export function milestonesFor(input: MilestonesInput): Milestones {
   const { today, earliestDay } = input
+  const streakConfig = input.streakConfig ?? DEFAULT_STREAK_CONFIG
   const prs = input.days.reduce((sum, day) => sum + day.landedWork, 0)
   const lines = input.days.reduce((sum, day) => sum + day.landedLines, 0)
   const elapsedDays = earliestDay <= today ? daysBetween(earliestDay, today).length : 1
@@ -132,7 +127,7 @@ export function milestonesFor(input: MilestonesInput): Milestones {
   const crossed = [
     ...cumulativeCrossings('prs', input.days, today),
     ...cumulativeCrossings('lines', input.days, today),
-    ...streakCrossings(input.days, today),
+    ...streakCrossings(input.days, today, streakConfig),
   ].sort(
     (a, b) =>
       a.achievedDay.localeCompare(b.achievedDay) ||
@@ -161,6 +156,9 @@ export function milestonesFor(input: MilestonesInput): Milestones {
     earliestDay,
     totals: { prs, lines },
     streak: input.streak,
+    timeZone: streakConfig.timeZone,
+    timeZoneLabel: timeZoneLabel(streakConfig.timeZone),
+    streakConfig,
     crossed,
     next,
     nextUp,

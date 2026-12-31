@@ -31,7 +31,7 @@ Lines added by **Landed Work**, excluding lockfiles, generated and snapshot file
 _Avoid_: LOC, lines written
 
 **Quiet Day**:
-A **Day** with no **Landed Work**. Shown as zero with a quiet message, never as a failure or a warning.
+A **Day** with no **Landed Work**. Shown as zero with a quiet message, never as a failure or a warning. A Quiet Day that is a **Rest Day** is skipped, and one covered by a **Grace Day** keeps a **Streak** alive; otherwise it breaks the Streak.
 _Avoid_: zero day, missed day, inactive day
 
 **Check-in**:
@@ -41,10 +41,26 @@ _Avoid_: streak freeze, check-in PR
 ### Time
 
 **Day**:
-A calendar day in Europe/London.
+A calendar day from midnight to midnight in the time zone set on **Settings** (default `Europe/London`). Every view buckets merges, Weeks, months and Streaks by this day boundary.
+
+**Active Day**:
+A **Day** with at least one **Landed Work**. Only Active Days count toward a **Streak** and appear as active days in totals, best-streak records, milestones and the year in review. Working on a **Rest Day** still makes it an Active Day; a **Grace Day** never counts as active.
+_Avoid_: worked day, streak day
+
+**Rest Day**:
+A day of the week configured on **Settings** (default Saturday and Sunday). Rest Days are skipped when counting a **Streak**: no work is expected and they neither break the run nor count as active. A Rest Day with Landed Work still counts as an Active Day.
+_Avoid_: weekend, off day
+
+**Grace Day**:
+One quiet non-rest **Day** covered by a **Streak**'s grace budget without breaking the run. Grace Days keep the Streak alive but never count as Active Days. The budget is `graceDays` per **Grace Window** (default one day per seven), and each new run starts with a fresh budget.
+_Avoid_: cheat day, free day, pass
+
+**Grace Window**:
+The Monday-anchored window of days over which the grace budget applies (default seven days, configurable from 1 to 30 on **Settings**). Each window gets its own budget; missed non-rest days consume grace within that window. A missed non-rest day with no grace left breaks the Streak and starts a new run.
+_Avoid_: grace period, allowance window
 
 **Streak**:
-Consecutive **Days** with **Landed Work**, ending today or yesterday. Any London **Day** with no **Landed Work** breaks the Streak: the run resets the next day at 1. A **Quiet Day** today does not yet break a run that reached yesterday. Streaks are uncapped and counted over all-time history.
+A run of **Active Days** with no unbridged **Quiet Day**, using the time zone, **Rest Days** and grace budget set on **Settings** (default `Europe/London`, Saturday and Sunday rest, one **Grace Day** per seven-day **Grace Window**). Rest Days are skipped, grace bridges a quiet non-rest day without counting as active, and a missed non-rest day without grace left breaks the run. A quiet today is pending and does not break the run or consume grace; trailing quiet non-rest days before today can use grace. Streaks are uncapped, counted over all-time history, and shared by Today, History, all-time, milestones, the year in review, the weekly digest, share cards, the badge, the JSON API and the iOS app.
 _Avoid_: streak count, streak run
 
 **Streak at Risk**:
@@ -172,4 +188,4 @@ _Avoid_: widget, banner
 The all-repos total, shown alongside the per-repo breakdown.
 
 **Settings**:
-The `/settings` page listing every **Tracked Repo** with its visibility switch, **Display Name** field and a "Use GitHub description" fill. Changes save immediately and persist per signed-in GitHub login in Workers KV (`CAIRN_KV`), with a local file fallback in dev.
+The `/settings` page listing every **Tracked Repo** with its visibility switch, **Display Name** field and goal editor, plus a Streak fairness form for the time zone, **Rest Days**, grace days and **Grace Window**. Repository changes save immediately; Streak fairness saves with "Save streak rules". Everything persists per signed-in GitHub login in Workers KV (`CAIRN_KV`), with a local file fallback in dev.

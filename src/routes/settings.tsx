@@ -4,11 +4,24 @@ import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import type { GoalMetric, GoalPeriod, RepoGoal } from '~/lib/goals'
 import { shareMeta } from '~/lib/meta'
 import {
+  DEFAULT_STREAK_CONFIG,
+  GRACE_DAYS_MAX,
+  GRACE_WINDOW_MAX,
+  GRACE_WINDOW_MIN,
+  type StreakConfig,
+  streakConfigCopy,
+  streakConfigSignature,
+  TIME_ZONE_ERROR,
+  validateStreakConfig,
+  WEEKDAY_LABELS,
+} from '~/lib/streak'
+import {
   type DashboardResultOf,
   errorMessage,
   type RepoSetting,
   type SettingsData,
   saveRepoSettings,
+  saveStreakSettings,
 } from '~/server/fns'
 import { requireSettings } from '~/server/guards'
 import goalsCss from '~/styles/goals.css?url'
@@ -18,7 +31,7 @@ export const Route = createFileRoute('/settings')({
   head: () => ({
     meta: shareMeta(
       'Settings',
-      'Choose which repositories appear in Cairn, what they are called, and their goals.',
+      'Choose which repositories appear in Cairn, what they are called, their goals, and how streaks are counted.',
     ),
     links: [
       { rel: 'stylesheet', href: opsCss },
@@ -37,10 +50,10 @@ function SettingsPage() {
   if (result.error !== null || result.data === null) {
     return <OpsError message={result.error ?? 'Not signed in'} active="settings" />
   }
-  return <SettingsView initial={result.data.repos} />
+  return <SettingsView initial={result.data.repos} initialStreak={result.data.streak} />
 }
 
-function SettingsView({ initial }: { initial: RepoSetting[] }) {
+function SettingsView({ initial, initialStreak }: { initial: RepoSetting[]; initialStreak: StreakConfig }) {
   const [repos, setRepos] = useState(initial)
   const update = (fullName: string, patch: Partial<RepoSetting>) => {
     setRepos((current) => current.map((repo) => (repo.fullName === fullName ? { ...repo, ...patch } : repo)))
@@ -62,8 +75,10 @@ function SettingsView({ initial }: { initial: RepoSetting[] }) {
       <p className="ops-settings-lede">
         Hidden repos drop out of Today, History, all-time, the weekly digest and totals. A display name
         replaces the GitHub repo name everywhere it appears. A goal sets a PR or landed-lines target per week
-        or month for that repo, shown on Today and the repo page.
+        or month for that repo, shown on Today and the repo page. Streak fairness sets the day boundary, rest
+        days and grace days used everywhere a streak appears.
       </p>
+      <StreakSettings initial={initialStreak} />
       {repos.length === 0 ? (
         <section className="ops-card ops-quiet ops-quiet-page">
           <p className="ops-quiet-title">No tracked repos</p>
@@ -83,6 +98,248 @@ function SettingsView({ initial }: { initial: RepoSetting[] }) {
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+
+function StreakSettings({ initial }: { initial: StreakConfig }) {
+  const headingId = useId()
+  const zoneId = useId()
+  const zoneHintId = useId()
+  const restHintId = useId()
+  const graceId = useId()
+  const graceHintId = useId()
+  const windowId = useId()
+  const windowHintId = useId()
+  const noteId = useId()
+  const [saved, setSaved] = useState(initial)
+  const [timeZone, setTimeZone] = useState(initial.timeZone)
+  const [restDays, setRestDays] = useState(initial.restDays)
+  const [graceDays, setGraceDays] = useState(initial.graceDays)
+  const [graceWindow, setGraceWindow] = useState(String(initial.graceWindowDays))
+  const [state, setState] = useState<SaveState>('idle')
+  const [error, setError] = useState<string | null>(null)
+
+  const trimmedWindow = graceWindow.trim()
+  const draft = {
+    timeZone,
+    restDays,
+    graceDays,
+    graceWindowDays: /^\d+$/.test(trimmedWindow) ? Number(trimmedWindow) : Number.NaN,
+  }
+  const validation = validateStreakConfig(draft)
+  const draftConfig = validation.config
+  const dirty = draftConfig === null || streakConfigSignature(draftConfig) !== streakConfigSignature(saved)
+  const atDefaults =
+    timeZone.trim() === DEFAULT_STREAK_CONFIG.timeZone &&
+    restDays.length === DEFAULT_STREAK_CONFIG.restDays.length &&
+    DEFAULT_STREAK_CONFIG.restDays.every((day) => restDays.includes(day)) &&
+    graceDays === DEFAULT_STREAK_CONFIG.graceDays &&
+    trimmedWindow === String(DEFAULT_STREAK_CONFIG.graceWindowDays)
+  const note =
+    state === 'saving'
+      ? 'Saving…'
+      : state === 'error'
+        ? error
+        : (validation.error ?? (state === 'saved' && !dirty ? 'Saved' : ''))
+  const noteIsAlert = Boolean(note) && note !== 'Saving…' && note !== 'Saved'
+
+  function touch() {
+    if (state !== 'idle') setState('idle')
+    if (error !== null) setError(null)
+  }
+
+  function toggleDay(day: number) {
+    touch()
+    setRestDays((current) =>
+      current.includes(day)
+        ? current.filter((candidate) => candidate !== day)
+        : [...current, day].sort((a, b) => a - b),
+    )
+  }
+
+  function resetToDefaults() {
+    touch()
+    setTimeZone(DEFAULT_STREAK_CONFIG.timeZone)
+    setRestDays([...DEFAULT_STREAK_CONFIG.restDays])
+    setGraceDays(DEFAULT_STREAK_CONFIG.graceDays)
+    setGraceWindow(String(DEFAULT_STREAK_CONFIG.graceWindowDays))
+  }
+
+  function apply(config: StreakConfig) {
+    setSaved(config)
+    setTimeZone(config.timeZone)
+    setRestDays(config.restDays)
+    setGraceDays(config.graceDays)
+    setGraceWindow(String(config.graceWindowDays))
+  }
+
+  async function save() {
+    if (!draftConfig || state === 'saving' || !dirty) return
+    setState('saving')
+    setError(null)
+    try {
+      const result = await saveStreakSettings({ data: draftConfig })
+      if (result.error !== null) throw new Error(result.error)
+      if (result.data === null) throw new Error('Not signed in.')
+      apply(result.data)
+      setState('saved')
+    } catch (cause) {
+      setError(errorMessage(cause))
+      setState('error')
+    }
+  }
+
+  return (
+    <form
+      className="ops-card ops-streak-card"
+      aria-labelledby={headingId}
+      onSubmit={(event) => {
+        event.preventDefault()
+        void save()
+      }}
+    >
+      <header className="ops-streak-head">
+        <div>
+          <h2 id={headingId} className="ops-streak-title">
+            Streak fairness
+          </h2>
+          <p className="ops-streak-intro">
+            One rule set for every streak in Cairn. Rest days pause the streak without counting as active, and
+            grace days bridge a quiet non-rest day without counting as active.
+          </p>
+        </div>
+        <span className="ops-streak-badge">Active days only</span>
+      </header>
+      <div className="ops-streak-grid">
+        <div className="ops-streak-field ops-streak-zone">
+          <label className="ops-field-label" htmlFor={zoneId}>
+            Time zone
+          </label>
+          <input
+            id={zoneId}
+            className="ops-input ops-streak-input"
+            type="text"
+            value={timeZone}
+            placeholder="Europe/London"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={validation.error === TIME_ZONE_ERROR ? true : undefined}
+            aria-describedby={`${zoneHintId} ${noteId}`}
+            onChange={(event) => {
+              touch()
+              setTimeZone(event.target.value)
+            }}
+          />
+          <p id={zoneHintId} className="ops-streak-hint">
+            IANA name such as Europe/London or America/New_York. The day boundary is midnight here.
+          </p>
+        </div>
+        <fieldset className="ops-streak-field ops-streak-days-field" aria-describedby={restHintId}>
+          <legend className="ops-field-label">Rest days</legend>
+          <div className="ops-streak-days">
+            {WEEKDAY_LABELS.map((label, day) => {
+              const selected = restDays.includes(day)
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className={`ops-streak-day${selected ? ' is-on' : ''}`}
+                  aria-pressed={selected}
+                  onClick={() => toggleDay(day)}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+          <p id={restHintId} className="ops-streak-hint">
+            Skipped without breaking the streak. Working a rest day still counts as active.
+          </p>
+        </fieldset>
+        <div className="ops-streak-field ops-streak-grace">
+          <label className="ops-field-label" htmlFor={graceId}>
+            Grace days
+          </label>
+          <select
+            id={graceId}
+            className="ops-select ops-streak-select"
+            value={graceDays}
+            aria-describedby={`${graceHintId} ${noteId}`}
+            onChange={(event) => {
+              touch()
+              setGraceDays(Number(event.target.value))
+            }}
+          >
+            {Array.from({ length: GRACE_DAYS_MAX + 1 }, (_, value) => (
+              <option key={value} value={value}>
+                {value === 0 ? '0 · none' : `${value} ${value === 1 ? 'day' : 'days'}`}
+              </option>
+            ))}
+          </select>
+          <p id={graceHintId} className="ops-streak-hint">
+            Quiet non-rest days allowed per window. Grace keeps the streak alive and never counts as active.
+          </p>
+        </div>
+        <div className="ops-streak-field ops-streak-window">
+          <label className="ops-field-label" htmlFor={windowId}>
+            Grace window
+          </label>
+          <input
+            id={windowId}
+            className="ops-input ops-streak-input"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={graceWindow}
+            placeholder={String(DEFAULT_STREAK_CONFIG.graceWindowDays)}
+            autoComplete="off"
+            aria-invalid={
+              validation.error !== null && validation.error !== TIME_ZONE_ERROR ? true : undefined
+            }
+            aria-describedby={`${windowHintId} ${noteId}`}
+            onChange={(event) => {
+              touch()
+              setGraceWindow(event.target.value.replace(/[^0-9]/g, '').slice(0, 2))
+            }}
+          />
+          <p id={windowHintId} className="ops-streak-hint">
+            {GRACE_WINDOW_MIN} to {GRACE_WINDOW_MAX} days, Monday-anchored. Each window gets a fresh grace
+            budget.
+          </p>
+        </div>
+      </div>
+      <div className="ops-streak-foot">
+        <p className="ops-streak-preview">
+          <span className="ops-streak-preview-label">Streak rule</span>
+          <span>Active days only · {streakConfigCopy(draftConfig ?? saved)}</span>
+        </p>
+        <div className="ops-streak-actions">
+          <button
+            className="ops-ghost-btn ops-streak-reset"
+            type="button"
+            disabled={atDefaults || state === 'saving'}
+            onClick={resetToDefaults}
+          >
+            Reset to defaults
+          </button>
+          <button
+            className="ops-streak-save"
+            type="submit"
+            disabled={draftConfig === null || !dirty || state === 'saving'}
+          >
+            Save streak rules
+          </button>
+        </div>
+      </div>
+      <p
+        id={noteId}
+        className={`ops-setting-note ops-streak-note${noteIsAlert ? ' is-error' : ''}`}
+        role={noteIsAlert ? 'alert' : 'status'}
+      >
+        {note}
+      </p>
+    </form>
+  )
+}
 
 function RepoRow({
   repo,

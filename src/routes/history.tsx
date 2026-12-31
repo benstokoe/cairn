@@ -11,7 +11,6 @@ import {
   formatWeekLabel,
   plural,
   repoSlug,
-  TIME_ZONE_LABEL,
   weekStart,
 } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
@@ -78,7 +77,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
         <div className="ops-title-wrap">
           <h1 className="ops-title">History</h1>
           <span className="ops-date">
-            12 weeks to {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
+            12 weeks to {formatDayLabel(data.today)} · {data.timeZoneLabel}
           </span>
         </div>
         <nav className="ops-toggle" aria-label="History range">
@@ -131,7 +130,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
               {selectedWeekTop.length > 0 ? (
                 <div className="ops-day-pills">
                   <span className="ops-week-label">Biggest merges that week</span>
-                  <MergePills prs={selectedWeekTop} />
+                  <MergePills prs={selectedWeekTop} timeZone={data.timeZone} />
                 </div>
               ) : null}
             </div>
@@ -150,7 +149,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                 </div>
               </div>
               <div className="ops-day-pills">
-                <MergePills prs={selectedDay.prs.slice(0, DAY_PILL_LIMIT)} />
+                <MergePills prs={selectedDay.prs.slice(0, DAY_PILL_LIMIT)} timeZone={data.timeZone} />
                 {selectedDay.prs.length > DAY_PILL_LIMIT ? (
                   <Link
                     className="ops-more"

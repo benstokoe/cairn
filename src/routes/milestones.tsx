@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { MilestonesView } from '~/components/ops/Milestones'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
-import { formatDayLabel, TIME_ZONE_LABEL } from '~/lib/domain'
+import { formatDayLabel } from '~/lib/domain'
 import { shareMeta } from '~/lib/meta'
 import { requireMilestones } from '~/server/guards'
 import milestonesCss from '~/styles/milestones.css?url'
@@ -38,7 +38,7 @@ function MilestonesPage() {
         <div className="ops-title-wrap">
           <h1 className="ops-title">Milestones</h1>
           <span className="ops-date">
-            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · {TIME_ZONE_LABEL}
+            {formatDayLabel(data.earliestDay)} – {formatDayLabel(data.today)} · {data.timeZoneLabel}
           </span>
         </div>
       </header>

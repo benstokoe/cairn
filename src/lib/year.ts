@@ -1,4 +1,5 @@
-import { addDays, type RepoSource, toDayString } from './domain'
+import { addDays, type RepoSource, timeZoneLabel, toDayString } from './domain'
+import { DEFAULT_STREAK_CONFIG, type StreakConfig, streakRuns } from './streak'
 
 export type YearPullInput = {
   repo: string
@@ -45,6 +46,9 @@ export type YearData = {
   topRepo: YearRepo | null
   bestStreak: number
   activeDays: number
+  timeZone: string
+  timeZoneLabel: string
+  streakConfig: StreakConfig
 }
 
 function monthLabel(year: number, month: number): string {
@@ -53,7 +57,14 @@ function monthLabel(year: number, month: number): string {
   )
 }
 
-export function summarizeYear(year: number, today: string, pulls: YearPullInput[]): YearData {
+export function summarizeYear(
+  year: number,
+  today: string,
+  pulls: YearPullInput[],
+  options: { streakConfig?: StreakConfig; timeZone?: string } = {},
+): YearData {
+  const config = options.streakConfig ?? DEFAULT_STREAK_CONFIG
+  const timeZone = options.timeZone ?? config.timeZone
   const startDay = `${year}-01-01`
   const isCurrentYear = today.startsWith(`${year}-`)
   const endDay = isCurrentYear ? today : `${year}-12-31`
@@ -76,7 +87,7 @@ export function summarizeYear(year: number, today: string, pulls: YearPullInput[
   let landedWork = 0
   let landedLines = 0
   for (const pull of pulls) {
-    const day = toDayString(new Date(pull.mergedAt))
+    const day = toDayString(new Date(pull.mergedAt), timeZone)
     if (!day.startsWith(prefix) || day > today || day > endDay) continue
     landedWork += 1
     landedLines += pull.landedLines
@@ -134,14 +145,9 @@ export function summarizeYear(year: number, today: string, pulls: YearPullInput[
     }
   }
 
-  let bestStreak = 0
-  let run = 0
-  let previous: string | null = null
-  for (const day of [...dayMap.keys()].sort()) {
-    run = previous !== null && addDays(previous, 1) === day ? run + 1 : 1
-    if (run > bestStreak) bestStreak = run
-    previous = day
-  }
+  const asOf = today <= endDay ? today : endDay
+  const runs = streakRuns([...dayMap.keys()], asOf, config)
+  const bestStreak = runs.reduce((best, run) => Math.max(best, run.length), 0)
 
   return {
     generatedAt: new Date().toISOString(),
@@ -159,5 +165,8 @@ export function summarizeYear(year: number, today: string, pulls: YearPullInput[
     topRepo: repoTotals[0] ?? null,
     bestStreak,
     activeDays: dayMap.size,
+    timeZone,
+    timeZoneLabel: timeZoneLabel(timeZone),
+    streakConfig: config,
   }
 }
