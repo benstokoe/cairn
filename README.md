@@ -28,6 +28,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **Per-repo goals** — each tracked repo can carry a goal of PRs merged or landed lines per week or month, set in Settings. Today shows a Per-repo goals card, a repo's page shows its own goal card, and goal cards on Today and the repo page carry a goal line ("12 of 20 PRs this week"). Goals persist per signed-in GitHub login in Workers KV alongside the other Settings (see [GLOSSARY.md](GLOSSARY.md)).
 - **Share cards** — server-rendered 1200×630 PNGs at `/share/today.png`, `/share/week.png` and `/year/<YYYY>.png` in the Ops palette, plus Open Graph/Twitter tags so links preview with the card. Cards show totals only, never PR titles or repo names.
 - **README badge** — a public shields.io-style SVG at `/badge.svg` showing today's merged PRs (`?stat=prs`, the default) or the current streak (`?stat=streak`), in the Ops palette and crisp in light and dark. Reads the warm snapshot, so it renders without signing in once the dashboard has been opened signed in once.
+- **README cards** — two public 800×208 SVG stat cards at `/card/streak.svg` and `/card/alltime.svg` in the Ops palette and crisp in light and dark. The streak card shows the current streak with longest streak, active days and today's PRs; the all-time card shows all-time PRs merged, landed lines, active days and repos. Read the warm snapshot like the badge and show `—` when cold.
 - **Compare** — `/compare` puts two months side by side: PRs merged, landed lines, repos with work and active days, with a per-repo breakdown and green/red deltas from A to B. Pick any two months, swap them, and the choice lives in the URL (`/compare?a=2026-10-01..2026-10-31&b=2026-11-01..2026-11-30`). Computed from the all-time snapshot Cairn already holds, clipped to the history it has.
 - **Weekly digest** — `/digest` shows last week's numbers; `bun run digest` renders the same digest as text/HTML and emails it through Resend when configured.
 - **iPhone push notifications** — the SwiftUI client registers its APNs device token per signed-in GitHub login in Workers KV, and an hourly cron sends alerts for a met weekly or per-repo goal, a new record, a crossed milestone, or a streak still open after 20:00 London. Tapping a notification opens Today, Records, Milestones or Settings. It reuses the same goal, record, milestone and streak rules as the app and is inert until APNs credentials are set (see [GLOSSARY.md](GLOSSARY.md)).
@@ -45,7 +46,7 @@ Stills from the SwiftUI glance client:
 | -------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
 | ![iOS Today](docs/screenshots/ios-today.png) | ![iOS History](docs/screenshots/ios-history.png) | ![iOS quiet day](docs/screenshots/ios-history-quiet.png) |
 
-## README badge
+## README badge and cards
 
 A live SVG badge for `/badge.svg`, public and cached (`max-age=300`). `stat` chooses the number; it defaults to `prs`.
 
@@ -60,6 +61,22 @@ Markdown snippets (use the deployed origin in place of `http://127.0.0.1:5173`):
 ```
 
 The badge reads the same warm snapshot as the share cards, so it works without auth; if the snapshot is cold it renders a `—` placeholder instead of a number. Its styling switches on `prefers-color-scheme`, so it stays legible on light and dark GitHub themes.
+
+### README cards
+
+Two larger 800×208 SVG cards for README headers and project pages, public and cached (`max-age=300`):
+
+- `/card/streak.svg` — the current **Streak**, plus longest streak, active days and today's PRs.
+- `/card/alltime.svg` — all-time PRs merged, landed lines, active days and repos, counted across every merged pull Cairn has seen.
+
+Markdown snippets:
+
+```md
+![Cairn streak card](https://cairn.benstokoe-cairn.workers.dev/card/streak.svg)
+![Cairn all-time card](https://cairn.benstokoe-cairn.workers.dev/card/alltime.svg)
+```
+
+The cards read the same warm snapshot as the badge and share cards, so they work without auth; a cold snapshot (or an older snapshot with no all-time totals) renders a `—` placeholder and a warm-up caption. Their styling switches on `prefers-color-scheme` and keeps the main number and labels legible at smaller README widths.
 
 ## Run
 

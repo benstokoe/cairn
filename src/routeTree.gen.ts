@@ -25,6 +25,7 @@ import { Route as ApiTodayRouteImport } from './routes/api/today'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthLogoutRouteImport } from './routes/auth/logout'
+import { Route as CardKindRouteImport } from './routes/card/$kind'
 import { Route as DayDayRouteImport } from './routes/day.$day'
 import { Route as DesignIndexRouteImport } from './routes/design/index'
 import { Route as DesignARouteImport } from './routes/design/a'
@@ -120,6 +121,11 @@ const AuthLogoutRoute = AuthLogoutRouteImport.update({
   path: '/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CardKindRoute = CardKindRouteImport.update({
+  id: '/card/$kind',
+  path: '/card/$kind',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DayDayRoute = DayDayRouteImport.update({
   id: '/day/$day',
   path: '/day/$day',
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/card/$kind': typeof CardKindRoute
   '/day/$day': typeof DayDayRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/card/$kind': typeof CardKindRoute
   '/day/$day': typeof DayDayRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
@@ -273,6 +281,7 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/card/$kind': typeof CardKindRoute
   '/day/$day': typeof DayDayRoute
   '/design/a': typeof DesignARoute
   '/design/b': typeof DesignBRoute
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/card/$kind'
     | '/day/$day'
     | '/design/a'
     | '/design/b'
@@ -339,6 +349,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/card/$kind'
     | '/day/$day'
     | '/design/a'
     | '/design/b'
@@ -371,6 +382,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/card/$kind'
     | '/day/$day'
     | '/design/a'
     | '/design/b'
@@ -404,6 +416,7 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthLogoutRoute: typeof AuthLogoutRoute
+  CardKindRoute: typeof CardKindRoute
   DayDayRoute: typeof DayDayRoute
   DesignARoute: typeof DesignARoute
   DesignBRoute: typeof DesignBRoute
@@ -534,6 +547,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/card/$kind': {
+      id: '/card/$kind'
+      path: '/card/$kind'
+      fullPath: '/card/$kind'
+      preLoaderRoute: typeof CardKindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/day/$day': {
       id: '/day/$day'
       path: '/day/$day'
@@ -652,6 +672,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthLogoutRoute: AuthLogoutRoute,
+  CardKindRoute: CardKindRoute,
   DayDayRoute: DayDayRoute,
   DesignARoute: DesignARoute,
   DesignBRoute: DesignBRoute,
