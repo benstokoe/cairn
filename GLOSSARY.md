@@ -64,11 +64,14 @@ A single **Day**'s page: every merged pull request that Day, grouped by repo, re
 **Repo View**:
 A single **Tracked Repo**'s pages: all-time totals, weeks, and its pull requests grouped by day.
 
+**Year in Review**:
+The `/year/<YYYY>` page: the calendar year's PRs, landed lines, repos, best day, best month, top repo, best streak and active days, plus a month-by-month chart and a per-repo breakdown. For the current year it covers 1 Jan up to today; its share card is `/year/<YYYY>.png`, rendered on demand for signed-in users.
+
 **Weekly Digest**:
 Last Monday-to-Sunday week's numbers — PRs, lines, repos, best day and streak — shown at `/digest`, in the email from `bun run digest`, and in the weekly share card.
 
 **Share Card**:
-A server-rendered PNG of today's or this week's totals (`/share/today.png`, `/share/week.png`) in the Ops palette, used for link previews.
+A server-rendered PNG of today's, this week's or the year's totals (`/share/today.png`, `/share/week.png`, `/year/<YYYY>.png`) in the Ops palette, used for link previews.
 
 **Overall**:
 The all-repos total, shown alongside the per-repo breakdown.

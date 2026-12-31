@@ -30,6 +30,7 @@ import { Route as DesignERouteImport } from './routes/design/e'
 import { Route as DesignFRouteImport } from './routes/design/f'
 import { Route as RepoNameRouteImport } from './routes/repo.$name'
 import { Route as ShareKindRouteImport } from './routes/share/$kind'
+import { Route as YearYearRouteImport } from './routes/year.$year'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -136,6 +137,11 @@ const ShareKindRoute = ShareKindRouteImport.update({
   path: '/share/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
+const YearYearRoute = YearYearRouteImport.update({
+  id: '/year/$year',
+  path: '/year/$year',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/design/f': typeof DesignFRoute
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
+  '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
 }
 export interface FileRoutesByTo {
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/design/f': typeof DesignFRoute
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
+  '/year/$year': typeof YearYearRoute
   '/design': typeof DesignIndexRoute
 }
 export interface FileRoutesById {
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/design/f': typeof DesignFRoute
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
+  '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
 }
 export interface FileRouteTypes {
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
     | '/design/f'
     | '/repo/$name'
     | '/share/$kind'
+    | '/year/$year'
     | '/design/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -253,6 +263,7 @@ export interface FileRouteTypes {
     | '/design/f'
     | '/repo/$name'
     | '/share/$kind'
+    | '/year/$year'
     | '/design'
   id:
     | '__root__'
@@ -276,6 +287,7 @@ export interface FileRouteTypes {
     | '/design/f'
     | '/repo/$name'
     | '/share/$kind'
+    | '/year/$year'
     | '/design/'
   fileRoutesById: FileRoutesById
 }
@@ -300,6 +312,7 @@ export interface RootRouteChildren {
   DesignFRoute: typeof DesignFRoute
   RepoNameRoute: typeof RepoNameRoute
   ShareKindRoute: typeof ShareKindRoute
+  YearYearRoute: typeof YearYearRoute
   DesignIndexRoute: typeof DesignIndexRoute
 }
 
@@ -452,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareKindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/year/$year': {
+      id: '/year/$year'
+      path: '/year/$year'
+      fullPath: '/year/$year'
+      preLoaderRoute: typeof YearYearRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -476,6 +496,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignFRoute: DesignFRoute,
   RepoNameRoute: RepoNameRoute,
   ShareKindRoute: ShareKindRoute,
+  YearYearRoute: YearYearRoute,
   DesignIndexRoute: DesignIndexRoute,
 }
 export const routeTree = rootRouteImport
