@@ -9,6 +9,7 @@ type CachedOptions = {
   ttlMs: number
   staleWhileRevalidate?: boolean
   maxAgeMs?: number
+  forceRefresh?: boolean
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>()
@@ -125,6 +126,7 @@ function refresh<T>(key: string, fetcher: () => Promise<T>, maxAgeMs: number): P
 
 export async function cached<T>(key: string, opts: CachedOptions, fetcher: () => Promise<T>): Promise<T> {
   const maxAgeMs = opts.maxAgeMs ?? opts.ttlMs * 24
+  if (opts.forceRefresh) return refresh(key, fetcher, maxAgeMs)
   const entry = await readEntry<T>(key)
   const age = entry ? Date.now() - entry.storedAt : Infinity
 

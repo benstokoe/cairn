@@ -161,12 +161,17 @@ async function fetchRepo(fullName: string, token: string): Promise<RepoInfo> {
 export async function listTrackedRepos(
   token: string,
   now = new Date(),
-  options: { includeHidden?: boolean } = {},
+  options: { includeHidden?: boolean; forceRefresh?: boolean } = {},
 ): Promise<RepoInfo[]> {
   const config = await readConfig()
   const owned = await cached(
     `repos:${config.githubUser}`,
-    { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    {
+      ttlMs: REPO_TTL,
+      staleWhileRevalidate: true,
+      maxAgeMs: PERSISTENT_MAX_AGE,
+      forceRefresh: options.forceRefresh,
+    },
     () => fetchOwnedRepos(config.githubUser, token),
   )
   const cutoff = now.getTime() - config.trackedWindowDays * 24 * 60 * 60 * 1000
@@ -181,7 +186,12 @@ export async function listTrackedRepos(
     try {
       const repo = await cached(
         `repo:${key}`,
-        { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+        {
+          ttlMs: REPO_TTL,
+          staleWhileRevalidate: true,
+          maxAgeMs: PERSISTENT_MAX_AGE,
+          forceRefresh: options.forceRefresh,
+        },
         () => fetchRepo(fullName, token),
       )
       tracked.set(key, repo)
@@ -286,10 +296,10 @@ async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPu
   return pulls
 }
 
-function repoMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
+function repoMergedPulls(repo: RepoInfo, token: string, forceRefresh = false): Promise<MergedPull[]> {
   return cached(
     `pulls:${repo.fullName}`,
-    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE, forceRefresh },
     () => fetchMergedPulls(repo, token),
   )
 }
@@ -299,8 +309,13 @@ function namedFor(repo: RepoInfo, pulls: MergedPull[]): MergedPull[] {
   return pulls.map((pull) => ({ ...pull, repoName: repo.displayName }))
 }
 
-export async function listMergedPrs(repo: RepoInfo, sinceIso: string, token: string): Promise<MergedPull[]> {
-  const pulls = await repoMergedPulls(repo, token)
+export async function listMergedPrs(
+  repo: RepoInfo,
+  sinceIso: string,
+  token: string,
+  forceRefresh = false,
+): Promise<MergedPull[]> {
+  const pulls = await repoMergedPulls(repo, token, forceRefresh)
   return namedFor(
     repo,
     pulls.filter((pull) => pull.mergedAt >= sinceIso),

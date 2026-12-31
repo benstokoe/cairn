@@ -93,6 +93,10 @@ A server-rendered PNG of today's, this week's or the year's totals (`/share/toda
 Public shields.io-style SVG at `/badge.svg` showing today's **Landed Work** or the **Streak** (`?stat=prs` default, `?stat=streak`), rendered from the warm snapshot so it needs no auth. Shows `—` when the snapshot is cold.
 _Avoid_: shield, sticker
 
+**Nightly Snapshot**:
+The scheduled Cloudflare Worker run (`0 3 * * *`, 03:00 UTC daily) that rebuilds the warm dashboard snapshot using the signed-in GitHub token stored in Workers KV, so **Badge**, **Share Card**s and goals stay warm without a visit. Until a sign-in has stored a token, the run skips and the snapshot stays cold.
+_Avoid_: cron job, cache warm, scheduled refresh
+
 **Overall**:
 The all-repos total, shown alongside the per-repo breakdown.
 

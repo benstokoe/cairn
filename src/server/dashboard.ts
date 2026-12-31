@@ -68,16 +68,22 @@ export function clearDashboardMemo(): void {
   memorySnapshot = null
 }
 
-export async function loadDashboard(token: string, now = new Date()): Promise<DashboardData> {
+export async function loadDashboard(
+  token: string,
+  now = new Date(),
+  options: { forceRefresh?: boolean } = {},
+): Promise<DashboardData> {
   const today = toDayString(now)
   if (memo && memo.today === today && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
 
   const gridStart = addDays(weekStart(today), -7 * (HISTORY_WEEKS - 1))
   const sinceIso = startOfDayUtc(gridStart).toISOString()
-  const repos = await listTrackedRepos(token, now)
+  const repos = await listTrackedRepos(token, now, { forceRefresh: options.forceRefresh })
 
   const buckets = new Map<string, PrSummary[]>()
-  const pullLists = await Promise.all(repos.map((repo) => listMergedPrs(repo, sinceIso, token)))
+  const pullLists = await Promise.all(
+    repos.map((repo) => listMergedPrs(repo, sinceIso, token, options.forceRefresh)),
+  )
   for (const pulls of pullLists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt))
@@ -203,7 +209,7 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
 }
 
 const SNAPSHOT_KEY = 'dashboard-snapshot'
-const SNAPSHOT_MAX_AGE = 24 * 60 * 60 * 1000
+const SNAPSHOT_MAX_AGE = 2 * 24 * 60 * 60 * 1000
 
 let memorySnapshot: DashboardData | null = null
 

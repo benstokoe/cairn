@@ -28,7 +28,7 @@ function isKv(value: unknown): value is KvStore {
   )
 }
 
-async function kvStore(): Promise<KvStore | null> {
+export async function kvStore(): Promise<KvStore | null> {
   try {
     const fromProcess = (process.env as Record<string, unknown> | undefined)?.CAIRN_KV
     if (isKv(fromProcess)) return fromProcess

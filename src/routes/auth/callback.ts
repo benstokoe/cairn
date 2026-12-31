@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { parseCookies, STATE_COOKIE } from '~/lib/auth'
+import { recordGitHubToken } from '~/server/github-token'
 import { exchangeCodeForToken } from '~/server/oauth'
 import {
   callbackUrl,
@@ -45,6 +46,14 @@ export const Route = createFileRoute('/auth/callback')({
           return fail('exchange')
         }
         if (!token) return fail('token')
+        try {
+          await recordGitHubToken(token)
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          console.warn(
+            `cairn: could not store GitHub token for nightly snapshot: ${message.split(token).join('[redacted]')}`,
+          )
+        }
 
         const headers = new Headers()
         if (state.endsWith('.app')) {

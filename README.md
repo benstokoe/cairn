@@ -18,7 +18,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **History** — a 12-week day grid you can click, per-day merged PRs, weekly bars, and a per-repo breakdown of the window.
 - **GitHub only** — every merged pull request into a tracked repo's default branch counts as landed work; lines added by those PRs (excluding lockfiles, generated files and snapshots) are the receipt. Every landed PR counts, whoever or whatever authored it.
 - **One API** — the site is the dashboard of record; the JSON API at `/api/today` and `/api/history` feeds it and other clients.
-- **Sign in with GitHub** — the site is single-user and private: `/login` starts a GitHub OAuth flow, `/auth/callback` exchanges the code for a token stored only in a signed, httpOnly session cookie, and signing out clears it. Pages redirect to `/login` when signed out; `/api/*` returns 401.
+- **Sign in with GitHub** — the site is single-user and private: `/login` starts a GitHub OAuth flow, `/auth/callback` exchanges the code for a token stored in a signed, httpOnly session cookie and in Workers KV (`cairn:github-token`) so the nightly snapshot can refresh with it; signing out clears the cookie. Pages redirect to `/login` when signed out; `/api/*` returns 401.
 - **Deeper history** — History keeps 12 weeks as the default and adds **All time** (personal bests, month-by-month totals and repo shares). Personal bests cover the best day by PRs, best day by landed lines, best week, best month and longest streak, all computed from every merge Cairn has seen. Click a repo for its own page (`/repo/<name>`), or a day for every PR merged that day (`/day/<YYYY-MM-DD>`).
 - **Personal bests** — `/all-time` shows a Personal bests card (best day by PRs and by landed lines, best week, best month, longest streak). Today shows a subtle "New record" callout when today or this week strictly beats a best from earlier history; ties and the first day of history claim nothing (see [GLOSSARY.md](GLOSSARY.md)).
 - **Year in review** — `/year/<YYYY>` rolls the calendar year up into PRs, landed lines, repos, best day, best month, top repo, best streak and active days, with a month-by-month chart and per-repo shares, plus a 1200×630 share card at `/year/<YYYY>.png`.
@@ -26,6 +26,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **Weekly goal + streak** — Today shows weekly progress against `weeklyGoalPrs` ("18 of 20 PRs"). A streak is consecutive London days with landed work, uncapped; a quiet day breaks it (see [GLOSSARY.md](GLOSSARY.md)).
 - **Per-repo goals** — each tracked repo can carry a goal of PRs merged or landed lines per week or month, set in Settings. Today shows a Per-repo goals card, a repo's page shows its own goal card, and goal cards on Today and the repo page carry a goal line ("12 of 20 PRs this week"). Goals persist per signed-in GitHub login in Workers KV alongside the other Settings (see [GLOSSARY.md](GLOSSARY.md)).
 - **Share cards** — server-rendered 1200×630 PNGs at `/share/today.png`, `/share/week.png` and `/year/<YYYY>.png` in the Ops palette, plus Open Graph/Twitter tags so links preview with the card. Cards show totals only, never PR titles or repo names.
+- **Nightly snapshot** — a Cloudflare cron (`0 3 * * *`, 03:00 UTC daily) rebuilds the dashboard snapshot from the stored GitHub token so `/badge.svg`, share cards and goals stay warm without a visit. Skips quietly until someone signs in once.
 - **README badge** — a public shields.io-style SVG at `/badge.svg` showing today's merged PRs (`?stat=prs`, the default) or the current streak (`?stat=streak`), in the Ops palette and crisp in light and dark. Reads the warm snapshot, so it renders without signing in once the dashboard has been opened signed in once.
 - **Compare** — `/compare` puts two months side by side: PRs merged, landed lines, repos with work and active days, with a per-repo breakdown and green/red deltas from A to B. Pick any two months, swap them, and the choice lives in the URL (`/compare?a=2026-10-01..2026-10-31&b=2026-11-01..2026-11-30`). Computed from the all-time snapshot Cairn already holds, clipped to the history it has.
 - **Weekly digest** — `/digest` shows last week's numbers; `bun run digest` renders the same digest as text/HTML and emails it through Resend when configured.
@@ -57,7 +58,7 @@ Markdown snippets (use the deployed origin in place of `http://127.0.0.1:5173`):
 ![Cairn streak](https://cairn.benstokoe-cairn.workers.dev/badge.svg?stat=streak)
 ```
 
-The badge reads the same warm snapshot as the share cards, so it works without auth; if the snapshot is cold it renders a `—` placeholder instead of a number. Its styling switches on `prefers-color-scheme`, so it stays legible on light and dark GitHub themes.
+The badge reads the same warm snapshot as the share cards, so it works without auth; if the snapshot is cold it renders a `—` placeholder instead of a number. The nightly cron rebuilds that snapshot at 03:00 UTC using the GitHub token saved on sign-in. Its styling switches on `prefers-color-scheme`, so it stays legible on light and dark GitHub themes.
 
 ## Run
 
@@ -93,7 +94,7 @@ Or with a token: `CLOUDFLARE_API_TOKEN=... bun run deploy`.
 
 After the first deploy, add the worker URL as the GitHub OAuth App's Authorization callback URL: `https://<worker-host>/auth/callback` (and Homepage URL to the worker origin). Set `CAIRN_PUBLIC_URL` in `wrangler.jsonc` `vars` (or rebuild with `VITE_CAIRN_PUBLIC_URL`) so Open Graph image links point at the deployed origin.
 
-Settings are stored in the `CAIRN_KV` Workers KV namespace (one key per signed-in GitHub login, `cairn:settings:<login>`) bound in `wrangler.jsonc`. Create it once with `bunx wrangler kv namespace create CAIRN_KV` and paste the id into the `kv_namespaces` binding. Values survive deploys; `wrangler dev` uses the same binding locally.
+Settings are stored in the `CAIRN_KV` Workers KV namespace (one key per signed-in GitHub login, `cairn:settings:<login>`) bound in `wrangler.jsonc`. The latest successful sign-in also stores the GitHub token there as `cairn:github-token` (`{ "token": "...", "recordedAt": "..." }`) for the nightly snapshot cron; values survive deploys and `wrangler dev` uses the same binding locally. Create the namespace once with `bunx wrangler kv namespace create CAIRN_KV` and paste the id into the `kv_namespaces` binding.
 
 GitHub reads go through GraphQL (one query per repo returning merged PRs with their files), so a cold dashboard build is ~23 subrequests instead of hundreds of REST calls — comfortably inside the Workers free-plan limit of 50. Responses and the share-card dashboard snapshot are cached in the Workers Cache API (`caches.default`) with the same stale-while-revalidate behaviour, and `cairn.config.json` is bundled at build time. Local Node runs still use the `.cache/cairn` file cache. Share cards render with `@resvg/resvg-wasm` and bundled font files, so they work without native binaries.
 
@@ -107,7 +108,7 @@ Local Workers check: `bun run build && bunx wrangler dev` (reads `.dev.vars`).
 - `GITHUB_OAUTH_BASE` and `GITHUB_API_URL` (optional): override `https://github.com` and `https://api.github.com`, for tests or GitHub Enterprise.
 - `CAIRN_CACHE_DIR` (optional, local Node runs only): where GitHub responses are cached. Defaults to `.cache/cairn`. On Workers responses go to the Cache API (`caches.default`).
 - `CAIRN_CONFIG` (optional): path to the config file. Defaults to `cairn.config.json`.
-- `CAIRN_KV` (Workers binding, in `wrangler.jsonc`): KV namespace for Settings (hidden repos, display names and per-repo goals), keyed by the signed-in GitHub login. Without the binding, settings fall back to `settings-<login>.json` under `CAIRN_CACHE_DIR`.
+- `CAIRN_KV` (Workers binding, in `wrangler.jsonc`): KV namespace for Settings (hidden repos, display names and per-repo goals), keyed by the signed-in GitHub login, and for the stored GitHub token (`cairn:github-token`) used by the nightly snapshot cron. Without the binding, both fall back to files under `CAIRN_CACHE_DIR`.
 - `CAIRN_PUBLIC_URL` (optional, runtime) / `VITE_CAIRN_PUBLIC_URL` (optional, build time): public origin used for Open Graph image URLs in link previews. Defaults to `http://127.0.0.1:5173`.
 - `GITHUB_TOKEN` (CLI only, optional): read-only token used by `bun run digest`; the web app does not read it.
 - `RESEND_API_KEY`, `DIGEST_TO`, `DIGEST_FROM` (optional): let `bun run digest` email the digest through Resend. Without `RESEND_API_KEY` (or `DIGEST_TO`) the script prints the digest instead. `DIGEST_FROM` defaults to Resend's onboarding sender.
@@ -153,7 +154,7 @@ CI runs `bun install`, `bun lint`, `bun typecheck`, `bun test` and `bun run buil
 - Each tracked repo's merged PRs (with their files and landed-line counts) are fetched once via GraphQL and cached with a 5-minute stale-while-revalidate TTL for up to 24 hours; a cold load is one repo-list query plus one query per 100 merged PRs per repo, and repos are fetched in parallel.
 - Lockfile/generated/snapshot exclusion is computed from each PR's first 100 files; a PR with more than 100 changed files uses GitHub's total additions minus the excluded lines already seen.
 - First cold load walks the merged-PR history for every tracked repo, so it can take a while on a busy account; later loads hit the cache.
-- Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only. The year card at `/year/<YYYY>.png` is rendered per request from live year data and returns 404 when signed out.
+- Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only. After that first sign-in the nightly cron (`0 3 * * *`, 03:00 UTC) rebuilds the snapshot from the stored GitHub token so badge, share cards and goals stay warm without a visit; the persisted snapshot is kept for up to 2 days so a missed run does not cold-start. The year card at `/year/<YYYY>.png` is rendered per request from live year data and returns 404 when signed out.
 - Design variants explored for the Today view remain at `/design/a`–`/design/f` for reference.
 - The SwiftUI client in `ios/` still expects a token supplied locally and does not use the web sign-in; wiring it to the OAuth flow (e.g. via `ASWebAuthenticationSession` and a shared callback) is left for a follow-up.
 

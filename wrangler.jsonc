@@ -7,6 +7,9 @@
   "vars": {
     "CAIRN_PUBLIC_URL": "https://cairn.benstokoe-cairn.workers.dev"
   },
+  "triggers": {
+    "crons": ["0 3 * * *"]
+  },
   "kv_namespaces": [
     {
       "binding": "CAIRN_KV",
