@@ -1,231 +1,173 @@
 import SwiftUI
 import WidgetKit
-import Security
 
-private let keychainService = "com.benstokoe.cairn"
-
-private var keychainAccessGroup: String {
-    (Bundle.main.object(forInfoDictionaryKey: "CairnKeychainAccessGroup") as? String) ?? ""
-}
-
-private func keychainRead(_ account: String) -> String? {
-    var query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: keychainService,
-        kSecAttrAccount as String: account,
-        kSecReturnData as String: true,
-        kSecMatchLimit as String: kSecMatchLimitOne,
-    ]
-    let group = keychainAccessGroup
-    if !group.isEmpty { query[kSecAttrAccessGroup as String] = group }
-    var result: AnyObject?
-    guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
-    return String(data: data, encoding: .utf8)
-}
-
-private var baseURL: String {
-    let stored = keychainRead("baseURL")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    if !stored.isEmpty { return stored }
-#if targetEnvironment(simulator)
-    return "http://127.0.0.1:5173"
-#else
-    return "http://192.168.1.34:5174"
-#endif
-}
-
-struct WidgetToday: Decodable {
-    let day: String
-    let landedWork: Int
-    let landedLines: Int
-    let streak: Int
+enum CairnEntryState {
+    case data(WidgetToday)
+    case signIn
+    case unreachable
 }
 
 struct CairnEntry: TimelineEntry {
-    enum State {
-        case data(WidgetToday)
-        case signIn
-        case unreachable
-    }
-
     let date: Date
-    let state: State
+    let state: CairnEntryState
+}
+
+private enum Samples {
+    static let baseWeekDays: [WidgetWeekDay] = [
+        WidgetWeekDay(day: "2026-12-28", landedWork: 3, landedLines: 410, isToday: false, isFuture: false),
+        WidgetWeekDay(day: "2026-12-29", landedWork: 2, landedLines: 320, isToday: false, isFuture: false),
+        WidgetWeekDay(day: "2026-12-30", landedWork: 0, landedLines: 0, isToday: false, isFuture: false),
+        WidgetWeekDay(day: "2026-12-31", landedWork: 6, landedLines: 1240, isToday: true, isFuture: false),
+        WidgetWeekDay(day: "2027-01-01", landedWork: 0, landedLines: 0, isToday: false, isFuture: true),
+        WidgetWeekDay(day: "2027-01-02", landedWork: 0, landedLines: 0, isToday: false, isFuture: true),
+        WidgetWeekDay(day: "2027-01-03", landedWork: 0, landedLines: 0, isToday: false, isFuture: true),
+    ]
+
+    static let riskWeekDays: [WidgetWeekDay] = [
+        WidgetWeekDay(day: "2026-12-28", landedWork: 2, landedLines: 210, isToday: false, isFuture: false),
+        WidgetWeekDay(day: "2026-12-29", landedWork: 1, landedLines: 90, isToday: false, isFuture: false),
+        WidgetWeekDay(day: "2026-12-30", landedWork: 0, landedLines: 0, isToday: false, isFuture: false),
+        WidgetWeekDay(day: "2026-12-31", landedWork: 0, landedLines: 0, isToday: true, isFuture: false),
+        WidgetWeekDay(day: "2027-01-01", landedWork: 0, landedLines: 0, isToday: false, isFuture: true),
+        WidgetWeekDay(day: "2027-01-02", landedWork: 0, landedLines: 0, isToday: false, isFuture: true),
+        WidgetWeekDay(day: "2027-01-03", landedWork: 0, landedLines: 0, isToday: false, isFuture: true),
+    ]
+
+    static let today = WidgetToday(
+        day: "2026-12-31",
+        landedWork: 6,
+        landedLines: 1240,
+        streak: 16,
+        weekSoFar: WidgetWeekSoFar(days: baseWeekDays, landedWork: 11, landedLines: 1820),
+        goal: WidgetGoal(target: 20, landedWork: 11),
+        checkedIn: false,
+        checkedInAt: nil,
+        streakAtRisk: false
+    )
+
+    static let streakAtRisk = WidgetToday(
+        day: "2026-12-31",
+        landedWork: 0,
+        landedLines: 0,
+        streak: 16,
+        weekSoFar: WidgetWeekSoFar(days: riskWeekDays, landedWork: 3, landedLines: 520),
+        goal: WidgetGoal(target: 20, landedWork: 3),
+        checkedIn: false,
+        checkedInAt: nil,
+        streakAtRisk: true
+    )
+
+    static let noStreak = WidgetToday(
+        day: "2026-12-31",
+        landedWork: 0,
+        landedLines: 0,
+        streak: 0,
+        weekSoFar: WidgetWeekSoFar(days: riskWeekDays, landedWork: 0, landedLines: 0),
+        goal: WidgetGoal(target: 20, landedWork: 0),
+        checkedIn: false,
+        checkedInAt: nil,
+        streakAtRisk: false
+    )
 }
 
 struct CairnProvider: TimelineProvider {
+    let sample: WidgetToday
+
     func placeholder(in context: Context) -> CairnEntry {
-        CairnEntry(
-            date: Date(),
-            state: .data(WidgetToday(day: "2026-12-25", landedWork: 6, landedLines: 1240, streak: 16))
-        )
+        CairnEntry(date: Date(), state: .data(sample))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (CairnEntry) -> Void) {
+        if context.isPreview {
+            completion(CairnEntry(date: Date(), state: .data(sample)))
+            return
+        }
         Task {
-            completion(await fetchEntry())
+            let result = await CairnClient.fetchToday()
+            completion(entry(from: result))
         }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CairnEntry>) -> Void) {
         Task {
-            let entry = await fetchEntry()
-            let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date().addingTimeInterval(1800)
-            completion(Timeline(entries: [entry], policy: .after(next)))
+            let result = await CairnClient.fetchToday()
+            let entry = entry(from: result)
+            let refresh = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date().addingTimeInterval(1800)
+            completion(Timeline(entries: [entry], policy: .after(refresh)))
         }
     }
 
-    private func fetchEntry() async -> CairnEntry {
-        guard let session = keychainRead("session"), !session.isEmpty else {
-            return CairnEntry(date: Date(), state: .signIn)
-        }
-        var base = baseURL
-        while base.hasSuffix("/") { base.removeLast() }
-        guard let url = URL(string: base + "/api/today") else {
-            return CairnEntry(date: Date(), state: .signIn)
-        }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 12
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue("cairn_session=\(session)", forHTTPHeaderField: "Cookie")
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            if status == 401 {
-                return CairnEntry(date: Date(), state: .signIn)
-            }
-            guard (200..<300).contains(status) else {
-                return CairnEntry(date: Date(), state: .unreachable)
-            }
-            let today = try JSONDecoder().decode(WidgetToday.self, from: data)
-            return CairnEntry(date: Date(), state: .data(today))
-        } catch {
-            return CairnEntry(date: Date(), state: .unreachable)
+    private func entry(from result: CairnFetchResult) -> CairnEntry {
+        let now = Date()
+        switch result {
+        case .data(let today):
+            return CairnEntry(date: now, state: .data(today))
+        case .signIn:
+            return CairnEntry(date: now, state: .signIn)
+        case .unreachable:
+            return CairnEntry(date: now, state: .unreachable)
         }
     }
 }
 
-struct CairnWidgetView: View {
-    let entry: CairnEntry
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center) {
-                CairnBarsMark()
-                Spacer()
-                Text("CAIRN")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .tracking(1.4)
-                    .foregroundStyle(Color(hex: 0x9A958D))
-            }
-            Spacer(minLength: 6)
-            switch entry.state {
-            case let .data(today):
-                Text("\(today.landedWork)")
-                    .font(.system(size: 58, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(Color(hex: 0xFF8A54))
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                Text(today.landedWork == 1 ? "PR merged today" : "PRs merged today")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color(hex: 0xB3AEA6))
-                Spacer(minLength: 8)
-                HStack(spacing: 6) {
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Color(hex: 0xFF9A66))
-                    Text("\(today.streak) \(today.streak == 1 ? "day" : "days") streak")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(Color(hex: 0xF4F0E9))
-                }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color(hex: 0xFF6B35).opacity(0.16))
-                )
-            case .signIn:
-                Text("Sign in")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color(hex: 0xF4F0E9))
-                Text("Open Cairn to connect GitHub.")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color(hex: 0xB3AEA6))
-                Spacer(minLength: 8)
-                Text("Today")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color(hex: 0xFFB07C))
-            case .unreachable:
-                Text("—")
-                    .font(.system(size: 58, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Color(hex: 0xF4F0E9))
-                Text("Can't reach the server.")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color(hex: 0xB3AEA6))
-                Spacer(minLength: 8)
-                Text("Cairn")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color(hex: 0xFFB07C))
-            }
+struct CairnTodayWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "CairnTodayWidget", provider: CairnProvider(sample: Samples.today)) { entry in
+            CairnTodayFace(entry: entry)
+                .containerBackground(for: .widget) { CairnWidgetBackground() }
+                .widgetURL(URL(string: "cairn://today"))
         }
-        .widgetURL(URL(string: "cairn://today"))
-        .containerBackground(for: .widget) {
-            ZStack {
-                Color(hex: 0x111112)
-                RadialGradient(
-                    colors: [Color(hex: 0xFF6B35).opacity(0.12), .clear],
-                    center: .topTrailing,
-                    startRadius: 0,
-                    endRadius: 220
-                )
-            }
-        }
+        .configurationDisplayName("Today")
+        .description("PRs merged today, your streak and a check-in button.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
-struct CairnBarsMark: View {
-    var body: some View {
-        VStack(spacing: 3) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(Color(hex: 0xFF7A45))
-                .frame(width: 16, height: 4)
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(Color(hex: 0xF4EFE6))
-                .frame(width: 24, height: 4)
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(Color(hex: 0xFF7A45))
-                .frame(width: 32, height: 4)
+struct CairnStreakWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "CairnStreakWidget", provider: CairnProvider(sample: Samples.streakAtRisk)) { entry in
+            CairnStreakFace(entry: entry)
+                .containerBackground(for: .widget) { CairnWidgetBackground() }
+                .widgetURL(URL(string: "cairn://today"))
         }
-        .frame(width: 32, height: 20, alignment: .center)
+        .configurationDisplayName("Streak")
+        .description("Your streak, at risk until today's merge lands.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
-private extension Color {
-    init(hex: UInt32) {
-        self.init(
-            .sRGB,
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255,
-            opacity: 1
-        )
+struct CairnWeekGoalWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "CairnWeekGoalWidget", provider: CairnProvider(sample: Samples.today)) { entry in
+            CairnWeekGoalFace(entry: entry)
+                .containerBackground(for: .widget) { CairnWidgetBackground() }
+                .widgetURL(URL(string: "cairn://today"))
+        }
+        .configurationDisplayName("Week goal")
+        .description("This week's landed PRs against your weekly goal.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct CairnCheckInWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "CairnCheckInWidget", provider: CairnProvider(sample: Samples.today)) { entry in
+            CairnCheckInFace(entry: entry)
+                .containerBackground(for: .widget) { CairnWidgetBackground() }
+                .widgetURL(URL(string: "cairn://today"))
+        }
+        .configurationDisplayName("Check-in")
+        .description("Check in for today without opening Cairn.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
 @main
 struct CairnWidgetBundle: WidgetBundle {
     var body: some Widget {
-        CairnWidget()
-    }
-}
-
-struct CairnWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "CairnTodayWidget", provider: CairnProvider()) { entry in
-            CairnWidgetView(entry: entry)
-        }
-        .configurationDisplayName("Today")
-        .description("PRs merged today and your streak.")
-        .supportedFamilies([.systemSmall])
+        CairnTodayWidget()
+        CairnStreakWidget()
+        CairnWeekGoalWidget()
+        CairnCheckInWidget()
     }
 }
