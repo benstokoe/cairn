@@ -24,6 +24,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **Year in review** — `/year/<YYYY>` rolls the calendar year up into PRs, landed lines, repos, best day, best month, top repo, best streak and active days, with a month-by-month chart and per-repo shares, plus a 1200×630 share card at `/year/<YYYY>.png`.
 - **Weekly goal + streak** — Today shows weekly progress against `weeklyGoalPrs` ("18 of 20 PRs"). A streak is consecutive London days with landed work, uncapped; a quiet day breaks it (see [GLOSSARY.md](GLOSSARY.md)).
 - **Share cards** — server-rendered 1200×630 PNGs at `/share/today.png`, `/share/week.png` and `/year/<YYYY>.png` in the Ops palette, plus Open Graph/Twitter tags so links preview with the card. Cards show totals only, never PR titles or repo names.
+- **README badge** — a public shields.io-style SVG at `/badge.svg` showing today's merged PRs (`?stat=prs`, the default) or the current streak (`?stat=streak`), in the Ops palette and crisp in light and dark. Reads the warm snapshot, so it renders without signing in once the dashboard has been opened signed in once.
 - **Weekly digest** — `/digest` shows last week's numbers; `bun run digest` renders the same digest as text/HTML and emails it through Resend when configured.
 - **Settings** — `/settings` lists every tracked repo with a show/hide switch and a display-name field. Names default to the GitHub repo name; "Use GitHub description" copies the repo's description in, or type a custom name. Hidden repos drop out of Today, History, all-time, the digest and every total; display names replace the GitHub name across the UI (slugs stay canonical). Changes save immediately and persist per signed-in GitHub login in Workers KV (`CAIRN_KV`), falling back to a file under `CAIRN_CACHE_DIR` in local Node runs.
 
@@ -38,6 +39,22 @@ Stills from the SwiftUI glance client:
 | Today                                        | History                                          | Quiet day                                                |
 | -------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
 | ![iOS Today](docs/screenshots/ios-today.png) | ![iOS History](docs/screenshots/ios-history.png) | ![iOS quiet day](docs/screenshots/ios-history-quiet.png) |
+
+## README badge
+
+A live SVG badge for `/badge.svg`, public and cached (`max-age=300`). `stat` chooses the number; it defaults to `prs`.
+
+- `stat=prs` — today's **Landed Work** (PRs merged today in Europe/London).
+- `stat=streak` — the current **Streak** in days.
+
+Markdown snippets (use the deployed origin in place of `http://127.0.0.1:5173`):
+
+```md
+![Cairn PRs today](https://cairn.benstokoe-cairn.workers.dev/badge.svg?stat=prs)
+![Cairn streak](https://cairn.benstokoe-cairn.workers.dev/badge.svg?stat=streak)
+```
+
+The badge reads the same warm snapshot as the share cards, so it works without auth; if the snapshot is cold it renders a `—` placeholder instead of a number. Its styling switches on `prefers-color-scheme`, so it stays legible on light and dark GitHub themes.
 
 ## Run
 

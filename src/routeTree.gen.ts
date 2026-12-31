@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AllTimeRouteImport } from './routes/all-time'
+import { Route as BadgeDotsvgRouteImport } from './routes/badge[.]svg'
 import { Route as DigestRouteImport } from './routes/digest'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
@@ -40,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
 const AllTimeRoute = AllTimeRouteImport.update({
   id: '/all-time',
   path: '/all-time',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BadgeDotsvgRoute = BadgeDotsvgRouteImport.update({
+  id: '/badge.svg',
+  path: '/badge.svg',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DigestRoute = DigestRouteImport.update({
@@ -146,6 +152,7 @@ const YearYearRoute = YearYearRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/all-time': typeof AllTimeRoute
+  '/badge.svg': typeof BadgeDotsvgRoute
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/all-time': typeof AllTimeRoute
+  '/badge.svg': typeof BadgeDotsvgRoute
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/all-time': typeof AllTimeRoute
+  '/badge.svg': typeof BadgeDotsvgRoute
   '/digest': typeof DigestRoute
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/all-time'
+    | '/badge.svg'
     | '/digest'
     | '/history'
     | '/login'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/all-time'
+    | '/badge.svg'
     | '/digest'
     | '/history'
     | '/login'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/all-time'
+    | '/badge.svg'
     | '/digest'
     | '/history'
     | '/login'
@@ -294,6 +306,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AllTimeRoute: typeof AllTimeRoute
+  BadgeDotsvgRoute: typeof BadgeDotsvgRoute
   DigestRoute: typeof DigestRoute
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/all-time'
       fullPath: '/all-time'
       preLoaderRoute: typeof AllTimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/badge.svg': {
+      id: '/badge.svg'
+      path: '/badge.svg'
+      fullPath: '/badge.svg'
+      preLoaderRoute: typeof BadgeDotsvgRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/digest': {
@@ -478,6 +498,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AllTimeRoute: AllTimeRoute,
+  BadgeDotsvgRoute: BadgeDotsvgRoute,
   DigestRoute: DigestRoute,
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,

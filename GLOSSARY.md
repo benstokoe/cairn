@@ -73,6 +73,10 @@ Last Monday-to-Sunday week's numbers — PRs, lines, repos, best day and streak 
 **Share Card**:
 A server-rendered PNG of today's, this week's or the year's totals (`/share/today.png`, `/share/week.png`, `/year/<YYYY>.png`) in the Ops palette, used for link previews.
 
+**Badge**:
+Public shields.io-style SVG at `/badge.svg` showing today's **Landed Work** or the **Streak** (`?stat=prs` default, `?stat=streak`), rendered from the warm snapshot so it needs no auth. Shows `—` when the snapshot is cold.
+_Avoid_: shield, sticker
+
 **Overall**:
 The all-repos total, shown alongside the per-repo breakdown.
 
