@@ -43,6 +43,10 @@ _Avoid_: streak count, streak run
 A target number of **Landed Work** per Monday-to-Sunday software week, set by `weeklyGoalPrs` in `cairn.config.json`. Shown on Today as "18 of 20 PRs". Progress resets each Monday.
 _Avoid_: quota, target score
 
+**Per-repo Goal**:
+A target for one tracked repo over a calendar week (Monday to Sunday) or a calendar month, counting either merged PRs or **Landed Lines**. Set in Settings, stored with the rest of Settings in Workers KV. Today shows every repo's goal in a Per-repo goals card; a repo's page shows its own goal card; goal cards carry a goal line such as "12 of 20 PRs this month". Progress resets at the start of each week or month.
+_Avoid_: repo quota, repo target score
+
 **Personal Best**:
 The all-time high for one measure: most **Landed Work** in a **Day**, most **Landed Lines** in a Day, most Landed Work in a Monday-to-Sunday week, most Landed Work in a calendar month, and the longest **Streak**. Shown on **All time**; only claimed from the history Cairn actually holds.
 

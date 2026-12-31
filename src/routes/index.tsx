@@ -3,6 +3,7 @@ import { ActivityHeatmap, HeatmapFooter } from '~/components/ops/Heatmap'
 import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { NewRecordCallout } from '~/components/ops/Records'
+import { RepoGoalsCard } from '~/components/ops/RepoGoals'
 import { WeekStrip } from '~/components/ops/WeekStrip'
 import { IconArrow, IconChart, IconFlame, IconRepo } from '~/components/variants/icons'
 import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
@@ -12,6 +13,7 @@ import type { NewRecord } from '~/lib/records'
 import type { DashboardData } from '~/server/dashboard'
 import { requireRecordHighlights } from '~/server/guards'
 import { requireDashboard } from '~/server/loaders'
+import goalsCss from '~/styles/goals.css?url'
 import opsCss from '~/styles/ops.css?url'
 import recordsCss from '~/styles/records.css?url'
 
@@ -21,6 +23,7 @@ export const Route = createFileRoute('/')({
     links: [
       { rel: 'stylesheet', href: opsCss },
       { rel: 'stylesheet', href: recordsCss },
+      { rel: 'stylesheet', href: goalsCss },
     ],
   }),
   loader: async () => {
@@ -295,6 +298,8 @@ function TodayView({ data, records }: { data: DashboardData; records: NewRecord[
               ) : null}
             </p>
           </section>
+
+          <RepoGoalsCard goals={data.repoGoals ?? []} />
 
           {quiet && weekTop.length > 0 ? (
             <section className="ops-card ops-week-merges">

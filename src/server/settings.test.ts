@@ -34,3 +34,32 @@ describe('repo settings', () => {
     expect(await readSettings('benstokoe')).toEqual({ repos: {} })
   })
 })
+
+describe('repo goals in settings', () => {
+  it('persists a per-repo goal beside rename and hidden flags', async () => {
+    await setRepoPreference('benstokoe', 'benstokoe/cairn', {
+      displayName: 'Cairn HQ',
+      goal: { metric: 'lines', period: 'month', target: 1500 },
+    })
+    const stored = await readSettings('benstokoe')
+    expect(preferenceFor(stored, 'benstokoe/cairn')).toEqual({
+      displayName: 'Cairn HQ',
+      goal: { metric: 'lines', period: 'month', target: 1500 },
+    })
+  })
+
+  it('clears the goal without losing the rest of the preference', async () => {
+    await setRepoPreference('benstokoe', 'benstokoe/cairn', {
+      hidden: true,
+      displayName: 'Cairn HQ',
+      goal: { metric: 'prs', period: 'week', target: 4 },
+    })
+    await setRepoPreference('benstokoe', 'benstokoe/cairn', {
+      hidden: true,
+      displayName: 'Cairn HQ',
+    })
+    expect(await readSettings('benstokoe')).toEqual({
+      repos: { 'benstokoe/cairn': { hidden: true, displayName: 'Cairn HQ' } },
+    })
+  })
+})

@@ -1,12 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { isExpiredSessionStatus } from '~/lib/auth'
+import { normalizeGoal, type RepoGoal } from '~/lib/goals'
 import { newRecords } from '~/lib/records'
 import { clearAllTimeMemo, loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
 import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDashboard } from './dashboard'
 import { GitHubApiError, listTrackedRepos, viewerLogin } from './github'
 import { clearSessionCookie, currentSession, oauthConfig } from './session'
-import { preferenceFor, readSettings, setRepoPreference } from './settings'
+import { preferenceFor, type RepoPreference, readSettings, setRepoPreference } from './settings'
 import { clearYearMemo, loadYear } from './year'
 
 export type DashboardResult = DashboardResultOf<DashboardData>
@@ -81,6 +82,7 @@ export type RepoSetting = {
   displayName: string
   description: string
   hidden: boolean
+  goal: RepoGoal | null
 }
 
 export type SettingsData = {
@@ -103,6 +105,7 @@ async function loadSettings(token: string): Promise<SettingsData> {
         displayName: preference.displayName ?? repo.name,
         description: repo.description,
         hidden: Boolean(preference.hidden),
+        goal: preference.goal ?? null,
       }
     }),
   }
@@ -113,7 +116,9 @@ export const getSettings = createServerFn({ method: 'GET' }).handler(async () =>
 })
 
 export const saveRepoSettings = createServerFn({ method: 'POST' })
-  .validator((input: { fullName: string; hidden: boolean; displayName: string }) => input)
+  .validator(
+    (input: { fullName: string; hidden: boolean; displayName: string; goal?: RepoGoal | null }) => input,
+  )
   .handler(async ({ data }) => {
     return guarded(async (token) => {
       const repos = await listTrackedRepos(token, new Date(), { includeHidden: true })
@@ -123,7 +128,18 @@ export const saveRepoSettings = createServerFn({ method: 'POST' })
       if (trimmed.length > 80) throw new Error('Display name must be 80 characters or fewer.')
       const displayName = trimmed === repo.name ? '' : trimmed
       const login = await viewerLogin(token)
-      await setRepoPreference(login, repo.fullName, { hidden: Boolean(data.hidden), displayName })
+      const current = preferenceFor(await readSettings(login), repo.fullName)
+      let goal: RepoGoal | undefined
+      if (data.goal === undefined) {
+        goal = current.goal
+      } else if (data.goal === null) {
+        goal = undefined
+      } else {
+        goal = normalizeGoal(data.goal)
+        if (!goal) throw new Error('Goal target must be a whole number from 1 to 1000000.')
+      }
+      const preference: RepoPreference = { hidden: Boolean(data.hidden), displayName, goal }
+      await setRepoPreference(login, repo.fullName, preference)
       clearDashboardMemo()
       clearAllTimeMemo()
       clearYearMemo()
@@ -132,6 +148,7 @@ export const saveRepoSettings = createServerFn({ method: 'POST' })
         fullName: repo.fullName,
         displayName: displayName || repo.name,
         hidden: Boolean(data.hidden),
+        goal: goal ?? null,
       }
     })
   })

@@ -1,10 +1,12 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { normalizeGoal, type RepoGoal } from '~/lib/goals'
 import { cacheDir } from './config'
 
 export type RepoPreference = {
   hidden?: boolean
   displayName?: string
+  goal?: RepoGoal
 }
 
 export type SettingsStore = {
@@ -53,18 +55,25 @@ function settingsFile(login: string): string {
   return path.join(cacheDir(), `settings-${safe}.json`)
 }
 
+function normalizePreference(value: unknown): RepoPreference {
+  const pref: RepoPreference = {}
+  if (!value || typeof value !== 'object') return pref
+  if ((value as RepoPreference).hidden) pref.hidden = true
+  const rawName = (value as RepoPreference).displayName
+  const name = typeof rawName === 'string' ? rawName.trim() : ''
+  if (name) pref.displayName = name
+  const goal = normalizeGoal((value as RepoPreference).goal)
+  if (goal) pref.goal = goal
+  return pref
+}
+
 function normalizeStore(raw: unknown): SettingsStore {
   const repos: Record<string, RepoPreference> = {}
   const source = raw && typeof raw === 'object' ? (raw as SettingsStore).repos : undefined
   if (source && typeof source === 'object') {
     for (const [key, value] of Object.entries(source)) {
-      if (!value || typeof value !== 'object') continue
-      const pref: RepoPreference = {}
-      if ((value as RepoPreference).hidden) pref.hidden = true
-      const rawName = (value as RepoPreference).displayName
-      const name = typeof rawName === 'string' ? rawName.trim() : ''
-      if (name) pref.displayName = name
-      if (pref.hidden || pref.displayName) repos[key.toLowerCase()] = pref
+      const pref = normalizePreference(value)
+      if (pref.hidden || pref.displayName || pref.goal) repos[key.toLowerCase()] = pref
     }
   }
   return { repos }
@@ -107,11 +116,8 @@ export async function setRepoPreference(
 ): Promise<void> {
   const store = await readSettings(login)
   const key = fullName.toLowerCase()
-  const next: RepoPreference = {}
-  if (preference.hidden) next.hidden = true
-  const displayName = preference.displayName?.trim() ?? ''
-  if (displayName) next.displayName = displayName
-  if (next.hidden || next.displayName) store.repos[key] = next
+  const next = normalizePreference(preference)
+  if (next.hidden || next.displayName || next.goal) store.repos[key] = next
   else delete store.repos[key]
   await writeSettings(login, store)
 }
