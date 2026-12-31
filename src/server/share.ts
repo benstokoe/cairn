@@ -7,6 +7,7 @@ import gabarito650 from '../../public/fonts/gabarito-650.ttf?inline'
 import gabarito760 from '../../public/fonts/gabarito-760.ttf?inline'
 import sora700 from '../../public/fonts/sora-700.ttf?inline'
 import type { DashboardData } from './dashboard'
+import { dedupeInRequest, scheduleBackground } from './request-scope'
 
 export type ShareKind = 'today' | 'week'
 
@@ -120,7 +121,7 @@ function dataUrlBytes(dataUrl: string): Uint8Array {
 }
 
 let cachedFonts: Uint8Array[] | null = null
-let wasmReady: Promise<void> | null = null
+let wasmInitialized = false
 
 function fontBuffers(): Uint8Array[] {
   if (!cachedFonts) {
@@ -130,13 +131,17 @@ function fontBuffers(): Uint8Array[] {
 }
 
 function ensureWasm(): Promise<void> {
-  if (!wasmReady) {
-    wasmReady = initWasm(resvgWasm).catch((error) => {
-      wasmReady = null
-      throw error
-    })
-  }
-  return wasmReady
+  if (wasmInitialized) return Promise.resolve()
+  const promise = dedupeInRequest('internal:resvg-wasm', async () => {
+    try {
+      await initWasm(resvgWasm)
+    } catch (error) {
+      if (!(error instanceof Error && error.message.includes('Already initialized'))) throw error
+    }
+    wasmInitialized = true
+  })
+  scheduleBackground(promise)
+  return promise
 }
 
 export async function renderSharePng(svg: string): Promise<Uint8Array> {
