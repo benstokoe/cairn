@@ -7,6 +7,7 @@ import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDas
 import { GitHubApiError, listTrackedRepos, viewerLogin } from './github'
 import { clearSessionCookie, currentSession, oauthConfig } from './session'
 import { preferenceFor, readSettings, setRepoPreference } from './settings'
+import { clearYearMemo, loadYear } from './year'
 
 export type DashboardResult = DashboardResultOf<DashboardData>
 
@@ -68,6 +69,12 @@ export const getDigest = createServerFn({ method: 'GET' }).handler(async () => {
   return guarded((token) => loadDigest(token))
 })
 
+export const getYear = createServerFn({ method: 'GET' })
+  .validator((input: { year: number }) => input)
+  .handler(async ({ data }) => {
+    return guarded((token) => loadYear(token, data.year))
+  })
+
 export type RepoSetting = {
   fullName: string
   name: string
@@ -119,6 +126,7 @@ export const saveRepoSettings = createServerFn({ method: 'POST' })
       await setRepoPreference(login, repo.fullName, { hidden: Boolean(data.hidden), displayName })
       clearDashboardMemo()
       clearAllTimeMemo()
+      clearYearMemo()
       await clearDashboardSnapshot()
       return {
         fullName: repo.fullName,

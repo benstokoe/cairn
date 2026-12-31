@@ -3189,3 +3189,17 @@ button.ops-cell:active {
     transition: none;
   }
 }
+
+.ops-year-months .ops-months-wrap {
+  display: block;
+}
+.ops-year-months .ops-months-bars,
+.ops-year-months .ops-months-labels {
+  display: flex;
+  gap: 8px;
+}
+.ops-year-months .ops-month,
+.ops-year-months .ops-months-labels span {
+  flex: 1 1 0;
+  min-width: 0;
+}

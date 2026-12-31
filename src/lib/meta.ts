@@ -8,7 +8,7 @@ function publicBase(): string {
 
 export function shareMeta(title: string, description: string, image = 'today.png'): HeadEntry[] {
   const fullTitle = `Cairn — ${title}`
-  const imageUrl = `${publicBase()}/share/${image}`
+  const imageUrl = image.startsWith('/') ? `${publicBase()}${image}` : `${publicBase()}/share/${image}`
   return [
     { title: fullTitle },
     { name: 'description', content: description },
