@@ -72,6 +72,19 @@ function AllTimePage() {
   }
   const months = [...monthMap.values()].sort((a, b) => a.month.localeCompare(b.month))
   const maxMonth = Math.max(1, ...months.map((month) => month.landedWork))
+  const bySource = {
+    owned: { landedWork: 0, landedLines: 0 },
+    contributed: { landedWork: 0, landedLines: 0 },
+  }
+  for (const repo of data.repoTotals) {
+    const bucket = bySource[repo.source]
+    bucket.landedWork += repo.landedWork
+    bucket.landedLines += repo.landedLines
+  }
+  const hasContributed = bySource.contributed.landedWork > 0
+  const contributedPercent = hasContributed
+    ? Math.round((bySource.contributed.landedWork / Math.max(1, data.overall.landedWork)) * 100)
+    : 0
 
   return (
     <OpsShell active="history">
@@ -212,6 +225,36 @@ function AllTimePage() {
           <h2>By repo</h2>
           <span>All time</span>
         </header>
+        {hasContributed ? (
+          <div className="ops-source-split">
+            <div className="ops-source-bar" aria-hidden="true">
+              <span className="is-owned" style={{ width: `${100 - contributedPercent}%` }} />
+              <span className="is-contributed" style={{ width: `${contributedPercent}%` }} />
+            </div>
+            <dl className="ops-source-legend">
+              <div>
+                <dt>
+                  <span className="ops-source-dot is-owned" />
+                  Owned repos
+                </dt>
+                <dd>
+                  {formatNumber(bySource.owned.landedWork)} PRs · {formatNumber(bySource.owned.landedLines)}{' '}
+                  lines · {100 - contributedPercent}%
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <span className="ops-source-dot is-contributed" />
+                  Contributed
+                </dt>
+                <dd>
+                  {formatNumber(bySource.contributed.landedWork)} PRs ·{' '}
+                  {formatNumber(bySource.contributed.landedLines)} lines · {contributedPercent}%
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ) : null}
         <table className="ops-table">
           <thead>
             <tr>
@@ -228,6 +271,11 @@ function AllTimePage() {
                   <Link className="ops-repo-link" to="/repo/$name" params={{ name: repoSlug(repo.repo) }}>
                     {repo.repoName}
                   </Link>
+                  {repo.source === 'contributed' ? (
+                    <span className="ops-source-tag" title={`Contributed to ${repo.repo}`}>
+                      Contributed
+                    </span>
+                  ) : null}
                 </td>
                 <td className="num">{formatNumber(repo.landedWork)}</td>
                 <td className="num">{formatNumber(repo.landedLines)}</td>

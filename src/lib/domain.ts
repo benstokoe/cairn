@@ -1,6 +1,8 @@
 export const TIME_ZONE = 'Europe/London'
 export const TIME_ZONE_LABEL = 'London'
 
+export type RepoSource = 'owned' | 'contributed'
+
 const dayFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: TIME_ZONE,
   year: 'numeric',

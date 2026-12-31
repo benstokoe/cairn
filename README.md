@@ -17,6 +17,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **Today** — PRs merged today as the headline, a landed-lines receipt beneath, a 12-week activity heatmap, the day's merges, and a per-repo breakdown. A quiet day reads as "Quiet day — nothing landed", with the week so far instead of a warning.
 - **History** — a 12-week day grid you can click, per-day merged PRs, weekly bars, and a per-repo breakdown of the window.
 - **GitHub only** — every merged pull request into a tracked repo's default branch counts as landed work; lines added by those PRs (excluding lockfiles, generated files and snapshots) are the receipt. Every landed PR counts, whoever or whatever authored it.
+- **Contributed repos** — merged PRs Ben authored in repos he does not own also count as landed work, so the dashboard and snapshot reflect open-source and other people's merged PRs. Owned repos keep counting every merged PR; a contributed repo counts only the PRs Ben authored. On **All time**, the By repo card splits owned versus contributed work and tags contributed rows.
 - **One API** — the site is the dashboard of record; the JSON API at `/api/today` and `/api/history` feeds it and other clients.
 - **Sign in with GitHub** — the site is single-user and private: `/login` starts a GitHub OAuth flow, `/auth/callback` exchanges the code for a token stored only in a signed, httpOnly session cookie, and signing out clears it. Pages redirect to `/login` when signed out; `/api/*` returns 401.
 - **Deeper history** — History keeps 12 weeks as the default and adds **All time** (personal bests, month-by-month totals and repo shares). Personal bests cover the best day by PRs, best day by landed lines, best week, best month and longest streak, all computed from every merge Cairn has seen. Click a repo for its own page (`/repo/<name>`), or a day for every PR merged that day (`/day/<YYYY-MM-DD>`).
@@ -125,7 +126,7 @@ Local Workers check: `bun run build && bunx wrangler dev` (reads `.dev.vars`).
 }
 ```
 
-- `githubUser`: the GitHub account whose repos are measured. Repos owned by this account and pushed within `trackedWindowDays` are Tracked Repos.
+- `githubUser`: the GitHub account whose repos are measured. Repos owned by this account and pushed within `trackedWindowDays` are Tracked Repos, alongside pinned repos and Contributed Repos where this account authored a merged PR.
 - `trackedWindowDays`: how recent a push must be for a repo to be tracked. Defaults to 90.
 - `pinnedRepos`: array of `owner/name` strings; add a pin by adding an entry, remove one by deleting it. Pinned repos are tracked regardless of when they were last pushed.
 - `weeklyGoalPrs`: Monday-to-Sunday PR target shown on Today. Defaults to 20. Per-repo goals are separate and live in Settings, not in this file.
@@ -151,6 +152,7 @@ CI runs `bun install`, `bun lint`, `bun typecheck`, `bun test` and `bun run buil
 ## Notes
 
 - Each tracked repo's merged PRs (with their files and landed-line counts) are fetched once via GraphQL and cached with a 5-minute stale-while-revalidate TTL for up to 24 hours; a cold load is one repo-list query plus one query per 100 merged PRs per repo, and repos are fetched in parallel.
+- Contributed repos and their authored merges come from one paginated GitHub search query (`is:pr is:merged author:<githubUser> -user:<githubUser>`), cached per user as `contrib:<login>` for 1 hour stale-while-revalidate and up to 24 hours. Owned repos are excluded from the search and non-authored PRs are filtered out; if the search fails, Cairn warns and falls back to owned repos.
 - Lockfile/generated/snapshot exclusion is computed from each PR's first 100 files; a PR with more than 100 changed files uses GitHub's total additions minus the excluded lines already seen.
 - First cold load walks the merged-PR history for every tracked repo, so it can take a while on a busy account; later loads hit the cache.
 - Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only. The year card at `/year/<YYYY>.png` is rendered per request from live year data and returns 404 when signed out.

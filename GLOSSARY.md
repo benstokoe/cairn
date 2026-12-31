@@ -11,8 +11,12 @@ A pull request merged into a **Tracked Repo**'s default branch. The unit of the 
 _Avoid_: task, completed item, done
 
 **Tracked Repo**:
-A repository under Ben's GitHub account pushed within the last 90 days, plus any pinned repo.
+A repository under Ben's GitHub account pushed within the last 90 days, any pinned repo, or a **Contributed Repo**.
 _Avoid_: project
+
+**Contributed Repo**:
+A repository outside Ben's GitHub account where he authored at least one merged pull request, discovered by an author search rather than a push date. Unlike an owned repo, only the PRs Ben authored count as **Landed Work**.
+_Avoid_: external repo, open-source repo
 
 **Hidden Repo**:
 A **Tracked Repo** switched off on **Settings**. Left out of Today, History, All time, the Weekly Digest and every total; it still appears on Settings so it can be shown again.
