@@ -19,6 +19,7 @@ import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MilestonesRouteImport } from './routes/milestones'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ApiCheckinRouteImport } from './routes/api/checkin'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiMilestonesRouteImport } from './routes/api/milestones'
 import { Route as ApiRecordsRouteImport } from './routes/api/records'
@@ -91,6 +92,11 @@ const MilestonesRoute = MilestonesRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCheckinRoute = ApiCheckinRouteImport.update({
+  id: '/api/checkin',
+  path: '/api/checkin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHistoryRoute = ApiHistoryRouteImport.update({
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
+  '/api/checkin': typeof ApiCheckinRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/milestones': typeof ApiMilestonesRoute
   '/api/records': typeof ApiRecordsRoute
@@ -255,6 +262,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
+  '/api/checkin': typeof ApiCheckinRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/milestones': typeof ApiMilestonesRoute
   '/api/records': typeof ApiRecordsRoute
@@ -291,6 +299,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/milestones': typeof MilestonesRoute
   '/settings': typeof SettingsRoute
+  '/api/checkin': typeof ApiCheckinRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/milestones': typeof ApiMilestonesRoute
   '/api/records': typeof ApiRecordsRoute
@@ -328,6 +337,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/milestones'
     | '/settings'
+    | '/api/checkin'
     | '/api/history'
     | '/api/milestones'
     | '/api/records'
@@ -363,6 +373,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/milestones'
     | '/settings'
+    | '/api/checkin'
     | '/api/history'
     | '/api/milestones'
     | '/api/records'
@@ -398,6 +409,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/milestones'
     | '/settings'
+    | '/api/checkin'
     | '/api/history'
     | '/api/milestones'
     | '/api/records'
@@ -434,6 +446,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MilestonesRoute: typeof MilestonesRoute
   SettingsRoute: typeof SettingsRoute
+  ApiCheckinRoute: typeof ApiCheckinRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiMilestonesRoute: typeof ApiMilestonesRoute
   ApiRecordsRoute: typeof ApiRecordsRoute
@@ -529,6 +542,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/checkin': {
+      id: '/api/checkin'
+      path: '/api/checkin'
+      fullPath: '/api/checkin'
+      preLoaderRoute: typeof ApiCheckinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/history': {
@@ -706,6 +726,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MilestonesRoute: MilestonesRoute,
   SettingsRoute: SettingsRoute,
+  ApiCheckinRoute: ApiCheckinRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiMilestonesRoute: ApiMilestonesRoute,
   ApiRecordsRoute: ApiRecordsRoute,
