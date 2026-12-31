@@ -173,6 +173,18 @@ _Avoid_: cache key, hash, version
 The deterministic plain-text **Weekly Narrative** used when Workers AI is unavailable, errors, times out or returns copy that fails validation (invented numbers, missing a real title, em dashes or dishonest quiet week wording). Cached like a model narrative and labelled "Plain summary".
 _Avoid_: fallback text, default copy
 
+**Slack Digest**:
+A scheduled message to a Slack **Incoming Webhook** set on **Settings**, sent by a Cloudflare cron at 08:00 UTC. Daily covers yesterday; weekly covers the last full Monday-to-Sunday week and sends on Mondays only. Carries PRs merged, landed lines, streak, weekly goal progress, per-repo goals, PR links and buttons to Cairn. A **test** send uses the saved settings and never moves the **Last-Sent Marker**.
+_Avoid_: Slack bot, Slack notification
+
+**Incoming Webhook**:
+The Slack URL from Slack admin → Apps → Incoming Webhooks that Cairn posts the **Slack Digest** to. Stored server-side in Workers KV, never returned in full or logged; Settings shows only a masked hint like `https://hooks.slack.com/…1234`.
+_Avoid_: Slack token, webhook secret
+
+**Last-Sent Marker**:
+The KV record of which digest period was last delivered (`daily:<yesterday>` or `weekly:<last Monday>`), written only after Slack accepts the post. A run whose marker already matches skips, so retries and duplicate cron fires do not double-post.
+_Avoid_: receipt, lock
+
 **Share Card**:
 A server-rendered PNG of today's, this week's or the year's totals (`/share/today.png`, `/share/week.png`, `/year/<YYYY>.png`) in the Ops palette, used for link previews. The **Public Profile** has its own **Public Profile Card** at `/u/<login>.png`.
 
@@ -188,4 +200,4 @@ _Avoid_: widget, banner
 The all-repos total, shown alongside the per-repo breakdown.
 
 **Settings**:
-The `/settings` page listing every **Tracked Repo** with its visibility switch, **Display Name** field and goal editor, plus a Streak fairness form for the time zone, **Rest Days**, grace days and **Grace Window**. Repository changes save immediately; Streak fairness saves with "Save streak rules". Everything persists per signed-in GitHub login in Workers KV (`CAIRN_KV`), with a local file fallback in dev.
+The `/settings` page listing every **Tracked Repo** with its visibility switch, **Display Name** field, "Use GitHub description" fill and goal editor, plus a Streak fairness form for the time zone, **Rest Days**, grace days and **Grace Window**. A **Slack Digest** card below the repo list stores the **Incoming Webhook**, cadence, Scheduled/Paused switch, masked hint, last-sent time and a Send test button. Repository changes save immediately; Streak fairness saves with "Save streak rules". Everything persists per signed-in GitHub login in Workers KV (`CAIRN_KV`), with a local file fallback in dev.

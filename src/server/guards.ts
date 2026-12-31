@@ -9,6 +9,7 @@ import {
   getRecordHighlights,
   getRepoDetail,
   getSettings,
+  getSlackSettings,
   getYear,
 } from './fns'
 
@@ -37,6 +38,12 @@ export async function requireDayDetail(day: string) {
 
 export async function requireSettings() {
   const result = await getSettings()
+  if (result.unauthenticated) throw redirectToLogin(result.expired)
+  return result
+}
+
+export async function requireSlackSettings() {
+  const result = await getSlackSettings()
   if (result.unauthenticated) throw redirectToLogin(result.expired)
   return result
 }

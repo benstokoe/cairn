@@ -3,9 +3,12 @@ import { createServerEntry, createStartHandler, defaultStreamHandler } from '@ta
 import { handleProfileCardRequest } from './server/profile-card'
 import { runPushChecks } from './server/push-service'
 import { runWithRequestScope } from './server/request-scope'
+import { runSlackDigest } from './server/slack'
 import { handleYearCardRequest } from './server/year-share'
 
 const start = createStartHandler(defaultStreamHandler)
+
+const SLACK_DIGEST_CRON = '0 8 * * *'
 
 const entry = createServerEntry({
   async fetch(request) {
@@ -33,7 +36,21 @@ type ExecutionContext = {
 
 export default {
   ...entry,
-  async scheduled(controller: ScheduledController, _env: unknown, ctx: ExecutionContext) {
+  async scheduled(
+    controller: ScheduledController,
+    env: Record<string, unknown> | undefined,
+    ctx: ExecutionContext,
+  ) {
+    if (controller.cron === SLACK_DIGEST_CRON) {
+      await runWithRequestScope(
+        () =>
+          runSlackDigest(new Date(), {
+            baseUrl: typeof env?.CAIRN_PUBLIC_URL === 'string' ? env.CAIRN_PUBLIC_URL : undefined,
+          }),
+        { waitUntil: (promise) => ctx.waitUntil(promise) },
+      )
+      return
+    }
     const summary = await runWithRequestScope(
       async () => {
         const result = await runPushChecks()
