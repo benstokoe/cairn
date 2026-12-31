@@ -7,7 +7,7 @@ const digest: DigestData = {
   weekEnd: '2026-12-20',
   landedWork: 12,
   landedLines: 1234,
-  repos: [{ repo: 'benstokoe/cairn', repoName: 'cairn', landedWork: 12, landedLines: 1234 }],
+  repos: [{ repo: 'benstokoe/cairn', repoName: 'cairn', landedWork: 12, landedLines: 1234, source: 'owned' }],
   bestDay: {
     day: '2026-12-16',
     landedWork: 5,

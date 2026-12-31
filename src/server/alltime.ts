@@ -70,6 +70,7 @@ function summarizeDay(day: string, prs: PrSummary[]): DaySummary {
       repoName: pr.repoName,
       landedWork: 0,
       landedLines: 0,
+      source: pr.source,
     }
     current.landedWork += 1
     current.landedLines += pr.landedLines
@@ -118,6 +119,7 @@ function repoAndOverall(days: DaySummary[]): {
         repoName: pr.repoName,
         landedWork: 0,
         landedLines: 0,
+        source: pr.source,
       }
       current.landedWork += 1
       current.landedLines += pr.landedLines
@@ -177,6 +179,7 @@ export async function loadAllTime(token: string, now = new Date()): Promise<AllT
         mergedAt: pull.mergedAt,
         author: pull.author,
         landedLines: pull.landedLines,
+        source: pull.source,
       })
       buckets.set(day, list)
     }
@@ -254,6 +257,7 @@ export async function loadRepoDetail(
       mergedAt: pull.mergedAt,
       author: pull.author,
       landedLines: pull.landedLines,
+      source: pull.source,
     })
     buckets.set(day, list)
   }

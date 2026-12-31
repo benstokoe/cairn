@@ -1,10 +1,11 @@
-import { addDays, toDayString } from './domain'
+import { addDays, type RepoSource, toDayString } from './domain'
 
 export type YearPullInput = {
   repo: string
   repoName: string
   mergedAt: string
   landedLines: number
+  source: RepoSource
 }
 
 export type YearMonth = {
@@ -19,6 +20,7 @@ export type YearRepo = {
   repoName: string
   landedWork: number
   landedLines: number
+  source: RepoSource
 }
 
 export type YearBestDay = {
@@ -95,6 +97,7 @@ export function summarizeYear(year: number, today: string, pulls: YearPullInput[
       repoName: pull.repoName,
       landedWork: 0,
       landedLines: 0,
+      source: pull.source,
     }
     repoEntry.landedWork += 1
     repoEntry.landedLines += pull.landedLines

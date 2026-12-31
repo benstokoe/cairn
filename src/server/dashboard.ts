@@ -1,4 +1,4 @@
-import { addDays, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
+import { addDays, daysBetween, type RepoSource, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
 import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
 import { loadAllTimeStreak } from './alltime'
 import { readPersisted, writePersisted } from './cache'
@@ -15,6 +15,7 @@ export type PrSummary = {
   mergedAt: string
   author: string
   landedLines: number
+  source: RepoSource
 }
 
 export type RepoTotal = {
@@ -22,6 +23,7 @@ export type RepoTotal = {
   repoName: string
   landedWork: number
   landedLines: number
+  source: RepoSource
 }
 
 export type DaySummary = {
@@ -92,6 +94,7 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
         mergedAt: pull.mergedAt,
         author: pull.author,
         landedLines: pull.landedLines,
+        source: pull.source,
       })
       buckets.set(day, list)
     }
@@ -148,6 +151,7 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
         repoName: pr.repoName,
         landedWork: 0,
         landedLines: 0,
+        source: pr.source,
       }
       current.landedWork += 1
       current.landedLines += pr.landedLines
@@ -232,6 +236,7 @@ function summarizeDay(day: string, prs: PrSummary[]): DaySummary {
       repoName: pr.repoName,
       landedWork: 0,
       landedLines: 0,
+      source: pr.source,
     }
     current.landedWork += 1
     current.landedLines += pr.landedLines

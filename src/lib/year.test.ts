@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { summarizeYear, type YearPullInput } from './year'
 
 function pull(day: string, repo: string, landedLines: number): YearPullInput {
-  return { repo: `benstokoe/${repo}`, repoName: repo, mergedAt: `${day}T12:00:00Z`, landedLines }
+  return {
+    repo: `benstokoe/${repo}`,
+    repoName: repo,
+    mergedAt: `${day}T12:00:00Z`,
+    landedLines,
+    source: 'owned',
+  }
 }
 
 describe('summarizeYear', () => {
