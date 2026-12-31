@@ -63,6 +63,16 @@ A round number of **Landed Work**, **Landed Lines** or **Streak** days crossed f
 The nearest uncrossed threshold per kind, shown on **Milestones** and **Today** with progress toward it. Progress runs from the last crossed threshold to the next, and the ETA is projected from the average pace since the first day of history.
 _Avoid_: target, goal
 
+### Freshness
+
+**Merge Webhook**:
+The `POST /api/github/webhook` endpoint GitHub calls with `pull_request` events. It verifies `X-Hub-Signature-256` against `GITHUB_WEBHOOK_SECRET`; when a pull request is closed and merged, it drops that repo's cached pulls and the dashboard snapshot so the next page load includes the merge.
+_Avoid_: github hook, listener
+
+**Merged Generation**:
+The KV marker (`cairn:github:merged-generation`) bumped by a **Merge Webhook**. Cached pulls and the dashboard snapshot are keyed by it, so every Workers isolate rebuilds stale entries on its next request rather than serving the pre-merge cache.
+_Avoid_: cache version, epoch
+
 ### Views
 
 **Today**:

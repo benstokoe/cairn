@@ -1,5 +1,5 @@
 import { countLandedLines } from '~/lib/domain'
-import { cached } from './cache'
+import { cached, mergedGeneration, pullCacheKey } from './cache'
 import { readConfig } from './config'
 import { preferenceFor, readSettings } from './settings'
 
@@ -286,9 +286,10 @@ async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPu
   return pulls
 }
 
-function repoMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
+async function repoMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
+  const generation = await mergedGeneration()
   return cached(
-    `pulls:${repo.fullName}`,
+    pullCacheKey(repo.fullName, generation),
     { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
     () => fetchMergedPulls(repo, token),
   )

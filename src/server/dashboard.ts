@@ -1,7 +1,13 @@
 import { addDays, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
 import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
 import { loadAllTimeStreak } from './alltime'
-import { readPersisted, writePersisted } from './cache'
+import {
+  invalidatePersisted,
+  mergedGeneration,
+  readPersisted,
+  snapshotCacheKey,
+  writePersisted,
+} from './cache'
 import { readConfig } from './config'
 import { listMergedPrs, listTrackedRepos, viewerLogin } from './github'
 import { preferenceFor, readSettings } from './settings'
@@ -61,7 +67,7 @@ export type DashboardData = {
 const HISTORY_WEEKS = 12
 const MEMO_TTL = 30 * 1000
 
-let memo: { today: string; loadedAt: number; data: DashboardData } | null = null
+let memo: { generation: string | null; today: string; loadedAt: number; data: DashboardData } | null = null
 
 export function clearDashboardMemo(): void {
   memo = null
@@ -70,7 +76,15 @@ export function clearDashboardMemo(): void {
 
 export async function loadDashboard(token: string, now = new Date()): Promise<DashboardData> {
   const today = toDayString(now)
-  if (memo && memo.today === today && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
+  const generation = await mergedGeneration()
+  if (
+    memo &&
+    memo.generation === generation &&
+    memo.today === today &&
+    Date.now() - memo.loadedAt < MEMO_TTL
+  ) {
+    return memo.data
+  }
 
   const gridStart = addDays(weekStart(today), -7 * (HISTORY_WEEKS - 1))
   const sinceIso = startOfDayUtc(gridStart).toISOString()
@@ -197,29 +211,33 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     goal: { target: config.weeklyGoalPrs, landedWork: weekSoFar.landedWork },
     repoGoals,
   }
-  memo = { today, loadedAt: Date.now(), data }
-  await writeSnapshot(data)
+  memo = { generation, today, loadedAt: Date.now(), data }
+  await writeSnapshot(data, generation)
   return data
 }
 
-const SNAPSHOT_KEY = 'dashboard-snapshot'
 const SNAPSHOT_MAX_AGE = 24 * 60 * 60 * 1000
 
-let memorySnapshot: DashboardData | null = null
+let memorySnapshot: { generation: string | null; data: DashboardData } | null = null
 
 export async function clearDashboardSnapshot(): Promise<void> {
   memorySnapshot = null
-  await writePersisted(SNAPSHOT_KEY, null, 0)
+  const generation = await mergedGeneration()
+  await Promise.all([
+    invalidatePersisted(snapshotCacheKey(generation)),
+    invalidatePersisted(snapshotCacheKey(null)),
+  ])
 }
 
-export async function writeSnapshot(data: DashboardData): Promise<void> {
-  memorySnapshot = data
-  await writePersisted(SNAPSHOT_KEY, data, SNAPSHOT_MAX_AGE)
+export async function writeSnapshot(data: DashboardData, generation: string | null = null): Promise<void> {
+  memorySnapshot = { generation, data }
+  await writePersisted(snapshotCacheKey(generation), data, SNAPSHOT_MAX_AGE)
 }
 
 export async function readSnapshot(): Promise<DashboardData | null> {
-  if (memorySnapshot && typeof memorySnapshot.today === 'string') return memorySnapshot
-  const data = await readPersisted<DashboardData>(SNAPSHOT_KEY)
+  const generation = await mergedGeneration()
+  if (memorySnapshot && memorySnapshot.generation === generation) return memorySnapshot.data
+  const data = await readPersisted<DashboardData>(snapshotCacheKey(generation))
   return data && typeof data.today === 'string' ? data : null
 }
 

@@ -34,6 +34,7 @@ import { Route as DesignFRouteImport } from './routes/design/f'
 import { Route as RepoNameRouteImport } from './routes/repo.$name'
 import { Route as ShareKindRouteImport } from './routes/share/$kind'
 import { Route as YearYearRouteImport } from './routes/year.$year'
+import { Route as ApiGithubWebhookRouteImport } from './routes/api/github/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -160,6 +161,11 @@ const YearYearRoute = YearYearRouteImport.update({
   path: '/year/$year',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGithubWebhookRoute = ApiGithubWebhookRouteImport.update({
+  id: '/api/github/webhook',
+  path: '/api/github/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/share/$kind': typeof ShareKindRoute
   '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
+  '/api/github/webhook': typeof ApiGithubWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/share/$kind': typeof ShareKindRoute
   '/year/$year': typeof YearYearRoute
   '/design': typeof DesignIndexRoute
+  '/api/github/webhook': typeof ApiGithubWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/share/$kind': typeof ShareKindRoute
   '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
+  '/api/github/webhook': typeof ApiGithubWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -271,6 +280,7 @@ export interface FileRouteTypes {
     | '/share/$kind'
     | '/year/$year'
     | '/design/'
+    | '/api/github/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/share/$kind'
     | '/year/$year'
     | '/design'
+    | '/api/github/webhook'
   id:
     | '__root__'
     | '/'
@@ -325,6 +336,7 @@ export interface FileRouteTypes {
     | '/share/$kind'
     | '/year/$year'
     | '/design/'
+    | '/api/github/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -353,6 +365,7 @@ export interface RootRouteChildren {
   ShareKindRoute: typeof ShareKindRoute
   YearYearRoute: typeof YearYearRoute
   DesignIndexRoute: typeof DesignIndexRoute
+  ApiGithubWebhookRoute: typeof ApiGithubWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -532,6 +545,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YearYearRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/github/webhook': {
+      id: '/api/github/webhook'
+      path: '/api/github/webhook'
+      fullPath: '/api/github/webhook'
+      preLoaderRoute: typeof ApiGithubWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -561,6 +581,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShareKindRoute: ShareKindRoute,
   YearYearRoute: YearYearRoute,
   DesignIndexRoute: DesignIndexRoute,
+  ApiGithubWebhookRoute: ApiGithubWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

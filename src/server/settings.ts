@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { normalizeGoal, type RepoGoal } from '~/lib/goals'
 import { cacheDir } from './config'
+import { kvStore } from './kv'
 
 export type RepoPreference = {
   hidden?: boolean
@@ -14,37 +15,6 @@ export type SettingsStore = {
 }
 
 const SETTINGS_KEY = 'cairn:settings'
-
-type KvStore = {
-  get(key: string): Promise<string | null>
-  put(key: string, value: string): Promise<void>
-}
-
-function isKv(value: unknown): value is KvStore {
-  return (
-    Boolean(value) &&
-    typeof (value as KvStore).get === 'function' &&
-    typeof (value as KvStore).put === 'function'
-  )
-}
-
-async function kvStore(): Promise<KvStore | null> {
-  try {
-    const fromProcess = (process.env as Record<string, unknown> | undefined)?.CAIRN_KV
-    if (isKv(fromProcess)) return fromProcess
-  } catch {
-    // no process.env on Workers
-  }
-  try {
-    const specifier = ['cloudflare', 'workers'].join(':')
-    const mod = (await import(/* @vite-ignore */ specifier)) as { env?: Record<string, unknown> }
-    const binding = mod.env?.CAIRN_KV
-    if (isKv(binding)) return binding
-  } catch {
-    // not running on Workers
-  }
-  return null
-}
 
 function userKey(login: string): string {
   return login.trim().toLowerCase()

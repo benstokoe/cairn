@@ -17,6 +17,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **Today** — PRs merged today as the headline, a landed-lines receipt beneath, a 12-week activity heatmap, the day's merges, and a per-repo breakdown. A quiet day reads as "Quiet day — nothing landed", with the week so far instead of a warning.
 - **History** — a 12-week day grid you can click, per-day merged PRs, weekly bars, and a per-repo breakdown of the window.
 - **GitHub only** — every merged pull request into a tracked repo's default branch counts as landed work; lines added by those PRs (excluding lockfiles, generated files and snapshots) are the receipt. Every landed PR counts, whoever or whatever authored it.
+- **Fresh on merge** — a signed GitHub webhook at `/api/github/webhook` invalidates a repo's cached pulls and the dashboard snapshot when its PR merges, so the next page load includes the merge without waiting out the cache.
 - **One API** — the site is the dashboard of record; the JSON API at `/api/today` and `/api/history` feeds it and other clients.
 - **Sign in with GitHub** — the site is single-user and private: `/login` starts a GitHub OAuth flow, `/auth/callback` exchanges the code for a token stored only in a signed, httpOnly session cookie, and signing out clears it. Pages redirect to `/login` when signed out; `/api/*` returns 401.
 - **Deeper history** — History keeps 12 weeks as the default and adds **All time** (personal bests, month-by-month totals and repo shares). Personal bests cover the best day by PRs, best day by landed lines, best week, best month and longest streak, all computed from every merge Cairn has seen. Click a repo for its own page (`/repo/<name>`), or a day for every PR merged that day (`/day/<YYYY-MM-DD>`).
@@ -86,6 +87,7 @@ bunx wrangler login
 bunx wrangler secret put SESSION_SECRET
 bunx wrangler secret put GITHUB_CLIENT_ID
 bunx wrangler secret put GITHUB_CLIENT_SECRET
+bunx wrangler secret put GITHUB_WEBHOOK_SECRET
 bun run deploy      # vite build && wrangler deploy
 ```
 
@@ -99,12 +101,28 @@ GitHub reads go through GraphQL (one query per repo returning merged PRs with th
 
 Local Workers check: `bun run build && bunx wrangler dev` (reads `.dev.vars`).
 
+## GitHub webhook
+
+`POST /api/github/webhook` receives GitHub `pull_request` events at `https://<worker-host>/api/github/webhook`. It verifies the raw body against `X-Hub-Signature-256` using HMAC-SHA256 with `GITHUB_WEBHOOK_SECRET`; missing or invalid signatures return 401, non-POST returns 405, and an unset secret returns 500. A `ping` or any non-merge event returns 200 and does nothing. When the event is `pull_request` with `action: "closed"` and `pull_request.merged: true`, Cairn drops the repo's cached pulls and the dashboard snapshot, then bumps a KV **Merged Generation** marker so other Workers isolates rebuild on their next request. The handler returns 200 once invalidation has run; it makes no GitHub API calls.
+
+Install the secret on the Worker and the hook on the repo:
+
+```sh
+openssl rand -hex 32 | bunx wrangler secret put GITHUB_WEBHOOK_SECRET  # never commit the value
+bun scripts/install-webhooks.ts --repo benstokoe/cairn
+```
+
+The install script uses `gh api` and is idempotent: it updates the existing hook when one matches the endpoint URL, otherwise creates one with `events: ["pull_request"]`, active, JSON content type. It reads `GITHUB_WEBHOOK_SECRET` from the environment, `.dev.vars`, or `--secret-file`, and never prints the secret. Use `--repo owner/name` repeatedly or `--all` for every non-archived repo owned by the signed-in gh user; `--dry-run` shows what it would change. Installing on the rest of Ben's repos needs a `gh` login with admin repo-hook access for those repos; if the login lacks that, Ben runs the script or adds the webhook in GitHub repo settings with the same URL, secret and `pull_request` event.
+
+To try it locally, put the same secret in `.dev.vars` and forward deliveries with `gh webhook forward --repo benstokoe/cairn --events=pull_request --url=http://127.0.0.1:5173/api/github/webhook`.
+
 ## Environment
 
 - `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (required for sign-in): from your GitHub OAuth App. Sign-in requests the `repo` and `read:user` scopes; the access token is read on the server only and never reaches the browser. If either variable is missing, the login page names what is missing.
 - `GITHUB_OAUTH_CALLBACK` (optional): callback URL to request from GitHub. Defaults to `/auth/callback` on the current host (`http://127.0.0.1:5173/auth/callback` in dev).
 - `SESSION_SECRET` (optional): HMAC key for the signed session cookie. If unset, a random secret is generated per boot, so a restart signs you out. Set it to keep sessions across restarts.
 - `GITHUB_OAUTH_BASE` and `GITHUB_API_URL` (optional): override `https://github.com` and `https://api.github.com`, for tests or GitHub Enterprise.
+- `GITHUB_WEBHOOK_SECRET` (required for webhook deliveries): random string shared between the Worker secret and the GitHub repo webhook config; used to verify `X-Hub-Signature-256`. Generate with `openssl rand -hex 32`, store it with `bunx wrangler secret put GITHUB_WEBHOOK_SECRET`, and put the same value in the hook or `.dev.vars` locally. Never commit it.
 - `CAIRN_CACHE_DIR` (optional, local Node runs only): where GitHub responses are cached. Defaults to `.cache/cairn`. On Workers responses go to the Cache API (`caches.default`).
 - `CAIRN_CONFIG` (optional): path to the config file. Defaults to `cairn.config.json`.
 - `CAIRN_KV` (Workers binding, in `wrangler.jsonc`): KV namespace for Settings (hidden repos, display names and per-repo goals), keyed by the signed-in GitHub login. Without the binding, settings fall back to `settings-<login>.json` under `CAIRN_CACHE_DIR`.
@@ -150,7 +168,7 @@ CI runs `bun install`, `bun lint`, `bun typecheck`, `bun test` and `bun run buil
 
 ## Notes
 
-- Each tracked repo's merged PRs (with their files and landed-line counts) are fetched once via GraphQL and cached with a 5-minute stale-while-revalidate TTL for up to 24 hours; a cold load is one repo-list query plus one query per 100 merged PRs per repo, and repos are fetched in parallel.
+- Each tracked repo's merged PRs (with their files and landed-line counts) are fetched once via GraphQL and cached with a 5-minute stale-while-revalidate TTL for up to 24 hours; a cold load is one repo-list query plus one query per 100 merged PRs per repo, and repos are fetched in parallel. The GitHub webhook invalidates the merged repo's pulls cache plus the dashboard snapshot immediately, and bumps the KV generation so other isolates stop reading the old entries.
 - Lockfile/generated/snapshot exclusion is computed from each PR's first 100 files; a PR with more than 100 changed files uses GitHub's total additions minus the excluded lines already seen.
 - First cold load walks the merged-PR history for every tracked repo, so it can take a while on a busy account; later loads hit the cache.
 - Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only. The year card at `/year/<YYYY>.png` is rendered per request from live year data and returns 404 when signed out.

@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { cacheDir } from './config'
+import { kvStore } from './kv'
 import { dedupeInRequest, scheduleBackground } from './request-scope'
 
 type CacheEntry<T> = { storedAt: number; data: T }
@@ -13,6 +14,59 @@ type CachedOptions = {
 
 const memoryCache = new Map<string, CacheEntry<unknown>>()
 let fileCacheEnabled: boolean | null = null
+
+const MERGED_GENERATION_KEY = 'cairn:github:merged-generation'
+
+export async function mergedGeneration(): Promise<string | null> {
+  return dedupeInRequest('internal:github-merged-generation', async () => {
+    const kv = await kvStore()
+    if (!kv) return null
+    try {
+      const value = await kv.get(MERGED_GENERATION_KEY)
+      return value?.trim() || null
+    } catch (error) {
+      console.warn(`cairn: merged generation read failed: ${(error as Error).message}`)
+      return null
+    }
+  })
+}
+
+export async function bumpMergedGeneration(): Promise<void> {
+  const kv = await kvStore()
+  if (!kv) return
+  try {
+    await kv.put(MERGED_GENERATION_KEY, String(Date.now()))
+  } catch (error) {
+    console.warn(`cairn: merged generation write failed: ${(error as Error).message}`)
+  }
+}
+
+export function pullCacheKey(repoFullName: string, generation: string | null = null): string {
+  return generation ? `pulls:${repoFullName}:${generation}` : `pulls:${repoFullName}`
+}
+
+export function snapshotCacheKey(generation: string | null = null): string {
+  return generation ? `dashboard-snapshot:${generation}` : 'dashboard-snapshot'
+}
+
+export async function invalidatePersisted(key: string): Promise<void> {
+  memoryCache.delete(key)
+  if (await canUseFileCache()) {
+    try {
+      await fs.rm(cacheFile(key), { force: true })
+    } catch {
+      // ignore
+    }
+  }
+  const cache = edgeCache()
+  if (cache) {
+    try {
+      await cache.delete(edgeRequest(key))
+    } catch {
+      // ignore
+    }
+  }
+}
 
 function cacheFile(key: string): string {
   return path.join(cacheDir(), `${key.replace(/[^a-zA-Z0-9._-]/g, '_')}.json`)

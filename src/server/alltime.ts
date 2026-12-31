@@ -1,5 +1,6 @@
 import { addDays, computeStreak, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
 import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
+import { mergedGeneration } from './cache'
 import type { DaySummary, PrSummary, RepoTotal, WeekSummary } from './dashboard'
 import { listAllMergedPrs, listAllMergedPullDays, listTrackedRepos, viewerLogin } from './github'
 import { preferenceFor, readSettings } from './settings'
@@ -53,8 +54,18 @@ export type DigestData = {
 const MEMO_TTL = 30 * 1000
 const HISTORY_WEEKS = 12
 
-let allTimeMemo: { today: string; loadedAt: number; data: AllTimeData } | null = null
-let streakMemo: { today: string; loadedAt: number; streak: number } | null = null
+let allTimeMemo: {
+  generation: string | null
+  today: string
+  loadedAt: number
+  data: AllTimeData
+} | null = null
+let streakMemo: {
+  generation: string | null
+  today: string
+  loadedAt: number
+  streak: number
+} | null = null
 
 export function clearAllTimeMemo(): void {
   allTimeMemo = null
@@ -154,7 +165,13 @@ function bestOf(days: DaySummary[]): DaySummary | null {
 
 export async function loadAllTime(token: string, now = new Date()): Promise<AllTimeData> {
   const today = toDayString(now)
-  if (allTimeMemo && allTimeMemo.today === today && Date.now() - allTimeMemo.loadedAt < MEMO_TTL) {
+  const generation = await mergedGeneration()
+  if (
+    allTimeMemo &&
+    allTimeMemo.generation === generation &&
+    allTimeMemo.today === today &&
+    Date.now() - allTimeMemo.loadedAt < MEMO_TTL
+  ) {
     return allTimeMemo.data
   }
 
@@ -201,13 +218,19 @@ export async function loadAllTime(token: string, now = new Date()): Promise<AllT
     activeDays: days.filter((d) => d.landedWork > 0).length,
     streak,
   }
-  allTimeMemo = { today, loadedAt: Date.now(), data }
+  allTimeMemo = { generation, today, loadedAt: Date.now(), data }
   return data
 }
 
 export async function loadAllTimeStreak(token: string, now = new Date()): Promise<number> {
   const today = toDayString(now)
-  if (streakMemo && streakMemo.today === today && Date.now() - streakMemo.loadedAt < MEMO_TTL) {
+  const generation = await mergedGeneration()
+  if (
+    streakMemo &&
+    streakMemo.generation === generation &&
+    streakMemo.today === today &&
+    Date.now() - streakMemo.loadedAt < MEMO_TTL
+  ) {
     return streakMemo.streak
   }
   const repos = await listTrackedRepos(token, now)
@@ -220,7 +243,7 @@ export async function loadAllTimeStreak(token: string, now = new Date()): Promis
     }
   }
   const streak = computeStreak((day) => worked.has(day), today)
-  streakMemo = { today, loadedAt: Date.now(), streak }
+  streakMemo = { generation, today, loadedAt: Date.now(), streak }
   return streak
 }
 
