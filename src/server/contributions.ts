@@ -8,6 +8,7 @@ export type ContributedRepoInfo = {
   defaultBranch: string
   pushedAt: string
   source: RepoSource
+  isPrivate: boolean
 }
 
 export type ContributedPull = {
@@ -49,6 +50,7 @@ type GqlContributionNode = {
     pushedAt?: string
     owner?: { login?: string } | null
     defaultBranchRef?: { name?: string } | null
+    isPrivate?: boolean
   } | null
   files?: {
     pageInfo?: { hasNextPage?: boolean }
@@ -72,7 +74,7 @@ query ContributedWork($q: String!, $cursor: String) {
     nodes {
       ... on PullRequest {
         number title url mergedAt additions author { login }
-        repository { nameWithOwner name description pushedAt owner { login } defaultBranchRef { name } }
+        repository { nameWithOwner name description pushedAt isPrivate owner { login } defaultBranchRef { name } }
         files(first: 100) { pageInfo { hasNextPage } nodes { path additions } }
       }
     }
@@ -125,6 +127,7 @@ export function contributionsFromNodes(nodes: (GqlContributionNode | null)[], lo
         defaultBranch: node.repository.defaultBranchRef?.name ?? 'main',
         pushedAt: node.repository.pushedAt ?? node.mergedAt,
         source: 'contributed',
+        isPrivate: node.repository.isPrivate !== false,
       })
     }
 

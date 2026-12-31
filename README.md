@@ -27,6 +27,7 @@ Pull requests merged today, the lines they landed, a 12-week history, and your s
 - **Weekly goal + streak** — Today shows weekly progress against `weeklyGoalPrs` ("18 of 20 PRs"). A streak is consecutive London days with landed work, uncapped; a quiet day breaks it (see [GLOSSARY.md](GLOSSARY.md)).
 - **Per-repo goals** — each tracked repo can carry a goal of PRs merged or landed lines per week or month, set in Settings. Today shows a Per-repo goals card, a repo's page shows its own goal card, and goal cards on Today and the repo page carry a goal line ("12 of 20 PRs this week"). Goals persist per signed-in GitHub login in Workers KV alongside the other Settings (see [GLOSSARY.md](GLOSSARY.md)).
 - **Share cards** — server-rendered 1200×630 PNGs at `/share/today.png`, `/share/week.png` and `/year/<YYYY>.png` in the Ops palette, plus Open Graph/Twitter tags so links preview with the card. Cards show totals only, never PR titles or repo names.
+- **Public profile** — `/u/<login>` is a shareable, signed-out page for the configured GitHub login (`githubUser` in `cairn.config.json`), showing its public work over the last 12 weeks: PRs, landed lines, this year, active days, streak, best day and month, top repos and recent highlights, with a 1200×630 share card at `/u/<login>.png`. It renders only from the warm snapshot's public repositories, never private repo names, emails or tokens, and any other login returns 404.
 - **README badge** — a public shields.io-style SVG at `/badge.svg` showing today's merged PRs (`?stat=prs`, the default) or the current streak (`?stat=streak`), in the Ops palette and crisp in light and dark. Reads the warm snapshot, so it renders without signing in once the dashboard has been opened signed in once.
 - **README cards** — two public 800×208 SVG stat cards at `/card/streak.svg` and `/card/alltime.svg` in the Ops palette and crisp in light and dark. The streak card shows the current streak with longest streak, active days and today's PRs; the all-time card shows all-time PRs merged, landed lines, active days and repos. Read the warm snapshot like the badge and show `—` when cold.
 - **Compare** — `/compare` puts two months side by side: PRs merged, landed lines, repos with work and active days, with a per-repo breakdown and green/red deltas from A to B. Pick any two months, swap them, and the choice lives in the URL (`/compare?a=2026-10-01..2026-10-31&b=2026-11-01..2026-11-30`). Computed from the all-time snapshot Cairn already holds, clipped to the history it has.
@@ -45,6 +46,15 @@ Stills from the SwiftUI glance client:
 | Today                                        | History                                          | Quiet day                                                |
 | -------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
 | ![iOS Today](docs/screenshots/ios-today.png) | ![iOS History](docs/screenshots/ios-history.png) | ![iOS quiet day](docs/screenshots/ios-history-quiet.png) |
+
+## Public profile
+
+A shareable, signed-out profile page for the configured GitHub login at `/u/<login>` (for example `/u/benstokoe`). Any other login returns 404.
+
+- Rendered only from the warm dashboard snapshot, counting **public repositories only**. A snapshot without a public repo list reads as cold ("This profile is warming up") until a signed-in dashboard load writes a fresh one.
+- Shows public PRs and landed lines over the last 12 weeks, this year's public PRs, active days, the current streak, best day and month, top five public repos by landed lines with share bars, and up to six recent public highlights linking to GitHub.
+- Carries Open Graph and Twitter tags pointing at the matching 1200×630 share card at `/u/<login>.png` (`Cache-Control: public, max-age=300`). The card returns 404 when the snapshot is cold or the login has no public work.
+- Private repo names never appear: highlights only carry an allowlist of fields (repo, number, title, URL, merged date and landed lines), with no author logins, emails or tokens.
 
 ## README badge and cards
 
@@ -196,10 +206,10 @@ CI runs `bun install`, `bun lint`, `bun typecheck`, `bun test` and `bun run buil
 ## Notes
 
 - Each tracked repo's merged PRs (with their files and landed-line counts) are fetched once via GraphQL and cached with a 5-minute stale-while-revalidate TTL for up to 24 hours; a cold load is one repo-list query plus one query per 100 merged PRs per repo, and repos are fetched in parallel.
-- Contributed repos and their authored merges come from one paginated GitHub search query (`is:pr is:merged author:<githubUser> -user:<githubUser>`), cached per user as `contrib:<login>` for 1 hour stale-while-revalidate and up to 24 hours. Owned repos are excluded from the search and non-authored PRs are filtered out; if the search fails, Cairn warns and falls back to owned repos.
+- Contributed repos and their authored merges come from one paginated GitHub search query (`is:pr is:merged author:<githubUser> -user:<githubUser>`), cached per user as `contrib:v2:<login>` for 1 hour stale-while-revalidate and up to 24 hours. Owned repos are excluded from the search and non-authored PRs are filtered out; if the search fails, Cairn warns and falls back to owned repos.
 - Lockfile/generated/snapshot exclusion is computed from each PR's first 100 files; a PR with more than 100 changed files uses GitHub's total additions minus the excluded lines already seen.
 - First cold load walks the merged-PR history for every tracked repo, so it can take a while on a busy account; later loads hit the cache.
-- Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only. The year card at `/year/<YYYY>.png` is rendered per request from live year data and returns 404 when signed out.
+- Share cards need one signed-in load to warm the snapshot; once warm they render publicly without auth and show totals only. The year card at `/year/<YYYY>.png` is rendered per request from live year data and returns 404 when signed out. The public profile at `/u/<login>` and its card at `/u/<login>.png` also read the warm snapshot; an older snapshot without `publicRepos` renders cold until the next signed-in dashboard load.
 - Design variants explored for the Today view remain at `/design/a`–`/design/f` for reference.
 - The SwiftUI client in `ios/` signs in through `ASWebAuthenticationSession` against `/auth/login?app=1` and stores the session in Keychain; it reads `/api/today`, `/api/history`, `/api/records` and `/api/milestones`. Build it with the `Cairn` scheme; a real device needs a signing team and provisioning profile with Push Notifications enabled. On the Simulator, APNs registration fails without a signing profile, so the Settings toggle shows the server configuration state instead.
 

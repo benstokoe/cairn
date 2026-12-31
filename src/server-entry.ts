@@ -1,5 +1,6 @@
 import { waitUntil } from 'cloudflare:workers'
 import { createServerEntry, createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server'
+import { handleProfileCardRequest } from './server/profile-card'
 import { runPushChecks } from './server/push-service'
 import { runWithRequestScope } from './server/request-scope'
 import { handleYearCardRequest } from './server/year-share'
@@ -10,8 +11,10 @@ const entry = createServerEntry({
   async fetch(request) {
     return runWithRequestScope(
       async () => {
-        const card = await handleYearCardRequest(request)
-        if (card) return card
+        const yearCard = await handleYearCardRequest(request)
+        if (yearCard) return yearCard
+        const profileCard = await handleProfileCardRequest(request)
+        if (profileCard) return profileCard
         return start(request)
       },
       { waitUntil: (promise) => waitUntil(promise) },

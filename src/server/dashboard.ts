@@ -57,6 +57,7 @@ export type DashboardData = {
   repoTotals: RepoTotal[]
   overall: { landedWork: number; landedLines: number }
   trackedRepos: string[]
+  publicRepos: string[]
   goal: { target: number; landedWork: number }
   repoGoals: RepoGoalProgress[]
   allTime?: AllTimeSummary
@@ -199,6 +200,7 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     repoTotals,
     overall,
     trackedRepos: repos.map((repo) => repo.fullName),
+    publicRepos: repos.filter((repo) => !repo.isPrivate).map((repo) => repo.fullName),
     goal: { target: config.weeklyGoalPrs, landedWork: weekSoFar.landedWork },
     repoGoals,
     allTime: summarizeAllTime(pullLists.flat(), today),

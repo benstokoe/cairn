@@ -73,6 +73,7 @@ export type RepoInfo = {
   defaultBranch: string
   pushedAt: string
   source: RepoSource
+  isPrivate: boolean
 }
 
 type GqlPageInfo = { hasNextPage: boolean; endCursor: string | null }
@@ -81,6 +82,7 @@ type GqlRepoNode = {
   name: string
   description: string | null
   pushedAt: string
+  isPrivate?: boolean
   owner: { login: string }
   defaultBranchRef: { name: string } | null
 }
@@ -90,7 +92,7 @@ query OwnedRepos($cursor: String) {
   viewer {
     repositories(first: 100, after: $cursor, affiliations: OWNER, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {
       pageInfo { hasNextPage endCursor }
-      nodes { nameWithOwner name description pushedAt owner { login } defaultBranchRef { name } }
+      nodes { nameWithOwner name description pushedAt isPrivate owner { login } defaultBranchRef { name } }
     }
   }
 }`
@@ -102,7 +104,7 @@ type OwnedReposData = {
 const REPO_QUERY = `
 query Repo($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    nameWithOwner name description pushedAt owner { login } defaultBranchRef { name }
+    nameWithOwner name description pushedAt isPrivate owner { login } defaultBranchRef { name }
   }
 }`
 
@@ -117,6 +119,7 @@ function toRepoInfo(repo: GqlRepoNode, source: RepoSource): RepoInfo {
     defaultBranch: repo.defaultBranchRef?.name ?? 'main',
     pushedAt: repo.pushedAt,
     source,
+    isPrivate: repo.isPrivate !== false,
   }
 }
 
@@ -173,7 +176,7 @@ const EMPTY_CONTRIBUTIONS: Contributions = { repos: [], pulls: [] }
 function loadContributions(user: string, token: string): Promise<Contributions> {
   const call: GraphQLCaller = (operation, query, variables) => ghGraphQL(operation, query, variables, token)
   return cached(
-    `contrib:${user.trim().toLowerCase()}`,
+    `contrib:v2:${user.trim().toLowerCase()}`,
     { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
     () => fetchContributions(user, call),
   )
@@ -195,7 +198,7 @@ export async function listTrackedRepos(
 ): Promise<RepoInfo[]> {
   const config = await readConfig()
   const owned = await cached(
-    `repos:${config.githubUser}`,
+    `repos:v2:${config.githubUser}`,
     { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
     () => fetchOwnedRepos(config.githubUser, token),
   )
@@ -218,7 +221,7 @@ export async function listTrackedRepos(
     const source = sourceForOwner(fullName, config.githubUser)
     try {
       const repo = await cached(
-        `repo:${key}`,
+        `repo:v2:${key}`,
         { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
         () => fetchRepo(fullName, token, source),
       )
