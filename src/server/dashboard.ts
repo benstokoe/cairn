@@ -1,9 +1,10 @@
-import { addDays, daysBetween, type RepoSource, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
+import { addDays, daysBetween, type RepoSource, toDayString, weekStart } from '~/lib/domain'
 import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
 import { loadAllTimeStreak } from './alltime'
+import { type AllTimeSummary, summarizeAllTime } from './alltime-summary'
 import { readPersisted, writePersisted } from './cache'
 import { readConfig } from './config'
-import { listMergedPrs, listTrackedRepos, viewerLogin } from './github'
+import { listAllMergedPrs, listTrackedRepos, viewerLogin } from './github'
 import { preferenceFor, readSettings } from './settings'
 
 export type PrSummary = {
@@ -58,6 +59,7 @@ export type DashboardData = {
   trackedRepos: string[]
   goal: { target: number; landedWork: number }
   repoGoals: RepoGoalProgress[]
+  allTime?: AllTimeSummary
 }
 
 const HISTORY_WEEKS = 12
@@ -75,11 +77,10 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   if (memo && memo.today === today && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
 
   const gridStart = addDays(weekStart(today), -7 * (HISTORY_WEEKS - 1))
-  const sinceIso = startOfDayUtc(gridStart).toISOString()
   const repos = await listTrackedRepos(token, now)
 
   const buckets = new Map<string, PrSummary[]>()
-  const pullLists = await Promise.all(repos.map((repo) => listMergedPrs(repo, sinceIso, token)))
+  const pullLists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token)))
   for (const pulls of pullLists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt))
@@ -200,6 +201,7 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     trackedRepos: repos.map((repo) => repo.fullName),
     goal: { target: config.weeklyGoalPrs, landedWork: weekSoFar.landedWork },
     repoGoals,
+    allTime: summarizeAllTime(pullLists.flat(), today),
   }
   memo = { today, loadedAt: Date.now(), data }
   await writeSnapshot(data)

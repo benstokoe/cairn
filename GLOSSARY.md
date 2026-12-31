@@ -97,6 +97,10 @@ A server-rendered PNG of today's, this week's or the year's totals (`/share/toda
 Public shields.io-style SVG at `/badge.svg` showing today's **Landed Work** or the **Streak** (`?stat=prs` default, `?stat=streak`), rendered from the warm snapshot so it needs no auth. Shows `—` when the snapshot is cold.
 _Avoid_: shield, sticker
 
+**README Card**:
+Public 800×208 SVG stat card at `/card/streak.svg` or `/card/alltime.svg` in the Ops palette, rendered from the warm snapshot so it needs no auth and showing `—` when cold. The **Streak** card adds longest streak, active days and today's PRs; the **All time** card shows all-time PRs merged, landed lines, active days and repos.
+_Avoid_: widget, banner
+
 **Overall**:
 The all-repos total, shown alongside the per-repo breakdown.
 
