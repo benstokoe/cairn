@@ -4,6 +4,7 @@ import {
   IconChart,
   IconCompare,
   IconDoc,
+  IconFlag,
   IconHome,
   IconLogout,
   IconSettings,
@@ -13,7 +14,7 @@ export function OpsShell({
   active,
   children,
 }: {
-  active?: 'today' | 'history' | 'compare' | 'digest' | 'settings'
+  active?: 'today' | 'history' | 'compare' | 'milestones' | 'digest' | 'settings'
   children: ReactNode
 }) {
   useEffect(() => {
@@ -58,6 +59,15 @@ export function OpsShell({
               <span className="ops-nav-label">Compare</span>
             </Link>
             <Link
+              className={`ops-nav-item${active === 'milestones' ? ' is-active' : ''}`}
+              to="/milestones"
+              title="Milestones"
+              aria-current={active === 'milestones' ? 'page' : undefined}
+            >
+              <IconFlag />
+              <span className="ops-nav-label">Milestones</span>
+            </Link>
+            <Link
               className={`ops-nav-item${active === 'digest' ? ' is-active' : ''}`}
               to="/digest"
               title="Weekly digest"
@@ -88,7 +98,8 @@ export function OpsShell({
   )
 }
 
-export type OpsLoadingVariant = 'today' | 'history' | 'all-time' | 'digest' | 'repo' | 'day' | 'settings'
+export type OpsLoadingVariant =
+  'today' | 'history' | 'all-time' | 'milestones' | 'digest' | 'repo' | 'day' | 'settings'
 
 function LoadingTiles({ count = 4 }: { count?: number }) {
   return (
@@ -104,7 +115,7 @@ export function OpsLoading({
   active,
   variant = 'today',
 }: {
-  active?: 'today' | 'history' | 'compare' | 'digest' | 'settings'
+  active?: 'today' | 'history' | 'compare' | 'milestones' | 'digest' | 'settings'
   variant?: OpsLoadingVariant
 }) {
   const back = variant === 'digest' || variant === 'repo' || variant === 'day'
@@ -134,6 +145,12 @@ export function OpsLoading({
             <LoadingTiles />
             <span className="ops-skeleton ops-skeleton-card is-records" />
             <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <span className="ops-skeleton ops-skeleton-card" />
+          </>
+        ) : variant === 'milestones' ? (
+          <>
+            <span className="ops-skeleton ops-skeleton-card is-chart" />
+            <LoadingTiles count={3} />
             <span className="ops-skeleton ops-skeleton-card" />
           </>
         ) : variant === 'digest' ? (
@@ -186,7 +203,7 @@ export function OpsError({
   active = 'today',
 }: {
   message: string
-  active?: 'today' | 'history' | 'compare' | 'digest' | 'settings'
+  active?: 'today' | 'history' | 'compare' | 'milestones' | 'digest' | 'settings'
 }) {
   return (
     <OpsShell active={active}>
