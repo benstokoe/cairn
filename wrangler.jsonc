@@ -13,6 +13,9 @@
       "id": "42e7c51cd12b4b99a2085e84668c9ada"
     }
   ],
+  "ai": {
+    "binding": "AI"
+  },
   "triggers": {
     "crons": ["0 * * * *"]
   },

@@ -21,6 +21,7 @@ const digest: DigestData = {
     { day: '2026-12-15', landedWork: 0, landedLines: 0 },
   ],
   topPrs: [],
+  prs: [],
 }
 
 describe('weekly digest rendering', () => {

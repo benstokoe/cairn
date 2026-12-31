@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { DigestNarrativeCard } from '~/components/ops/DigestNarrative'
 import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
@@ -6,6 +7,7 @@ import { formatDayLabel, plural, repoSlug, TIME_ZONE_LABEL } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { requireDigest } from '~/server/guards'
+import digestNarrativeCss from '~/styles/digest-narrative.css?url'
 import opsCss from '~/styles/ops.css?url'
 
 export const Route = createFileRoute('/digest')({
@@ -15,7 +17,10 @@ export const Route = createFileRoute('/digest')({
       "Last week's landed work: PRs, lines, repos, best day and streak.",
       'week.png',
     ),
-    links: [{ rel: 'stylesheet', href: opsCss }],
+    links: [
+      { rel: 'stylesheet', href: opsCss },
+      { rel: 'stylesheet', href: digestNarrativeCss },
+    ],
   }),
   loader: () => requireDigest(),
   pendingMs: 150,
@@ -45,6 +50,8 @@ function DigestPage() {
           </span>
         </div>
       </header>
+
+      <DigestNarrativeCard initial={digest.narrative} />
 
       <section className="ops-tiles" aria-label="Last week at a glance">
         <div className="ops-tile ops-tile-primary">

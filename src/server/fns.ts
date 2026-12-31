@@ -5,6 +5,7 @@ import { normalizeGoal, type RepoGoal } from '~/lib/goals'
 import { newRecords } from '~/lib/records'
 import { clearAllTimeMemo, loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
 import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDashboard } from './dashboard'
+import { loadDigestNarrative } from './digest-narrative'
 import { GitHubApiError, listTrackedRepos, viewerLogin } from './github'
 import { loadMilestones } from './milestones'
 import { clearSessionCookie, currentSession, oauthConfig } from './session'
@@ -68,7 +69,11 @@ export const getDayDetail = createServerFn({ method: 'GET' })
   })
 
 export const getDigest = createServerFn({ method: 'GET' }).handler(async () => {
-  return guarded((token) => loadDigest(token))
+  return guarded(async (token) => {
+    const digest = await loadDigest(token)
+    const narrative = await loadDigestNarrative(digest)
+    return { ...digest, narrative }
+  })
 })
 
 export const getYear = createServerFn({ method: 'GET' })

@@ -109,7 +109,21 @@ Two periods side by side at `/compare`, measured in PRs merged, landed lines, re
 The `/year/<YYYY>` page: the calendar year's PRs, landed lines, repos, best day, best month, top repo, best streak and active days, plus a month-by-month chart and a per-repo breakdown. For the current year it covers 1 Jan up to today; its share card is `/year/<YYYY>.png`, rendered on demand for signed-in users.
 
 **Weekly Digest**:
-Last Monday-to-Sunday week's numbers — PRs, lines, repos, best day and streak — shown at `/digest`, in the email from `bun run digest`, and in the weekly share card.
+Last Monday-to-Sunday week's numbers — PRs, lines, repos, best day and streak — shown at `/digest` with a **Weekly Narrative** at the top, in the email from `bun run digest`, and in the weekly share card.
+
+### Digest narrative
+
+**Weekly Narrative**:
+A short paragraph at the top of the **Weekly Digest** summarizing what landed last week from real PR titles and **Landed Lines**, plus one line on what moved least. Written by Workers AI and cached; never invents numbers.
+_Avoid_: AI summary, blurb, recap
+
+**Snapshot Generation**:
+A stable fingerprint of one **Weekly Digest**'s content: prompt version, week, totals, streak, busiest day, days, repos and pull requests. The **Weekly Narrative** is cached by week and Snapshot Generation, so editing the digest or moving to a new week regenerates it.
+_Avoid_: cache key, hash, version
+
+**Template Fallback**:
+The deterministic plain-text **Weekly Narrative** used when Workers AI is unavailable, errors, times out or returns copy that fails validation (invented numbers, missing a real title, em dashes or dishonest quiet week wording). Cached like a model narrative and labelled "Plain summary".
+_Avoid_: fallback text, default copy
 
 **Share Card**:
 A server-rendered PNG of today's, this week's or the year's totals (`/share/today.png`, `/share/week.png`, `/year/<YYYY>.png`) in the Ops palette, used for link previews.
