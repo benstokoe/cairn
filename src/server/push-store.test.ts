@@ -14,6 +14,7 @@ import {
   unregisterPushDevice,
   updatePushGithubToken,
 } from './push-store'
+import { readGitHubToken } from './token-store'
 
 let dir = ''
 const tokenA = 'aa'.repeat(32)
@@ -52,17 +53,19 @@ describe('push registrations', () => {
       environment: 'sandbox',
     })
     expect(registration.login).toBe('benstokoe')
-    expect(registration.githubToken).toBe('gho_secret')
+    expect('githubToken' in registration).toBe(false)
     expect(registration.devices).toHaveLength(1)
     expect(await listPushLogins()).toEqual(['benstokoe'])
     expect(await readPushRegistration('BENSTOKOE')).toMatchObject({
       login: 'benstokoe',
-      githubToken: 'gho_secret',
       devices: registration.devices,
       sent: {},
     })
     const raw = await fs.readFile(path.join(dir, 'push-benstokoe.json'), 'utf8')
-    expect(raw).toContain('gho_secret')
+    expect(raw).not.toContain('gho_secret')
+    const tokenRaw = await fs.readFile(path.join(dir, 'github-token-benstokoe.json'), 'utf8')
+    expect(tokenRaw).not.toContain('gho_secret')
+    expect(await readGitHubToken('benstokoe')).toBe('gho_secret')
   })
 
   it('updates the same device id without duplicating it', async () => {
@@ -83,7 +86,7 @@ describe('push registrations', () => {
     const registration = await readPushRegistration('benstokoe')
     expect(registration?.devices).toHaveLength(1)
     expect(registration?.devices[0]).toMatchObject({ token: tokenB, environment: 'production' })
-    expect(registration?.githubToken).toBe('two')
+    expect(await readGitHubToken('benstokoe')).toBe('two')
   })
 
   it('unregisters a device and drops the login from the index when empty', async () => {
@@ -120,7 +123,9 @@ describe('push registrations', () => {
       environment: 'sandbox',
     })
     await updatePushGithubToken('benstokoe', 'new-token')
-    expect((await readPushRegistration('benstokoe'))?.githubToken).toBe('new-token')
+    expect(await readGitHubToken('benstokoe')).toBe('new-token')
+    const raw = await fs.readFile(path.join(dir, 'github-token-benstokoe.json'), 'utf8')
+    expect(raw).not.toContain('new-token')
 
     const now = new Date('2026-12-31T12:00:00Z')
     await markEventsSent('benstokoe', ['old-key'], new Date('2026-11-01T00:00:00Z'))

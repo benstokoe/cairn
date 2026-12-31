@@ -1,9 +1,9 @@
 import { addDays, daysBetween, type RepoSource, timeZoneLabel, toDayString, weekStart } from '~/lib/domain'
 import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
-import { type StreakConfig, streakConfigSignature } from '~/lib/streak'
+import { currentStreak, type StreakConfig, streakConfigSignature, streakRuns } from '~/lib/streak'
 import { loadAllTimeStreak } from './alltime'
 import { type AllTimeSummary, summarizeAllTime } from './alltime-summary'
-import { readPersisted, writePersisted } from './cache'
+import { invalidatePersisted, readPersisted, writePersisted } from './cache'
 import { readConfig } from './config'
 import { listAllMergedPrs, listTrackedRepos, viewerLogin } from './github'
 import { preferenceFor, readSettings, streakConfigFor } from './settings'
@@ -70,26 +70,50 @@ export type DashboardData = {
 const HISTORY_WEEKS = 12
 const MEMO_TTL = 30 * 1000
 
-let memo: { key: string; loadedAt: number; data: DashboardData } | null = null
+const memos = new Map<string, { key: string; loadedAt: number; data: DashboardData }>()
+const memorySnapshots = new Map<string, DashboardData>()
 
-export function clearDashboardMemo(): void {
-  memo = null
-  memorySnapshot = null
+function loginKey(login: string): string {
+  return login.trim().toLowerCase()
 }
 
-export async function loadDashboard(token: string, now = new Date()): Promise<DashboardData> {
-  const login = await viewerLogin(token)
+export function clearDashboardMemo(login?: string): void {
+  if (login) {
+    const key = loginKey(login)
+    memos.delete(key)
+    for (const memoKey of [...memos.keys()]) {
+      if (memoKey.startsWith(`${key}|`)) memos.delete(memoKey)
+    }
+    memorySnapshots.delete(key)
+    return
+  }
+  memos.clear()
+  memorySnapshots.clear()
+}
+
+export async function loadDashboard(
+  token: string,
+  now = new Date(),
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<DashboardData> {
+  const login = loginKey(options.login ?? (await viewerLogin(token)))
+  const forceRefresh = options.forceRefresh === true
   const settings = await readSettings(login)
   const config = streakConfigFor(settings)
   const today = toDayString(now, config.timeZone)
   const memoKey = `${login}|${streakConfigSignature(config)}|${today}`
-  if (memo && memo.key === memoKey && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
+  if (!forceRefresh) {
+    const memo = memos.get(login)
+    if (memo && memo.key === memoKey && Date.now() - memo.loadedAt < MEMO_TTL) return memo.data
+  }
 
   const gridStart = addDays(weekStart(today), -7 * (HISTORY_WEEKS - 1))
-  const repos = await listTrackedRepos(token, now)
+  const repos = await listTrackedRepos(token, now, { login, forceRefresh })
 
   const buckets = new Map<string, PrSummary[]>()
-  const pullLists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token)))
+  const pullLists = await Promise.all(
+    repos.map((repo) => listAllMergedPrs(repo, token, { login, forceRefresh })),
+  )
   for (const pulls of pullLists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt), config.timeZone)
@@ -132,7 +156,7 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
   const todaySummary: DaySummary = days[days.length - 1] ?? summarizeDay(today, [])
 
   const dayMap = new Map(days.map((d) => [d.day, d]))
-  const streak = await loadAllTimeStreak(token, now, { login, config })
+  const streak = await loadAllTimeStreak(token, now, { login, config, forceRefresh })
   const runtimeConfig = await readConfig()
 
   const monday = weekStart(today)
@@ -215,30 +239,131 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     repoGoals,
     allTime: summarizeAllTime(pullLists.flat(), today),
   }
-  memo = { key: memoKey, loadedAt: Date.now(), data }
-  await writeSnapshot(data)
+  memos.set(login, { key: memoKey, loadedAt: Date.now(), data })
+  await writeSnapshot(data, login)
   return data
 }
 
 const SNAPSHOT_KEY = 'dashboard-snapshot'
+const SNAPSHOT_PREFIX = 'dashboard-snapshot:v2:'
 const SNAPSHOT_MAX_AGE = 24 * 60 * 60 * 1000
 
-let memorySnapshot: DashboardData | null = null
-
-export async function clearDashboardSnapshot(): Promise<void> {
-  memorySnapshot = null
-  await writePersisted(SNAPSHOT_KEY, null, 0)
+export function snapshotCacheKey(login: string): string {
+  return `${SNAPSHOT_PREFIX}${loginKey(login)}`
 }
 
-export async function writeSnapshot(data: DashboardData): Promise<void> {
-  memorySnapshot = data
-  await writePersisted(SNAPSHOT_KEY, data, SNAPSHOT_MAX_AGE)
+export async function clearDashboardSnapshot(login?: string): Promise<void> {
+  if (login) {
+    const key = loginKey(login)
+    memorySnapshots.delete(key)
+    await invalidatePersisted(snapshotCacheKey(key))
+    return
+  }
+  memorySnapshots.clear()
+  await invalidatePersisted(SNAPSHOT_KEY)
 }
 
-export async function readSnapshot(): Promise<DashboardData | null> {
-  if (memorySnapshot && typeof memorySnapshot.today === 'string') return memorySnapshot
-  const data = await readPersisted<DashboardData>(SNAPSHOT_KEY)
+export async function writeSnapshot(data: DashboardData, login?: string): Promise<void> {
+  if (!login) {
+    await writePersisted(SNAPSHOT_KEY, data, SNAPSHOT_MAX_AGE)
+    return
+  }
+  const key = loginKey(login)
+  memorySnapshots.set(key, data)
+  await writePersisted(snapshotCacheKey(key), data, SNAPSHOT_MAX_AGE)
+}
+
+export async function readSnapshot(login?: string): Promise<DashboardData | null> {
+  if (!login) {
+    const data = await readPersisted<DashboardData>(SNAPSHOT_KEY)
+    return data && typeof data.today === 'string' ? data : null
+  }
+  const key = loginKey(login)
+  const memory = memorySnapshots.get(key)
+  if (memory && typeof memory.today === 'string') return memory
+  const data = await readPersisted<DashboardData>(snapshotCacheKey(key))
   return data && typeof data.today === 'string' ? data : null
+}
+
+export function publicDashboard(data: DashboardData): DashboardData {
+  const publicSet = new Set((data.publicRepos ?? []).map((repo) => repo.toLowerCase()))
+  const days: DaySummary[] = data.days.map((day) => {
+    const prs = day.prs.filter((pr) => publicSet.has(pr.repo.toLowerCase()))
+    const summary = summarizeDay(day.day, prs)
+    return { ...summary, day: day.day }
+  })
+  const dayMap = new Map(days.map((day) => [day.day, day]))
+  const weeks: WeekSummary[] = []
+  for (const week of data.weeks) {
+    let landedWork = 0
+    let landedLines = 0
+    for (const day of daysBetween(week.startDay, addDays(week.startDay, 6))) {
+      const summary = dayMap.get(day)
+      if (!summary) continue
+      landedWork += summary.landedWork
+      landedLines += summary.landedLines
+    }
+    weeks.push({ startDay: week.startDay, landedWork, landedLines })
+  }
+  const todaySummary = days[days.length - 1] ?? summarizeDay(data.today, [])
+  const monday = weekStart(data.today)
+  const weekDays = daysBetween(monday, addDays(monday, 6))
+  const weekSoFarDays = weekDays.map((day) => {
+    const summary = dayMap.get(day)
+    return {
+      day,
+      landedWork: summary?.landedWork ?? 0,
+      landedLines: summary?.landedLines ?? 0,
+      isToday: day === data.today,
+      isFuture: day > data.today,
+    }
+  })
+  const weekSoFar = {
+    days: weekSoFarDays,
+    landedWork: weekSoFarDays.filter((d) => !d.isFuture).reduce((sum, d) => sum + d.landedWork, 0),
+    landedLines: weekSoFarDays.filter((d) => !d.isFuture).reduce((sum, d) => sum + d.landedLines, 0),
+  }
+  const totals = new Map<string, RepoTotal>()
+  for (const day of days) {
+    for (const pr of day.prs) {
+      const current = totals.get(pr.repo) ?? {
+        repo: pr.repo,
+        repoName: pr.repoName,
+        landedWork: 0,
+        landedLines: 0,
+        source: pr.source,
+      }
+      current.landedWork += 1
+      current.landedLines += pr.landedLines
+      totals.set(pr.repo, current)
+    }
+  }
+  const repoTotals = [...totals.values()].sort(
+    (a, b) => b.landedWork - a.landedWork || b.landedLines - a.landedLines || a.repo.localeCompare(b.repo),
+  )
+  const overall = repoTotals.reduce(
+    (acc, repo) => ({
+      landedWork: acc.landedWork + repo.landedWork,
+      landedLines: acc.landedLines + repo.landedLines,
+    }),
+    { landedWork: 0, landedLines: 0 },
+  )
+  const workedDays = days.filter((day) => day.landedWork > 0).map((day) => day.day)
+  const streak = currentStreak(streakRuns(workedDays, data.today, data.streakConfig))
+  return {
+    ...data,
+    days,
+    weeks,
+    todaySummary,
+    streak,
+    weekSoFar,
+    repoTotals,
+    overall,
+    trackedRepos: data.publicRepos ?? [],
+    repoGoals: data.repoGoals.filter((goal) => publicSet.has(goal.repo.toLowerCase())),
+    goal: { ...data.goal, landedWork: weekSoFar.landedWork },
+    allTime: undefined,
+  }
 }
 
 function summarizeDay(day: string, prs: PrSummary[]): DaySummary {

@@ -1,6 +1,6 @@
 # Cairn
 
-Cairn measures how productive Ben has been building software with AI, from GitHub alone.
+Cairn measures how productive you have been building software with AI, from GitHub alone.
 
 ## Language
 
@@ -11,11 +11,11 @@ A pull request merged into a **Tracked Repo**'s default branch. The unit of the 
 _Avoid_: task, completed item, done
 
 **Tracked Repo**:
-A repository under Ben's GitHub account pushed within the last 90 days, any pinned repo, or a **Contributed Repo**.
+A repository under the signed-in GitHub account pushed within the last 90 days, any pinned repo, or a **Contributed Repo**. Every account has its own set.
 _Avoid_: project
 
 **Contributed Repo**:
-A repository outside Ben's GitHub account where he authored at least one merged pull request, discovered by an author search rather than a push date. Unlike an owned repo, only the PRs Ben authored count as **Landed Work**.
+A repository outside the signed-in GitHub account where that account authored at least one merged pull request, discovered by an author search rather than a push date. Unlike an owned repo, only the PRs that account authored count as **Landed Work**.
 _Avoid_: external repo, open-source repo
 
 **Hidden Repo**:
@@ -147,10 +147,10 @@ A single **Tracked Repo**'s pages: all-time totals, weeks, and its pull requests
 Two periods side by side at `/compare`, measured in PRs merged, landed lines, repos with work and active days, with a per-repo breakdown and a delta from A to B. Periods are whole calendar months drawn from the history Cairn holds; a range that runs past the first day or today is clipped to it.
 
 **Year in Review**:
-The `/year/<YYYY>` page: the calendar year's PRs, landed lines, repos, best day, best month, top repo, best streak and active days, plus a month-by-month chart and a per-repo breakdown. For the current year it covers 1 Jan up to today; its share card is `/year/<YYYY>.png`, rendered on demand for signed-in users.
+The `/year/<YYYY>` page: the calendar year's PRs, landed lines, repos, best day, best month, top repo, best streak and active days, plus a month-by-month chart and a per-repo breakdown. For the current year it covers 1 Jan up to today. Its share card is `/year/<YYYY>.png` for the signed-in account, or `/u/<login>/year/<YYYY>.png` and `/year/<YYYY>.png?login=<login>` for a public-only year card; both render PNGs on demand from public repositories only.
 
 **Public Profile**:
-The shareable, signed-out page at `/u/<login>` for the configured GitHub login. It selects only **Landed Work** in public **Tracked Repos** from the warm snapshot over the last 12 weeks: PRs, landed lines, this year, active days, streak, best day and month, top five repos by landed lines and up to six recent public highlights. Any other login returns 404; a snapshot with no public repo list reads cold.
+The shareable, signed-out page at `/u/<login>` for any stored GitHub login. It selects only **Landed Work** in public **Tracked Repos** from that login's warm snapshot over the last 12 weeks: PRs, landed lines, this year, active days, streak, best day and month, top five repos by landed lines and up to six recent public highlights. A login with a token or snapshot but no snapshot yet reads cold; a login Cairn has never stored returns 404. A snapshot with no public repo list reads cold.
 _Avoid_: portfolio page
 
 **Public Profile Card**:
@@ -174,30 +174,30 @@ The deterministic plain-text **Weekly Narrative** used when Workers AI is unavai
 _Avoid_: fallback text, default copy
 
 **Slack Digest**:
-A scheduled message to a Slack **Incoming Webhook** set on **Settings**, sent by a Cloudflare cron at 08:00 UTC. Daily covers yesterday; weekly covers the last full Monday-to-Sunday week and sends on Mondays only. Carries PRs merged, landed lines, streak, weekly goal progress, per-repo goals, PR links and buttons to Cairn. A **test** send uses the saved settings and never moves the **Last-Sent Marker**.
+A scheduled message to each login's Slack **Incoming Webhook** set on **Settings**, sent by a Cloudflare cron at 08:00 UTC. Daily covers yesterday; weekly covers the last full Monday-to-Sunday week and sends on Mondays only. Carries PRs merged, landed lines, streak, weekly goal progress, per-repo goals, PR links and buttons to Cairn. Each login's config, marker and encrypted GitHub token stay separate, and one login's failure cannot block another's send. A **test** send uses the saved settings and never moves the **Last-Sent Marker**.
 _Avoid_: Slack bot, Slack notification
 
 **Incoming Webhook**:
-The Slack URL from Slack admin → Apps → Incoming Webhooks that Cairn posts the **Slack Digest** to. Stored server-side in Workers KV, never returned in full or logged; Settings shows only a masked hint like `https://hooks.slack.com/…1234`.
+The Slack URL from Slack admin → Apps → Incoming Webhooks that Cairn posts the **Slack Digest** to. Stored server-side in Workers KV per login (`cairn:slack:config:<login>`), never returned in full or logged; Settings shows only a masked hint like `https://hooks.slack.com/…1234`.
 _Avoid_: Slack token, webhook secret
 
 **Last-Sent Marker**:
-The KV record of which digest period was last delivered (`daily:<yesterday>` or `weekly:<last Monday>`), written only after Slack accepts the post. A run whose marker already matches skips, so retries and duplicate cron fires do not double-post.
+The per-login KV record (`cairn:slack:last-sent:<login>`) of which digest period was last delivered (`daily:<yesterday>` or `weekly:<last Monday>`), written only after Slack accepts the post. A run whose marker already matches skips, so retries and duplicate cron fires do not double-post.
 _Avoid_: receipt, lock
 
 **Share Card**:
-A server-rendered PNG of today's, this week's or the year's totals (`/share/today.png`, `/share/week.png`, `/year/<YYYY>.png`) in the Ops palette, used for link previews. The **Public Profile** has its own **Public Profile Card** at `/u/<login>.png`.
+A server-rendered PNG of today's, this week's or the year's public-repo totals (`/share/today.png`, `/share/week.png`, `/year/<YYYY>.png`, with optional `?login=<login>`) in the Ops palette, used for link previews. A warmed login's snapshot renders publicly; signed-out requests without `login` return 404. The **Public Profile** has its own **Public Profile Card** at `/u/<login>.png`.
 
 **Badge**:
-Public shields.io-style SVG at `/badge.svg` showing today's **Landed Work** or the **Streak** (`?stat=prs` default, `?stat=streak`), rendered from the warm snapshot so it needs no auth. Shows `—` when the snapshot is cold.
+Public shields.io-style SVG at `/badge.svg` showing today's **Landed Work** or the **Streak** (`?stat=prs` default, `?stat=streak`) from the public-only warm snapshot (`?login=<login>`), so it needs no auth. Shows `—` when the snapshot is cold, `login` is missing while signed out, or the login is unknown.
 _Avoid_: shield, sticker
 
 **README Card**:
-Public 800×208 SVG stat card at `/card/streak.svg` or `/card/alltime.svg` in the Ops palette, rendered from the warm snapshot so it needs no auth and showing `—` when cold. The **Streak** card adds longest streak, active days and today's PRs; the **All time** card shows all-time PRs merged, landed lines, active days and repos.
+Public 800×208 SVG stat card at `/card/streak.svg` or `/card/alltime.svg` in the Ops palette, rendered from the public-only warm snapshot (`?login=<login>`) so it needs no auth and showing `—` when cold or unknown. The **Streak** card adds longest streak, active days and today's PRs; the **All time** card shows all-time PRs merged, landed lines, active days and repos.
 _Avoid_: widget, banner
 
 **Overall**:
 The all-repos total, shown alongside the per-repo breakdown.
 
 **Settings**:
-The `/settings` page listing every **Tracked Repo** with its visibility switch, **Display Name** field, "Use GitHub description" fill and goal editor, plus a Streak fairness form for the time zone, **Rest Days**, grace days and **Grace Window**. A **Slack Digest** card below the repo list stores the **Incoming Webhook**, cadence, Scheduled/Paused switch, masked hint, last-sent time and a Send test button. Repository changes save immediately; Streak fairness saves with "Save streak rules". Everything persists per signed-in GitHub login in Workers KV (`CAIRN_KV`), with a local file fallback in dev.
+The `/settings` page listing every **Tracked Repo** with its visibility switch, **Display Name** field, "Use GitHub description" fill and goal editor, plus a Streak fairness form for the time zone, **Rest Days**, grace days and **Grace Window**. A **Slack Digest** card below the repo list stores the **Incoming Webhook**, cadence, Scheduled/Paused switch, masked hint, last-sent time and a Send test button. Repository changes save immediately; Streak fairness saves with "Save streak rules". Everything persists per signed-in GitHub login in Workers KV (`CAIRN_KV`), with a local file fallback in dev. Slack settings, sync state and the GitHub token of each login are stored separately, so changing one account never changes another's.

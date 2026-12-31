@@ -77,13 +77,22 @@ export async function currentSession(): Promise<SessionPayload | null> {
   return sessionFromCookieHeader(cookieHeaderFrom(getRequestHeaders()))
 }
 
-export async function createSessionValue(token: string): Promise<string> {
+export async function createSessionValue(token: string, login?: string): Promise<string> {
   const now = Math.floor(Date.now() / 1000)
-  return signSession({ token, iat: now, exp: now + SESSION_TTL_SECONDS }, sessionSecret())
+  const loginValue = login?.trim().toLowerCase()
+  return signSession(
+    {
+      token,
+      ...(loginValue ? { login: loginValue } : {}),
+      iat: now,
+      exp: now + SESSION_TTL_SECONDS,
+    },
+    sessionSecret(),
+  )
 }
 
-export async function createSessionCookie(token: string): Promise<string> {
-  const value = await createSessionValue(token)
+export async function createSessionCookie(token: string, login?: string): Promise<string> {
+  const value = await createSessionValue(token, login)
   return serializeCookie(SESSION_COOKIE, value, {
     maxAge: SESSION_TTL_SECONDS,
     path: '/',

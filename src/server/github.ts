@@ -1,8 +1,9 @@
 import { countLandedLines, type RepoSource } from '~/lib/domain'
-import { cached } from './cache'
+import { cached, invalidatePersisted } from './cache'
 import { readConfig } from './config'
 import { type Contributions, dedupePulls, fetchContributions, type GraphQLCaller } from './contributions'
 import { preferenceFor, readSettings } from './settings'
+import { recordTrackedRepos } from './tracked-store'
 
 export type { RepoSource } from '~/lib/domain'
 
@@ -25,6 +26,27 @@ function errorHint(status: number): string {
   return ''
 }
 
+export function redactToken(message: string, token: string): string {
+  return token ? message.split(token).join('[redacted]') : message
+}
+
+export async function invalidateGitHubCachesForLogin(login: string, repoFullName?: string): Promise<void> {
+  const user = login.trim().toLowerCase()
+  if (!user) return
+  const keys = [
+    `repos:v3:${user}`,
+    `contrib:v3:${user}`,
+    `flow:reviews:v2:${user}`,
+    `flow:open:v2:authored:${user}`,
+    `flow:open:v2:review-requested:${user}`,
+  ]
+  if (repoFullName) {
+    const repo = repoFullName.trim().toLowerCase()
+    if (repo) keys.push(`repo:v3:${user}:${repo}`, `pulls:v3:${user}:${repo}`)
+  }
+  await Promise.all(keys.map((key) => invalidatePersisted(key)))
+}
+
 type GqlError = { message: string; type?: string }
 type GqlPayload<T> = { data?: T; errors?: GqlError[] }
 
@@ -45,7 +67,7 @@ async function ghGraphQL<T>(
     body: JSON.stringify({ query, variables }),
   })
   if (!response.ok) {
-    const body = (await response.text()).slice(0, 300)
+    const body = redactToken((await response.text()).slice(0, 300), token)
     throw new GitHubApiError(
       response.status,
       `GitHub ${response.status} on /graphql.${errorHint(response.status)} ${body}`.trim(),
@@ -123,10 +145,11 @@ function toRepoInfo(repo: GqlRepoNode, source: RepoSource): RepoInfo {
   }
 }
 
-let viewerMemo: { token: string; login: string } | null = null
+const viewerMemo = new Map<string, string>()
 
 export async function viewerLogin(token: string): Promise<string> {
-  if (viewerMemo?.token === token) return viewerMemo.login
+  const cachedLogin = viewerMemo.get(token)
+  if (cachedLogin) return cachedLogin
   const data = await ghGraphQL<{ viewer: { login: string } }>(
     'Viewer',
     'query Viewer { viewer { login } }',
@@ -134,7 +157,8 @@ export async function viewerLogin(token: string): Promise<string> {
     token,
   )
   const login = data.viewer.login
-  viewerMemo = { token, login }
+  if (viewerMemo.size > 100) viewerMemo.clear()
+  viewerMemo.set(token, login)
   return login
 }
 
@@ -173,20 +197,21 @@ function sourceForOwner(fullName: string, user: string): RepoSource {
 
 const EMPTY_CONTRIBUTIONS: Contributions = { repos: [], pulls: [] }
 
-function loadContributions(user: string, token: string): Promise<Contributions> {
+function loadContributions(user: string, token: string, forceRefresh = false): Promise<Contributions> {
   const call: GraphQLCaller = (operation, query, variables) => ghGraphQL(operation, query, variables, token)
   return cached(
-    `contrib:v2:${user.trim().toLowerCase()}`,
-    { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    `contrib:v3:${user.trim().toLowerCase()}`,
+    { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE, forceRefresh },
     () => fetchContributions(user, call),
   )
 }
 
-async function contributedOrEmpty(user: string, token: string): Promise<Contributions> {
+async function contributedOrEmpty(user: string, token: string, forceRefresh = false): Promise<Contributions> {
   try {
-    return await loadContributions(user, token)
+    return await loadContributions(user, token, forceRefresh)
   } catch (error) {
-    console.warn(`cairn: contributed repos could not be loaded: ${(error as Error).message}`)
+    const message = redactToken(error instanceof Error ? error.message : String(error), token)
+    console.warn(`cairn: contributed repos could not be loaded: ${message}`)
     return EMPTY_CONTRIBUTIONS
   }
 }
@@ -194,15 +219,17 @@ async function contributedOrEmpty(user: string, token: string): Promise<Contribu
 export async function listTrackedRepos(
   token: string,
   now = new Date(),
-  options: { includeHidden?: boolean } = {},
+  options: { includeHidden?: boolean; login?: string; forceRefresh?: boolean } = {},
 ): Promise<RepoInfo[]> {
   const config = await readConfig()
+  const login = (options.login ?? (await viewerLogin(token))).trim().toLowerCase()
+  const forceRefresh = options.forceRefresh === true
   const owned = await cached(
-    `repos:v2:${config.githubUser}`,
-    { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
-    () => fetchOwnedRepos(config.githubUser, token),
+    `repos:v3:${login}`,
+    { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE, forceRefresh },
+    () => fetchOwnedRepos(login, token),
   )
-  const contributions = await contributedOrEmpty(config.githubUser, token)
+  const contributions = await contributedOrEmpty(login, token, forceRefresh)
   const cutoff = now.getTime() - config.trackedWindowDays * 24 * 60 * 60 * 1000
   const tracked = new Map<string, RepoInfo>()
   for (const repo of owned) {
@@ -211,26 +238,32 @@ export async function listTrackedRepos(
   for (const repo of contributions.repos) {
     const key = repo.fullName.toLowerCase()
     if (tracked.has(key)) continue
-    if (sourceForOwner(repo.fullName, config.githubUser) !== 'contributed') continue
+    if (sourceForOwner(repo.fullName, login) !== 'contributed') continue
     tracked.set(key, repo)
   }
   for (const pinned of config.pinnedRepos) {
-    const fullName = pinned.includes('/') ? pinned : `${config.githubUser}/${pinned}`
+    const fullName = pinned.includes('/') ? pinned : `${login}/${pinned}`
     const key = fullName.toLowerCase()
     if (tracked.has(key)) continue
-    const source = sourceForOwner(fullName, config.githubUser)
+    const source = sourceForOwner(fullName, login)
     try {
       const repo = await cached(
-        `repo:v2:${key}`,
-        { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+        `repo:v3:${login}:${key}`,
+        { ttlMs: REPO_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE, forceRefresh },
         () => fetchRepo(fullName, token, source),
       )
       tracked.set(key, repo)
     } catch (error) {
-      console.warn(`cairn: pinned repo ${fullName} could not be loaded: ${(error as Error).message}`)
+      const message = redactToken(error instanceof Error ? error.message : String(error), token)
+      console.warn(`cairn: pinned repo ${fullName} could not be loaded: ${message}`)
     }
   }
-  const settings = await readSettings(await viewerLogin(token))
+  await recordTrackedRepos(
+    login,
+    [...tracked.values()].map((repo) => repo.fullName),
+    now,
+  )
+  const settings = await readSettings(login)
   const repos: RepoInfo[] = []
   for (const repo of tracked.values()) {
     const preference = preferenceFor(settings, repo.fullName)
@@ -323,7 +356,7 @@ async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPu
         mergedAt: node.mergedAt,
         author: node.author?.login ?? 'unknown',
         landedLines,
-        source: 'owned',
+        source: repo.source,
       })
     }
     if (!connection.pageInfo.hasNextPage) break
@@ -332,10 +365,15 @@ async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPu
   return pulls
 }
 
-function repoMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
+function repoMergedPulls(
+  repo: RepoInfo,
+  token: string,
+  login: string,
+  forceRefresh = false,
+): Promise<MergedPull[]> {
   return cached(
-    `pulls:v2:${repo.fullName}`,
-    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    `pulls:v3:${login}:${repo.fullName.toLowerCase()}`,
+    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE, forceRefresh },
     () => fetchMergedPulls(repo, token),
   )
 }
@@ -345,32 +383,61 @@ function namedFor(repo: RepoInfo, pulls: MergedPull[]): MergedPull[] {
   return pulls.map((pull) => ({ ...pull, repoName: repo.displayName }))
 }
 
-async function contributedRepoPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
-  const config = await readConfig()
-  const contributions = await contributedOrEmpty(config.githubUser, token)
+async function contributedRepoPulls(
+  repo: RepoInfo,
+  token: string,
+  login: string,
+  forceRefresh = false,
+): Promise<MergedPull[]> {
+  const contributions = await contributedOrEmpty(login, token, forceRefresh)
   const key = repo.fullName.toLowerCase()
   return dedupePulls(contributions.pulls.filter((pull) => pull.repo.toLowerCase() === key))
 }
 
-async function repoPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
-  if (repo.source === 'contributed') return contributedRepoPulls(repo, token)
-  return dedupePulls(await repoMergedPulls(repo, token))
+async function repoPulls(
+  repo: RepoInfo,
+  token: string,
+  login: string,
+  forceRefresh = false,
+): Promise<MergedPull[]> {
+  if (repo.source === 'contributed') return contributedRepoPulls(repo, token, login, forceRefresh)
+  return dedupePulls(await repoMergedPulls(repo, token, login, forceRefresh))
 }
 
-export async function listMergedPrs(repo: RepoInfo, sinceIso: string, token: string): Promise<MergedPull[]> {
-  const pulls = await repoPulls(repo, token)
+async function resolveLogin(token: string, login?: string): Promise<string> {
+  return (login ?? (await viewerLogin(token))).trim().toLowerCase()
+}
+
+export async function listMergedPrs(
+  repo: RepoInfo,
+  sinceIso: string,
+  token: string,
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<MergedPull[]> {
+  const login = await resolveLogin(token, options.login)
+  const pulls = await repoPulls(repo, token, login, options.forceRefresh === true)
   return namedFor(
     repo,
     pulls.filter((pull) => pull.mergedAt >= sinceIso),
   )
 }
 
-export async function listAllMergedPrs(repo: RepoInfo, token: string): Promise<MergedPull[]> {
-  return namedFor(repo, await repoPulls(repo, token))
+export async function listAllMergedPrs(
+  repo: RepoInfo,
+  token: string,
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<MergedPull[]> {
+  const login = await resolveLogin(token, options.login)
+  return namedFor(repo, await repoPulls(repo, token, login, options.forceRefresh === true))
 }
 
-export async function listAllMergedPullDays(repo: RepoInfo, token: string): Promise<string[]> {
-  const pulls = await repoPulls(repo, token)
+export async function listAllMergedPullDays(
+  repo: RepoInfo,
+  token: string,
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<string[]> {
+  const login = await resolveLogin(token, options.login)
+  const pulls = await repoPulls(repo, token, login, options.forceRefresh === true)
   return pulls.map((pull) => pull.mergedAt)
 }
 
@@ -487,10 +554,19 @@ async function fetchReviewSearch(
   return prs
 }
 
-export async function listReviewSearchPrs(login: string, token: string): Promise<ReviewSearchPr[]> {
+export async function listReviewSearchPrs(
+  login: string,
+  token: string,
+  options: { forceRefresh?: boolean } = {},
+): Promise<ReviewSearchPr[]> {
   return cached(
-    `flow:reviews:${login}`,
-    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    `flow:reviews:v2:${login.trim().toLowerCase()}`,
+    {
+      ttlMs: PULLS_TTL,
+      staleWhileRevalidate: true,
+      maxAgeMs: PERSISTENT_MAX_AGE,
+      forceRefresh: options.forceRefresh === true,
+    },
     async () => {
       const [commented, reviewed] = await Promise.all([
         fetchReviewSearch(login, 'commenter', token),
@@ -544,10 +620,16 @@ export async function listOpenSearchPrs(
   login: string,
   kind: 'authored' | 'review-requested',
   token: string,
+  options: { forceRefresh?: boolean } = {},
 ): Promise<OpenSearchPr[]> {
   return cached(
-    `flow:open:${kind}:${login}`,
-    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE },
+    `flow:open:v2:${kind}:${login.trim().toLowerCase()}`,
+    {
+      ttlMs: PULLS_TTL,
+      staleWhileRevalidate: true,
+      maxAgeMs: PERSISTENT_MAX_AGE,
+      forceRefresh: options.forceRefresh === true,
+    },
     () => fetchOpenSearch(login, kind, token),
   )
 }

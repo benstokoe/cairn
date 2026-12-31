@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
-import { buildPublicProfile, canonicalLogin, loginMatches, type ProfileData } from '~/lib/profile'
-import { readConfig } from './config'
-import { readSnapshot } from './dashboard'
+import { buildPublicProfile, canonicalLogin, type ProfileData } from '~/lib/profile'
+import { publicDashboard, readSnapshot } from './dashboard'
+import { hasGitHubToken } from './token-store'
 
 export type PublicProfileResult =
   | { status: 'ok'; login: string; profile: ProfileData }
@@ -9,15 +9,16 @@ export type PublicProfileResult =
   | { status: 'not-found' }
 
 export async function loadPublicProfile(rawLogin: string): Promise<PublicProfileResult> {
-  const candidate = canonicalLogin(rawLogin)
-  if (!candidate) return { status: 'not-found' }
-  const config = await readConfig()
-  const login = loginMatches(candidate, config.githubUser)
+  const login = canonicalLogin(rawLogin)
   if (!login) return { status: 'not-found' }
-  const snapshot = await readSnapshot()
-  const profile = buildPublicProfile(snapshot, login)
-  if (!profile) return { status: 'cold', login }
-  return { status: 'ok', login, profile }
+  const snapshot = await readSnapshot(login)
+  if (snapshot) {
+    const profile = buildPublicProfile(publicDashboard(snapshot), login)
+    if (profile) return { status: 'ok', login, profile }
+    return { status: 'cold', login }
+  }
+  if (await hasGitHubToken(login)) return { status: 'cold', login }
+  return { status: 'not-found' }
 }
 
 export const getPublicProfile = createServerFn({ method: 'GET' })

@@ -2,9 +2,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import { SESSION_EXPIRED_COPY } from '~/lib/auth'
 import { apnsCredentials, missingApnsSecrets } from '~/server/apns'
 import { errorMessage, isSessionExpiredError } from '~/server/fns'
-import { viewerLogin } from '~/server/github'
 import { readPushRegistration } from '~/server/push-store'
 import { clearSessionCookie, sessionFromCookieHeader } from '~/server/session'
+import { resolveSessionLogin } from '~/server/session-login'
 
 export const Route = createFileRoute('/api/push/status')({
   server: {
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/api/push/status')({
         const session = await sessionFromCookieHeader(request.headers.get('cookie'))
         if (!session) return Response.json({ error: 'Not signed in' }, { status: 401 })
         try {
-          const login = await viewerLogin(session.token)
+          const login = await resolveSessionLogin(session)
           const registration = await readPushRegistration(login)
           return Response.json({
             configured: apnsCredentials() !== null,
@@ -27,7 +27,10 @@ export const Route = createFileRoute('/api/push/status')({
               { status: 401, headers: { 'Set-Cookie': clearSessionCookie() } },
             )
           }
-          return Response.json({ error: errorMessage(error) }, { status: 500 })
+          return Response.json(
+            { error: errorMessage(error).split(session.token).join('[redacted]') },
+            { status: 500 },
+          )
         }
       },
     },

@@ -2,10 +2,13 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { SlackFrequency } from '~/lib/slack'
 import { cacheDir } from './config'
-import { kvStore } from './settings'
+import { kvStore } from './kv'
+import { normalizeLogin } from './token-store'
 
 export const SLACK_CONFIG_KEY = 'cairn:slack:config'
 export const SLACK_LAST_SENT_KEY = 'cairn:slack:last-sent'
+export const SLACK_CONFIG_PREFIX = 'cairn:slack:config:'
+export const SLACK_LAST_SENT_PREFIX = 'cairn:slack:last-sent:'
 const GITHUB_TOKEN_KEY = 'cairn:github-token'
 
 export type SlackConfig = {
@@ -23,6 +26,14 @@ export type SlackLastSent = {
 
 function cacheFile(fileName: string): string {
   return path.join(cacheDir(), fileName)
+}
+
+function loginKey(login: string): string {
+  return normalizeLogin(login)
+}
+
+function safeLogin(login: string): string {
+  return loginKey(login).replace(/[^a-z0-9._-]/g, '_') || 'unknown'
 }
 
 function normalizeConfig(raw: unknown): SlackConfig | null {
@@ -108,4 +119,51 @@ export async function writeSlackLastSent(entry: SlackLastSent): Promise<void> {
 
 export async function storedGitHubToken(): Promise<string | null> {
   return parseToken(await readJson(GITHUB_TOKEN_KEY, cacheFile('github-token.json')))
+}
+
+export async function readSlackConfigFor(login: string): Promise<SlackConfig | null> {
+  const key = loginKey(login)
+  return normalizeConfig(
+    await readJson(`${SLACK_CONFIG_PREFIX}${key}`, cacheFile(`slack-config-${safeLogin(key)}.json`)),
+  )
+}
+
+export async function writeSlackConfigFor(login: string, config: SlackConfig): Promise<void> {
+  const key = loginKey(login)
+  await writeJson(
+    `${SLACK_CONFIG_PREFIX}${key}`,
+    cacheFile(`slack-config-${safeLogin(key)}.json`),
+    normalizeConfig(config),
+    0o600,
+  )
+}
+
+export async function readSlackLastSentFor(login: string): Promise<SlackLastSent | null> {
+  const key = loginKey(login)
+  return normalizeLastSent(
+    await readJson(`${SLACK_LAST_SENT_PREFIX}${key}`, cacheFile(`slack-last-sent-${safeLogin(key)}.json`)),
+  )
+}
+
+export async function writeSlackLastSentFor(login: string, entry: SlackLastSent): Promise<void> {
+  const key = loginKey(login)
+  await writeJson(
+    `${SLACK_LAST_SENT_PREFIX}${key}`,
+    cacheFile(`slack-last-sent-${safeLogin(key)}.json`),
+    normalizeLastSent(entry),
+    0o600,
+  )
+}
+
+export async function migrateLegacySlackConfig(login: string): Promise<boolean> {
+  const existing = await readSlackConfigFor(login)
+  if (!existing) {
+    const legacy = await readSlackConfig()
+    if (legacy) await writeSlackConfigFor(login, legacy)
+  }
+  if (!(await readSlackLastSentFor(login))) {
+    const legacyLast = await readSlackLastSent()
+    if (legacyLast) await writeSlackLastSentFor(login, legacyLast)
+  }
+  return Boolean(await readSlackConfigFor(login))
 }

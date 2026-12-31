@@ -16,14 +16,20 @@ import {
 } from '~/lib/slack'
 import { type DashboardData, loadDashboard } from './dashboard'
 import {
+  migrateLegacySlackConfig,
   readSlackConfig,
+  readSlackConfigFor,
   readSlackLastSent,
+  readSlackLastSentFor,
   type SlackConfig,
   type SlackLastSent,
   storedGitHubToken,
   writeSlackConfig,
+  writeSlackConfigFor,
   writeSlackLastSent,
+  writeSlackLastSentFor,
 } from './slack-store'
+import { listGitHubTokenLogins, readGitHubToken } from './token-store'
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -185,6 +191,7 @@ export type SlackDigestRun =
     }
 
 export type SlackDigestDeps = {
+  login?: string
   readConfig?: () => Promise<SlackConfig | null>
   readLastSent?: () => Promise<SlackLastSent | null>
   writeLastSent?: (entry: SlackLastSent) => Promise<void>
@@ -196,12 +203,57 @@ export type SlackDigestDeps = {
   warn?: (line: string) => void
 }
 
+export async function runSlackDigestForLogin(
+  login: string,
+  now = new Date(),
+  deps: SlackDigestDeps = {},
+): Promise<SlackDigestRun> {
+  return runSlackDigest(now, { ...deps, login })
+}
+
+export type SlackDigestLoginRun = { login: string; result: SlackDigestRun }
+
+export async function runSlackDigests(
+  now = new Date(),
+  deps: SlackDigestDeps & { logins?: string[]; concurrency?: number } = {},
+): Promise<SlackDigestLoginRun[]> {
+  const logins = (deps.logins ?? (await listGitHubTokenLogins())).map((login) => login.trim().toLowerCase())
+  const unique = [...new Set(logins.filter(Boolean))]
+  if (unique.length === 1) await migrateLegacySlackConfig(unique[0]).catch(() => false)
+  const concurrency = Math.max(1, Math.min(deps.concurrency ?? 3, unique.length || 1))
+  const results: SlackDigestLoginRun[] = new Array(unique.length)
+  let next = 0
+  async function worker(): Promise<void> {
+    while (next < unique.length) {
+      const index = next++
+      const login = unique[index]
+      try {
+        const result = await runSlackDigestForLogin(login, now, deps)
+        results[index] = { login, result }
+      } catch (error) {
+        let message = errorText(error)
+        const token = await (deps.storedToken ?? (() => readGitHubToken(login)))().catch(() => null)
+        if (token) message = message.split(token).join('[redacted]')
+        const warn = deps.warn ?? ((line: string) => console.warn(line))
+        warn(`cairn: slack digest for ${login} failed: ${message}`)
+        results[index] = { login, result: { sent: false, reason: 'failed', error: message } }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: concurrency }, () => worker()))
+  return results
+}
+
 export async function runSlackDigest(now = new Date(), deps: SlackDigestDeps = {}): Promise<SlackDigestRun> {
-  const readConfig = deps.readConfig ?? readSlackConfig
-  const readLastSent = deps.readLastSent ?? readSlackLastSent
-  const writeLastSent = deps.writeLastSent ?? writeSlackLastSent
-  const getStoredToken = deps.storedToken ?? storedGitHubToken
-  const loadData = deps.loadData ?? loadDashboard
+  const login = deps.login?.trim().toLowerCase() || undefined
+  const readConfig = deps.readConfig ?? (login ? () => readSlackConfigFor(login) : readSlackConfig)
+  const readLastSent = deps.readLastSent ?? (login ? () => readSlackLastSentFor(login) : readSlackLastSent)
+  const writeLastSent =
+    deps.writeLastSent ??
+    (login ? (entry: SlackLastSent) => writeSlackLastSentFor(login, entry) : writeSlackLastSent)
+  const getStoredToken = deps.storedToken ?? (login ? () => readGitHubToken(login) : storedGitHubToken)
+  const loadData =
+    deps.loadData ?? ((token: string, at: Date) => loadDashboard(token, at, login ? { login } : undefined))
   const post = deps.post ?? postSlackMessage
   const log = deps.log ?? ((line: string) => console.log(line))
   const warn = deps.warn ?? ((line: string) => console.warn(line))
@@ -223,7 +275,9 @@ export async function runSlackDigest(now = new Date(), deps: SlackDigestDeps = {
 
   const token = await getStoredToken()
   if (!token) {
-    warn('cairn: slack digest skipped — no stored GitHub token. Sign in once to record one.')
+    warn(
+      `cairn: slack digest${login ? ` for ${login}` : ''} skipped — no stored GitHub token. Sign in once to record one.`,
+    )
     return { sent: false, reason: 'no-token', marker }
   }
 
@@ -241,8 +295,8 @@ export async function runSlackDigest(now = new Date(), deps: SlackDigestDeps = {
     log(`cairn: slack digest ${marker} sent`)
     return { sent: true, marker, period: config.frequency, sentAt: entry.sentAt }
   } catch (error) {
-    const message = redactSlackWebhook(errorText(error), config.webhookUrl)
-    warn(`cairn: slack digest ${marker} failed: ${message}`)
+    const message = redactSlackWebhook(errorText(error), config.webhookUrl).split(token).join('[redacted]')
+    warn(`cairn: slack digest${login ? ` for ${login}` : ''} ${marker} failed: ${message}`)
     return { sent: false, reason: 'failed', marker, error: message }
   }
 }
@@ -257,8 +311,12 @@ export type SlackSettingsView = {
   lastSentMarker: string | null
 }
 
-export async function readSlackSettingsView(): Promise<SlackSettingsView> {
-  const [config, last] = await Promise.all([readSlackConfig(), readSlackLastSent()])
+export async function readSlackSettingsView(login?: string): Promise<SlackSettingsView> {
+  const key = login?.trim().toLowerCase()
+  const [config, last] = await Promise.all([
+    key ? readSlackConfigFor(key) : readSlackConfig(),
+    key ? readSlackLastSentFor(key) : readSlackLastSent(),
+  ])
   return {
     configured: Boolean(config?.webhookUrl),
     frequency: config?.frequency ?? 'daily',
@@ -279,8 +337,10 @@ export type SlackSettingsInput = {
 export async function saveSlackSettings(
   input: SlackSettingsInput,
   now = new Date(),
+  login?: string,
 ): Promise<SlackSettingsView> {
-  const current = await readSlackConfig()
+  const key = login?.trim().toLowerCase()
+  const current = key ? await readSlackConfigFor(key) : await readSlackConfig()
   const frequency: SlackFrequency = input.frequency === 'weekly' ? 'weekly' : 'daily'
   const pending = (input.webhookUrl ?? '').trim()
   let webhookUrl = current?.webhookUrl ?? ''
@@ -300,8 +360,9 @@ export async function saveSlackSettings(
     enabled: Boolean(input.enabled),
     updatedAt: now.toISOString(),
   }
-  await writeSlackConfig(config)
-  return readSlackSettingsView()
+  if (key) await writeSlackConfigFor(key, config)
+  else await writeSlackConfig(config)
+  return readSlackSettingsView(key)
 }
 
 export type SlackTestResult = { sent: true; sentAt: string }
@@ -309,16 +370,20 @@ export type SlackTestResult = { sent: true; sentAt: string }
 export async function sendSlackTestMessage(
   token: string,
   now = new Date(),
-  deps: Pick<SlackDigestDeps, 'readConfig' | 'loadData' | 'post' | 'baseUrl'> = {},
+  deps: Pick<SlackDigestDeps, 'readConfig' | 'loadData' | 'post' | 'baseUrl' | 'login'> = {},
 ): Promise<SlackTestResult> {
-  const config = await (deps.readConfig ?? readSlackConfig)()
+  const login = deps.login?.trim().toLowerCase() || undefined
+  const config = await (deps.readConfig ?? (login ? () => readSlackConfigFor(login) : readSlackConfig))()
   if (!config?.webhookUrl) throw new Error('Save a Slack webhook URL first.')
   try {
-    const data = await (deps.loadData ?? loadDashboard)(token, now)
+    const loadData =
+      deps.loadData ?? ((value: string, at: Date) => loadDashboard(value, at, login ? { login } : undefined))
+    const data = await loadData(token, now)
     const input = buildSlackDigestInput(data, config.frequency, now, publicBaseUrl(deps.baseUrl), true)
     await (deps.post ?? postSlackMessage)(config.webhookUrl, buildSlackMessage(input))
     return { sent: true, sentAt: now.toISOString() }
   } catch (error) {
-    throw new Error(redactSlackWebhook(errorText(error), config.webhookUrl))
+    const message = redactSlackWebhook(errorText(error), config.webhookUrl).split(token).join('[redacted]')
+    throw new Error(message)
   }
 }

@@ -1,14 +1,16 @@
 import { waitUntil } from 'cloudflare:workers'
 import { createServerEntry, createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server'
+import { refreshSnapshots } from './server/cron'
 import { handleProfileCardRequest } from './server/profile-card'
 import { runPushChecks } from './server/push-service'
 import { runWithRequestScope } from './server/request-scope'
-import { runSlackDigest } from './server/slack'
+import { runSlackDigests } from './server/slack'
 import { handleYearCardRequest } from './server/year-share'
 
 const start = createStartHandler(defaultStreamHandler)
 
 const SLACK_DIGEST_CRON = '0 8 * * *'
+const NIGHTLY_REFRESH_CRON = '0 3 * * *'
 
 const entry = createServerEntry({
   async fetch(request) {
@@ -42,14 +44,26 @@ export default {
     ctx: ExecutionContext,
   ) {
     if (controller.cron === SLACK_DIGEST_CRON) {
-      await runWithRequestScope(
+      const runs = await runWithRequestScope(
         () =>
-          runSlackDigest(new Date(), {
+          runSlackDigests(new Date(), {
             baseUrl: typeof env?.CAIRN_PUBLIC_URL === 'string' ? env.CAIRN_PUBLIC_URL : undefined,
           }),
         { waitUntil: (promise) => ctx.waitUntil(promise) },
       )
+      console.log(
+        `cairn: slack digest cron logins=${runs.length} sent=${runs.filter((run) => run.result.sent).length}`,
+      )
       return
+    }
+    if (controller.cron === NIGHTLY_REFRESH_CRON) {
+      const summary = await runWithRequestScope(() => refreshSnapshots(new Date()), {
+        waitUntil: (promise) => ctx.waitUntil(promise),
+      })
+      console.log(
+        `cairn: nightly snapshot cron logins=${summary.logins} refreshed=${summary.refreshed} failed=${summary.failed} skipped=${summary.skipped}`,
+      )
+      return summary
     }
     const summary = await runWithRequestScope(
       async () => {

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { cacheDir } from './config'
-import { kvStore } from './settings'
+import { kvStore } from './kv'
 
 export type CheckinsStore = {
   days: Record<string, string>

@@ -61,8 +61,8 @@ function LoginPage() {
           )}
 
           <p className="ops-login-note">
-            Single-user and read-only. Cairn only reads the pull requests you merged and never writes to
-            GitHub.
+            Each account sees only its own GitHub data. Cairn only reads the pull requests you merged and
+            never writes to GitHub.
           </p>
         </section>
       </main>
