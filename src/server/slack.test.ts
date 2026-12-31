@@ -2,7 +2,9 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { RepoSource } from '~/lib/domain'
 import type { SlackMessage } from '~/lib/slack'
+import { DEFAULT_STREAK_CONFIG } from '~/lib/streak'
 import type { DashboardData, DaySummary, PrSummary } from './dashboard'
 import {
   buildSlackDigestInput,
@@ -43,6 +45,7 @@ function pr(overrides: Partial<PrSummary> = {}): PrSummary {
     mergedAt: '2026-12-30T12:00:00.000Z',
     author: 'benstokoe',
     landedLines: 120,
+    source: 'owned',
     ...overrides,
   }
 }
@@ -50,7 +53,7 @@ function pr(overrides: Partial<PrSummary> = {}): PrSummary {
 function day(
   name: string,
   prs: PrSummary[],
-  repos: { repo: string; repoName: string; landedLines: number }[] = [],
+  repos: { repo: string; repoName: string; landedLines: number; source?: RepoSource }[] = [],
 ): DaySummary {
   return {
     day: name,
@@ -58,6 +61,7 @@ function day(
     landedLines: prs.reduce((sum, entry) => sum + entry.landedLines, 0),
     repos: repos.map((repo) => ({
       ...repo,
+      source: repo.source ?? 'owned',
       landedWork: prs.filter((entry) => entry.repo === repo.repo).length,
     })),
     prs,
@@ -120,6 +124,9 @@ function fixture(): DashboardData {
     generatedAt: '2026-12-31T08:00:00.000Z',
     today: '2026-12-31',
     gridStart: '2026-10-05',
+    timeZone: DEFAULT_STREAK_CONFIG.timeZone,
+    timeZoneLabel: 'London',
+    streakConfig: DEFAULT_STREAK_CONFIG,
     days,
     weeks: [],
     todaySummary: zeroDay,
@@ -128,6 +135,7 @@ function fixture(): DashboardData {
     repoTotals: [],
     overall: { landedWork: 8, landedLines: 1839 },
     trackedRepos: ['benstokoe/cairn', 'benstokoe/ios'],
+    publicRepos: [],
     goal: { target: 20, landedWork: 3 },
     repoGoals: [
       {
