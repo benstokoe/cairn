@@ -50,6 +50,7 @@ describe('contributionsFromNodes', () => {
       name: 'lib',
       description: ' An OSS library ',
       pushedAt: '2026-12-19T00:00:00Z',
+      isPrivate: false,
       owner: { login: 'oss' },
       defaultBranchRef: { name: 'main' },
     },
@@ -94,6 +95,7 @@ describe('contributionsFromNodes', () => {
         defaultBranch: 'main',
         pushedAt: '2026-12-19T00:00:00Z',
         source: 'contributed',
+        isPrivate: false,
       },
     ])
     expect(result.pulls).toEqual([
@@ -153,6 +155,7 @@ describe('fetchContributions', () => {
         name: 'lib',
         description: null,
         pushedAt: '2026-12-19T00:00:00Z',
+        isPrivate: false,
         owner: { login: 'oss' },
         defaultBranchRef: { name: 'main' },
       },
@@ -209,6 +212,7 @@ function searchPull(
       name: repo.split('/')[1],
       description: null,
       pushedAt: mergedAt,
+      isPrivate: false,
       owner: { login: owner },
       defaultBranchRef: { name: 'main' },
     },
@@ -255,6 +259,7 @@ describe('contributed repos across github and all-time', () => {
                   name: 'owned',
                   description: 'Owned repo',
                   pushedAt: '2031-03-09T00:00:00Z',
+                  isPrivate: false,
                   owner: { login: LOGIN },
                   defaultBranchRef: { name: 'main' },
                 },
@@ -337,6 +342,7 @@ describe('contributed repos across github and all-time', () => {
       defaultBranch: 'main',
       pushedAt: '2031-03-09T10:00:00Z',
       source: 'contributed' as const,
+      isPrivate: false,
     }
     const pulls = await listAllMergedPrs(contributed, TOKEN)
     expect(pulls).toHaveLength(1)

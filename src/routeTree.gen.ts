@@ -36,6 +36,7 @@ import { Route as DesignERouteImport } from './routes/design/e'
 import { Route as DesignFRouteImport } from './routes/design/f'
 import { Route as RepoNameRouteImport } from './routes/repo.$name'
 import { Route as ShareKindRouteImport } from './routes/share/$kind'
+import { Route as ULoginRouteImport } from './routes/u.$login'
 import { Route as YearYearRouteImport } from './routes/year.$year'
 import { Route as ApiPushCheckRouteImport } from './routes/api/push/check'
 import { Route as ApiPushRegisterRouteImport } from './routes/api/push/register'
@@ -176,6 +177,11 @@ const ShareKindRoute = ShareKindRouteImport.update({
   path: '/share/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ULoginRoute = ULoginRouteImport.update({
+  id: '/u/$login',
+  path: '/u/$login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const YearYearRoute = YearYearRouteImport.update({
   id: '/year/$year',
   path: '/year/$year',
@@ -224,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/design/f': typeof DesignFRoute
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
+  '/u/$login': typeof ULoginRoute
   '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
   '/api/push/check': typeof ApiPushCheckRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/design/f': typeof DesignFRoute
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
+  '/u/$login': typeof ULoginRoute
   '/year/$year': typeof YearYearRoute
   '/design': typeof DesignIndexRoute
   '/api/push/check': typeof ApiPushCheckRoute
@@ -291,6 +299,7 @@ export interface FileRoutesById {
   '/design/f': typeof DesignFRoute
   '/repo/$name': typeof RepoNameRoute
   '/share/$kind': typeof ShareKindRoute
+  '/u/$login': typeof ULoginRoute
   '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
   '/api/push/check': typeof ApiPushCheckRoute
@@ -326,6 +335,7 @@ export interface FileRouteTypes {
     | '/design/f'
     | '/repo/$name'
     | '/share/$kind'
+    | '/u/$login'
     | '/year/$year'
     | '/design/'
     | '/api/push/check'
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/design/f'
     | '/repo/$name'
     | '/share/$kind'
+    | '/u/$login'
     | '/year/$year'
     | '/design'
     | '/api/push/check'
@@ -392,6 +403,7 @@ export interface FileRouteTypes {
     | '/design/f'
     | '/repo/$name'
     | '/share/$kind'
+    | '/u/$login'
     | '/year/$year'
     | '/design/'
     | '/api/push/check'
@@ -426,6 +438,7 @@ export interface RootRouteChildren {
   DesignFRoute: typeof DesignFRoute
   RepoNameRoute: typeof RepoNameRoute
   ShareKindRoute: typeof ShareKindRoute
+  ULoginRoute: typeof ULoginRoute
   YearYearRoute: typeof YearYearRoute
   DesignIndexRoute: typeof DesignIndexRoute
   ApiPushCheckRoute: typeof ApiPushCheckRoute
@@ -624,6 +637,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareKindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/u/$login': {
+      id: '/u/$login'
+      path: '/u/$login'
+      fullPath: '/u/$login'
+      preLoaderRoute: typeof ULoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/year/$year': {
       id: '/year/$year'
       path: '/year/$year'
@@ -682,6 +702,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignFRoute: DesignFRoute,
   RepoNameRoute: RepoNameRoute,
   ShareKindRoute: ShareKindRoute,
+  ULoginRoute: ULoginRoute,
   YearYearRoute: YearYearRoute,
   DesignIndexRoute: DesignIndexRoute,
   ApiPushCheckRoute: ApiPushCheckRoute,

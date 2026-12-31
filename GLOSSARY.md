@@ -108,11 +108,18 @@ Two periods side by side at `/compare`, measured in PRs merged, landed lines, re
 **Year in Review**:
 The `/year/<YYYY>` page: the calendar year's PRs, landed lines, repos, best day, best month, top repo, best streak and active days, plus a month-by-month chart and a per-repo breakdown. For the current year it covers 1 Jan up to today; its share card is `/year/<YYYY>.png`, rendered on demand for signed-in users.
 
+**Public Profile**:
+The shareable, signed-out page at `/u/<login>` for the configured GitHub login. It selects only **Landed Work** in public **Tracked Repos** from the warm snapshot over the last 12 weeks: PRs, landed lines, this year, active days, streak, best day and month, top five repos by landed lines and up to six recent public highlights. Any other login returns 404; a snapshot with no public repo list reads cold.
+_Avoid_: portfolio page
+
+**Public Profile Card**:
+The 1200×630 PNG at `/u/<login>.png` used as the **Public Profile** link preview, rendered from the same public-only selection. Returns 404 when the snapshot is cold or the login has no public work.
+
 **Weekly Digest**:
 Last Monday-to-Sunday week's numbers — PRs, lines, repos, best day and streak — shown at `/digest`, in the email from `bun run digest`, and in the weekly share card.
 
 **Share Card**:
-A server-rendered PNG of today's, this week's or the year's totals (`/share/today.png`, `/share/week.png`, `/year/<YYYY>.png`) in the Ops palette, used for link previews.
+A server-rendered PNG of today's, this week's or the year's totals (`/share/today.png`, `/share/week.png`, `/year/<YYYY>.png`) in the Ops palette, used for link previews. The **Public Profile** has its own **Public Profile Card** at `/u/<login>.png`.
 
 **Badge**:
 Public shields.io-style SVG at `/badge.svg` showing today's **Landed Work** or the **Streak** (`?stat=prs` default, `?stat=streak`), rendered from the warm snapshot so it needs no auth. Shows `—` when the snapshot is cold.
