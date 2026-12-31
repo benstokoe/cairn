@@ -1,6 +1,8 @@
 import { addDays, computeStreak, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
+import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
 import type { DaySummary, PrSummary, RepoTotal, WeekSummary } from './dashboard'
-import { listAllMergedPrs, listAllMergedPullDays, listTrackedRepos } from './github'
+import { listAllMergedPrs, listAllMergedPullDays, listTrackedRepos, viewerLogin } from './github'
+import { preferenceFor, readSettings } from './settings'
 
 export type AllTimeData = {
   generatedAt: string
@@ -25,6 +27,7 @@ export type RepoDetail = {
   weeks: WeekSummary[]
   overall: { landedWork: number; landedLines: number }
   bestDay: DaySummary | null
+  goal: RepoGoalProgress | null
 }
 
 export type DayDetail = DaySummary & {
@@ -266,6 +269,10 @@ export async function loadRepoDetail(
     summarizeDay(day, buckets.get(day) ?? []),
   )
 
+  const settings = await readSettings(await viewerLogin(token))
+  const goal = preferenceFor(settings, repo.fullName).goal
+  const goalProgress = goal ? goalProgressFor(goal, repo.fullName, days, today) : null
+
   return {
     repo: repo.fullName,
     repoName: repo.name,
@@ -279,6 +286,17 @@ export async function loadRepoDetail(
       landedLines: prs.reduce((sum, pr) => sum + pr.landedLines, 0),
     },
     bestDay: bestOf(allDays),
+    goal: goal
+      ? {
+          repo: repo.fullName,
+          repoName: repo.name,
+          displayName: repo.displayName,
+          goal,
+          current: goalProgress?.current ?? 0,
+          periodStart: goalProgress?.periodStart ?? today,
+          periodEnd: goalProgress?.periodEnd ?? today,
+        }
+      : null,
   }
 }
 

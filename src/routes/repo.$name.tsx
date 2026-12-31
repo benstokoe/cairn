@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
+import { RepoGoalCard } from '~/components/ops/RepoGoals'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, formatWeekLabel, plural, weekStart } from '~/lib/domain'
 import { formatNumber } from '~/lib/format'
@@ -7,6 +8,7 @@ import { shareMeta } from '~/lib/meta'
 import type { RepoDetail } from '~/server/alltime'
 import type { DashboardResultOf } from '~/server/fns'
 import { requireRepoDetail } from '~/server/guards'
+import goalsCss from '~/styles/goals.css?url'
 import opsCss from '~/styles/ops.css?url'
 
 export const Route = createFileRoute('/repo/$name')({
@@ -15,7 +17,10 @@ export const Route = createFileRoute('/repo/$name')({
     const name = detail?.displayName ?? detail?.repoName ?? params.name
     return {
       meta: shareMeta(name, `Merged pull requests and landed lines for ${name}.`),
-      links: [{ rel: 'stylesheet', href: opsCss }],
+      links: [
+        { rel: 'stylesheet', href: opsCss },
+        { rel: 'stylesheet', href: goalsCss },
+      ],
     }
   },
   loader: ({ params }) => requireRepoDetail(params.name),
@@ -100,6 +105,8 @@ function RepoPage() {
           </div>
         </div>
       </section>
+
+      <RepoGoalCard progress={detail.goal ?? null} repoName={detail.displayName} />
 
       <section className="ops-card ops-weeks">
         <header className="ops-card-head">

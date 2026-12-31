@@ -1,8 +1,10 @@
 import { addDays, daysBetween, startOfDayUtc, toDayString, weekStart } from '~/lib/domain'
+import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
 import { loadAllTimeStreak } from './alltime'
 import { readPersisted, writePersisted } from './cache'
 import { readConfig } from './config'
-import { listMergedPrs, listTrackedRepos } from './github'
+import { listMergedPrs, listTrackedRepos, viewerLogin } from './github'
+import { preferenceFor, readSettings } from './settings'
 
 export type PrSummary = {
   repo: string
@@ -53,6 +55,7 @@ export type DashboardData = {
   overall: { landedWork: number; landedLines: number }
   trackedRepos: string[]
   goal: { target: number; landedWork: number }
+  repoGoals: RepoGoalProgress[]
 }
 
 const HISTORY_WEEKS = 12
@@ -163,6 +166,22 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     { landedWork: 0, landedLines: 0 },
   )
 
+  const settings = await readSettings(await viewerLogin(token))
+  const repoGoals: RepoGoalProgress[] = []
+  for (const repo of repos) {
+    const goal = preferenceFor(settings, repo.fullName).goal
+    if (!goal) continue
+    const progress = goalProgressFor(goal, repo.fullName, days, today)
+    repoGoals.push({
+      repo: repo.fullName,
+      repoName: repo.name,
+      displayName: repo.displayName,
+      goal,
+      ...progress,
+    })
+  }
+  repoGoals.sort((a, b) => a.displayName.localeCompare(b.displayName) || a.repo.localeCompare(b.repo))
+
   const data: DashboardData = {
     generatedAt: new Date().toISOString(),
     today,
@@ -176,6 +195,7 @@ export async function loadDashboard(token: string, now = new Date()): Promise<Da
     overall,
     trackedRepos: repos.map((repo) => repo.fullName),
     goal: { target: config.weeklyGoalPrs, landedWork: weekSoFar.landedWork },
+    repoGoals,
   }
   memo = { today, loadedAt: Date.now(), data }
   await writeSnapshot(data)
