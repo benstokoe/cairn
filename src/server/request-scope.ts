@@ -1,12 +1,28 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
+export const DEFAULT_SUBREQUEST_BUDGET = 44
+
+export class SubrequestBudgetError extends Error {
+  constructor(message = 'Subrequest budget exhausted for this invocation.') {
+    super(message)
+    this.name = 'SubrequestBudgetError'
+  }
+}
+
 type RequestScope = {
   promises: Map<string, Promise<unknown>>
   waitUntil: ((promise: Promise<unknown>) => void) | null
+  subrequests: { used: number; limit: number }
 }
 
 export type RequestScopeOptions = {
   waitUntil?: (promise: Promise<unknown>) => void
+  subrequestLimit?: number
+}
+
+function configuredSubrequestLimit(): number {
+  const raw = Number(process.env.CAIRN_SUBREQUEST_BUDGET)
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : DEFAULT_SUBREQUEST_BUDGET
 }
 
 const storage = new AsyncLocalStorage<RequestScope>()
@@ -20,6 +36,7 @@ export function runWithRequestScope<T>(fn: () => T, options: RequestScopeOptions
   const scope: RequestScope = {
     promises: new Map(),
     waitUntil: options.waitUntil ?? null,
+    subrequests: { used: 0, limit: options.subrequestLimit ?? configuredSubrequestLimit() },
   }
   return storage.run(scope, () => {
     let result: T
@@ -57,6 +74,24 @@ export function dedupeInRequest<T>(key: string, create: () => Promise<T>): Promi
   }
   void promise.then(cleanup, cleanup)
   return promise
+}
+
+export function reserveSubrequest(): boolean {
+  const scope = storage.getStore()
+  if (!scope) return true
+  if (scope.subrequests.used >= scope.subrequests.limit) return false
+  scope.subrequests.used += 1
+  return true
+}
+
+export function remainingSubrequests(): number {
+  const scope = storage.getStore()
+  if (!scope) return Number.POSITIVE_INFINITY
+  return Math.max(0, scope.subrequests.limit - scope.subrequests.used)
+}
+
+export function subrequestCount(): number {
+  return storage.getStore()?.subrequests.used ?? 0
 }
 
 export function scheduleBackground(promise: Promise<unknown>): void {

@@ -10,7 +10,7 @@ import {
 import { goalProgressFor, type RepoGoalProgress } from '~/lib/goals'
 import { currentStreak, type StreakConfig, streakConfigSignature, streakRuns } from '~/lib/streak'
 import type { DaySummary, PrSummary, RepoTotal, WeekSummary } from './dashboard'
-import { listAllMergedPrs, listAllMergedPullDays, listTrackedRepos, viewerLogin } from './github'
+import { listAllMergedPrs, listTrackedRepos, loadMergedPullsForRepos, viewerLogin } from './github'
 import { preferenceFor, readSettings, streakConfigFor } from './settings'
 
 export type AllTimeData = {
@@ -209,10 +209,8 @@ export async function loadAllTime(
   const repos = await listTrackedRepos(token, now, { login, forceRefresh })
   const buckets = new Map<string, PrSummary[]>()
   let earliestDay = today
-  const pullLists = await Promise.all(
-    repos.map((repo) => listAllMergedPrs(repo, token, { login, forceRefresh })),
-  )
-  for (const pulls of pullLists) {
+  const pullResult = await loadMergedPullsForRepos(repos, token, { login, forceRefresh })
+  for (const pulls of pullResult.lists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt), config.timeZone)
       if (day > today) continue
@@ -255,7 +253,7 @@ export async function loadAllTime(
     timeZoneLabel: timeZoneLabel(config.timeZone),
     streakConfig: config,
   }
-  allTimeMemos.set(login, { key: memoKey, loadedAt: Date.now(), data })
+  if (!pullResult.partial) allTimeMemos.set(login, { key: memoKey, loadedAt: Date.now(), data })
   return data
 }
 
@@ -275,17 +273,15 @@ export async function loadAllTimeStreak(
   }
   const repos = await listTrackedRepos(token, now, { login, forceRefresh })
   const worked = new Set<string>()
-  const pullDays = await Promise.all(
-    repos.map((repo) => listAllMergedPullDays(repo, token, { login, forceRefresh })),
-  )
-  for (const days of pullDays) {
-    for (const mergedAt of days) {
-      const day = toDayString(new Date(mergedAt), config.timeZone)
+  const pullResult = await loadMergedPullsForRepos(repos, token, { login, forceRefresh })
+  for (const pulls of pullResult.lists) {
+    for (const pull of pulls) {
+      const day = toDayString(new Date(pull.mergedAt), config.timeZone)
       if (day <= today) worked.add(day)
     }
   }
   const streak = currentStreak(streakRuns(worked, today, config))
-  streakMemos.set(login, { key: memoKey, loadedAt: Date.now(), streak })
+  if (!pullResult.partial) streakMemos.set(login, { key: memoKey, loadedAt: Date.now(), streak })
   return streak
 }
 

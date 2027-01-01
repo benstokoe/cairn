@@ -120,8 +120,8 @@ describe('GitHub webhook', () => {
       await writeSnapshot(fixture(), login)
     }
     await writePersisted('repo:v3:alice:org/repo', { ok: true }, 60_000)
-    await writePersisted('pulls:v3:alice:org/repo', { ok: true }, 60_000)
-    await writePersisted('pulls:v3:bob:other/repo', { ok: true }, 60_000)
+    await writePersisted('pulls:v4:alice', { ok: true }, 60_000)
+    await writePersisted('pulls:v4:bob', { ok: true }, 60_000)
 
     const payload = JSON.stringify({
       action: 'closed',
@@ -132,18 +132,13 @@ describe('GitHub webhook', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ ok: true, invalidated: true, repo: 'org/repo' })
 
-    for (const key of [
-      'repos:v3:alice',
-      'repo:v3:alice:org/repo',
-      'pulls:v3:alice:org/repo',
-      'repos:v3:carol',
-    ]) {
+    for (const key of ['repos:v3:alice', 'repo:v3:alice:org/repo', 'pulls:v4:alice', 'repos:v3:carol']) {
       expect(await readPersisted(key)).toBeNull()
     }
     expect(await readSnapshot('alice')).toBeNull()
     expect(await readSnapshot('carol')).toBeNull()
     expect(await readPersisted('repos:v3:bob')).toEqual({ login: 'bob' })
-    expect(await readPersisted('pulls:v3:bob:other/repo')).toEqual({ ok: true })
+    expect(await readPersisted('pulls:v4:bob')).toEqual({ ok: true })
     expect(await readSnapshot('bob')).not.toBeNull()
   })
 

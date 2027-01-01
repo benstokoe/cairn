@@ -5,7 +5,7 @@ import { loadAllTimeStreak } from './alltime'
 import { type AllTimeSummary, summarizeAllTime } from './alltime-summary'
 import { invalidatePersisted, readPersisted, writePersisted } from './cache'
 import { readConfig } from './config'
-import { listAllMergedPrs, listTrackedRepos, viewerLogin } from './github'
+import { listTrackedRepos, loadMergedPullsForRepos, viewerLogin } from './github'
 import { preferenceFor, readSettings, streakConfigFor } from './settings'
 
 export type PrSummary = {
@@ -65,6 +65,7 @@ export type DashboardData = {
   goal: { target: number; landedWork: number }
   repoGoals: RepoGoalProgress[]
   allTime?: AllTimeSummary
+  refreshPending?: boolean
 }
 
 const HISTORY_WEEKS = 12
@@ -111,9 +112,8 @@ export async function loadDashboard(
   const repos = await listTrackedRepos(token, now, { login, forceRefresh })
 
   const buckets = new Map<string, PrSummary[]>()
-  const pullLists = await Promise.all(
-    repos.map((repo) => listAllMergedPrs(repo, token, { login, forceRefresh })),
-  )
+  const pullResult = await loadMergedPullsForRepos(repos, token, { login, forceRefresh })
+  const pullLists = pullResult.lists
   for (const pulls of pullLists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt), config.timeZone)
@@ -239,8 +239,11 @@ export async function loadDashboard(
     repoGoals,
     allTime: summarizeAllTime(pullLists.flat(), today),
   }
-  memos.set(login, { key: memoKey, loadedAt: Date.now(), data })
-  await writeSnapshot(data, login)
+  if (!pullResult.complete) data.refreshPending = true
+  if (!pullResult.partial) {
+    memos.set(login, { key: memoKey, loadedAt: Date.now(), data })
+    await writeSnapshot(data, login)
+  }
   return data
 }
 

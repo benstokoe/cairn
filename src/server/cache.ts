@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { cacheDir } from './config'
-import { dedupeInRequest, scheduleBackground } from './request-scope'
+import { dedupeInRequest, reserveSubrequest, scheduleBackground } from './request-scope'
 
 type CacheEntry<T> = { storedAt: number; data: T }
 
@@ -31,6 +31,7 @@ function edgeRequest(key: string): Request {
 async function edgeRead<T>(key: string): Promise<CacheEntry<T> | null> {
   const cache = edgeCache()
   if (!cache) return null
+  if (!reserveSubrequest()) return null
   try {
     const response = await cache.match(edgeRequest(key))
     if (!response) return null
@@ -44,6 +45,7 @@ async function edgeRead<T>(key: string): Promise<CacheEntry<T> | null> {
 async function edgeWrite<T>(key: string, entry: CacheEntry<T>, maxAgeMs: number): Promise<void> {
   const cache = edgeCache()
   if (!cache) return
+  if (!reserveSubrequest()) return
   try {
     const maxAge = Math.max(1, Math.floor(maxAgeMs / 1000))
     await cache.put(
@@ -126,7 +128,7 @@ export async function invalidatePersisted(key: string): Promise<void> {
     }
   }
   const cache = edgeCache()
-  if (cache) {
+  if (cache && reserveSubrequest()) {
     try {
       await cache.delete(edgeRequest(key))
     } catch {

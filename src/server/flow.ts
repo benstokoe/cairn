@@ -14,10 +14,10 @@ import {
   weeklyMerges,
 } from '~/lib/flow'
 import {
-  listAllMergedPrs,
   listOpenSearchPrs,
   listReviewSearchPrs,
   listTrackedRepos,
+  loadMergedPullsForRepos,
   type OpenSearchPr,
   redactToken,
   viewerLogin,
@@ -151,8 +151,8 @@ async function loadMerged(
 ): Promise<FlowData['merged']> {
   try {
     const repos = await listTrackedRepos(token, now, options)
-    const lists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token, options)))
-    const pulls = lists.flat()
+    const result = await loadMergedPullsForRepos(repos, token, options)
+    const pulls = result.lists.flat()
     const windowPulls = flowWindowPulls(pulls, today)
     return {
       unavailable: false,
