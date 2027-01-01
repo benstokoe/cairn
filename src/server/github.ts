@@ -1,7 +1,14 @@
 import { countLandedLines, type RepoSource } from '~/lib/domain'
-import { cached, invalidatePersisted } from './cache'
+import { cached, invalidatePersisted, readPersisted, writePersisted } from './cache'
 import { readConfig } from './config'
 import { type Contributions, dedupePulls, fetchContributions, type GraphQLCaller } from './contributions'
+import {
+  dedupeInRequest,
+  remainingSubrequests,
+  reserveSubrequest,
+  SubrequestBudgetError,
+  scheduleBackground,
+} from './request-scope'
 import { preferenceFor, readSettings } from './settings'
 import { recordTrackedRepos } from './tracked-store'
 
@@ -36,13 +43,14 @@ export async function invalidateGitHubCachesForLogin(login: string, repoFullName
   const keys = [
     `repos:v3:${user}`,
     `contrib:v3:${user}`,
+    `pulls:v4:${user}`,
     `flow:reviews:v2:${user}`,
     `flow:open:v2:authored:${user}`,
     `flow:open:v2:review-requested:${user}`,
   ]
   if (repoFullName) {
     const repo = repoFullName.trim().toLowerCase()
-    if (repo) keys.push(`repo:v3:${user}:${repo}`, `pulls:v3:${user}:${repo}`)
+    if (repo) keys.push(`repo:v3:${user}:${repo}`)
   }
   await Promise.all(keys.map((key) => invalidatePersisted(key)))
 }
@@ -57,6 +65,9 @@ async function ghGraphQL<T>(
   token: string,
 ): Promise<T> {
   console.log(`cairn: github POST /graphql ${operation}`)
+  if (!reserveSubrequest()) {
+    throw new SubrequestBudgetError(`Subrequest budget exhausted before GitHub ${operation}.`)
+  }
   const response = await fetch(`${apiBase()}/graphql`, {
     method: 'POST',
     headers: {
@@ -318,64 +329,353 @@ query MergedPulls($owner: String!, $name: String!, $cursor: String) {
 
 type PullsConnection = { pageInfo: GqlPageInfo; nodes: (GqlPullNode | null)[] }
 type PullsData = { repository: { pullRequests: PullsConnection } | null }
+type BatchPullsData = Record<string, { pullRequests: PullsConnection } | null>
+type PullPageRequest = { repo: RepoInfo; cursor: string | null }
+
+const PULLS_BATCH_SIZE = 4
+const MAX_CONCURRENT_BATCHES = 3
+const BACKGROUND_BATCH_LIMIT = 8
+const PULLS_BUNDLE_PREFIX = 'pulls:v4:'
+const FOREGROUND_RESERVE = 2
+const BACKGROUND_RESERVE = 2
+
+type StoredRepoPulls = { fetchedAt: number; pulls: MergedPull[] }
+type PendingRepoPulls = {
+  repo: RepoInfo
+  cursor: string | null
+  page: number
+  pulls: MergedPull[]
+}
+type PullsJob = {
+  login: string
+  startedAt: number
+  force: boolean
+  entries: PendingRepoPulls[]
+}
+type PullsBundle = { repos: Record<string, StoredRepoPulls>; job: PullsJob | null }
+
+type PullAdvanceResult = { dirty: boolean; stopped: boolean; error: unknown | null }
+
+function pullsBundleKey(login: string): string {
+  return `${PULLS_BUNDLE_PREFIX}${login}`
+}
+
+const pullBatchQueries = new Map<number, string>()
+
+function pullsBatchQuery(size: number): string {
+  const existing = pullBatchQueries.get(size)
+  if (existing) return existing
+  const variables = Array.from(
+    { length: size },
+    (_, index) => `$owner${index}: String!, $name${index}: String!, $cursor${index}: String`,
+  ).join(', ')
+  const fields = Array.from(
+    { length: size },
+    (_, index) => `  r${index}: repository(owner: $owner${index}, name: $name${index}) {
+    pullRequests(states: MERGED, first: 100, after: $cursor${index}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title url createdAt mergedAt additions author { login }
+        files(first: 100) { pageInfo { hasNextPage } nodes { path additions } }
+      }
+    }
+  }`,
+  ).join('\n')
+  const query = `
+query MergedPullsBatch(${variables}) {
+${fields}
+}`
+  pullBatchQueries.set(size, query)
+  return query
+}
 
 function collectFiles(connection: GqlFilesConnection | null): { files: GqlFile[]; truncated: boolean } {
   const files = (connection?.nodes ?? []).filter((file): file is GqlFile => Boolean(file))
   return { files, truncated: connection?.pageInfo.hasNextPage ?? false }
 }
 
-async function fetchMergedPulls(repo: RepoInfo, token: string): Promise<MergedPull[]> {
-  const [owner, name] = repo.fullName.split('/')
-  const pulls: MergedPull[] = []
-  let cursor: string | null = null
-  for (let page = 0; page < 50; page++) {
-    const data: PullsData = await ghGraphQL<PullsData>(
-      'MergedPulls',
-      PULLS_QUERY,
-      { owner, name, cursor },
-      token,
-    )
-    const connection: PullsConnection | null = data.repository?.pullRequests ?? null
-    if (!connection) break
-    for (const node of connection.nodes) {
-      if (!node?.mergedAt) continue
-      const { files, truncated } = collectFiles(node.files)
-      const counted = countLandedLines(
-        files.map((file) => ({ filename: file.path, additions: file.additions })),
-      )
-      const landedLines = truncated
-        ? Math.max(0, node.additions - counted.excludedLines)
-        : counted.landedLines
-      pulls.push({
-        repo: repo.fullName,
-        repoName: repo.name,
-        number: node.number,
-        title: node.title,
-        url: node.url,
-        createdAt: node.createdAt,
-        mergedAt: node.mergedAt,
-        author: node.author?.login ?? 'unknown',
-        landedLines,
-        source: repo.source,
-      })
-    }
-    if (!connection.pageInfo.hasNextPage) break
-    cursor = connection.pageInfo.endCursor
+function pullFromNode(repo: RepoInfo, node: GqlPullNode | null): MergedPull | null {
+  if (!node?.mergedAt) return null
+  const { files, truncated } = collectFiles(node.files)
+  const counted = countLandedLines(files.map((file) => ({ filename: file.path, additions: file.additions })))
+  const landedLines = truncated ? Math.max(0, node.additions - counted.excludedLines) : counted.landedLines
+  return {
+    repo: repo.fullName,
+    repoName: repo.name,
+    number: node.number,
+    title: node.title,
+    url: node.url,
+    createdAt: node.createdAt,
+    mergedAt: node.mergedAt,
+    author: node.author?.login ?? 'unknown',
+    landedLines,
+    source: repo.source,
   }
-  return pulls
 }
 
-function repoMergedPulls(
-  repo: RepoInfo,
+function appendPulls(repo: RepoInfo, connection: PullsConnection, pulls: MergedPull[]): void {
+  for (const node of connection.nodes) {
+    const pull = pullFromNode(repo, node)
+    if (pull) pulls.push(pull)
+  }
+}
+
+async function fetchPullsPageBatch(
+  requests: PullPageRequest[],
   token: string,
-  login: string,
-  forceRefresh = false,
-): Promise<MergedPull[]> {
-  return cached(
-    `pulls:v3:${login}:${repo.fullName.toLowerCase()}`,
-    { ttlMs: PULLS_TTL, staleWhileRevalidate: true, maxAgeMs: PERSISTENT_MAX_AGE, forceRefresh },
-    () => fetchMergedPulls(repo, token),
+): Promise<(PullsConnection | null)[]> {
+  if (requests.length === 1) {
+    const request = requests[0]
+    const [owner, name] = request.repo.fullName.split('/')
+    const data = await ghGraphQL<PullsData>(
+      'MergedPulls',
+      PULLS_QUERY,
+      { owner, name, cursor: request.cursor },
+      token,
+    )
+    return [data.repository?.pullRequests ?? null]
+  }
+  const variables: Record<string, unknown> = {}
+  requests.forEach((request, index) => {
+    const [owner, name] = request.repo.fullName.split('/')
+    variables[`owner${index}`] = owner
+    variables[`name${index}`] = name
+    variables[`cursor${index}`] = request.cursor
+  })
+  const data = await ghGraphQL<BatchPullsData>(
+    'MergedPullsBatch',
+    pullsBatchQuery(requests.length),
+    variables,
+    token,
   )
+  return requests.map((_, index) => data[`r${index}`]?.pullRequests ?? null)
+}
+
+async function advancePullsJob(
+  bundle: PullsBundle,
+  token: string,
+  reserveForWrite: number,
+  maxBatches = Number.POSITIVE_INFINITY,
+): Promise<PullAdvanceResult> {
+  const job = bundle.job
+  if (!job || job.entries.length === 0) {
+    if (job) bundle.job = null
+    return { dirty: false, stopped: false, error: null }
+  }
+  let dirty = false
+  let batches = 0
+  while (job.entries.length > 0 && batches < maxBatches) {
+    const remaining = remainingSubrequests()
+    if (remaining <= reserveForWrite) {
+      return { dirty, stopped: true, error: null }
+    }
+    const entries = job.entries
+    const groupCount = Math.min(
+      MAX_CONCURRENT_BATCHES,
+      maxBatches - batches,
+      remaining - reserveForWrite,
+      Math.ceil(entries.length / PULLS_BATCH_SIZE),
+    )
+    if (groupCount <= 0) {
+      return { dirty, stopped: true, error: null }
+    }
+    const groups: PendingRepoPulls[][] = []
+    let consumed = 0
+    for (let index = 0; index < groupCount; index++) {
+      const group = entries.slice(consumed, consumed + PULLS_BATCH_SIZE)
+      if (group.length === 0) break
+      groups.push(group)
+      consumed += group.length
+    }
+    const rest = entries.slice(consumed)
+    const settled = await Promise.allSettled(
+      groups.map((group) =>
+        fetchPullsPageBatch(
+          group.map((entry) => ({ repo: entry.repo, cursor: entry.cursor })),
+          token,
+        ),
+      ),
+    )
+    const requeue: PendingRepoPulls[] = []
+    let attempted = 0
+    let stopped = false
+    let error: unknown | null = null
+    groups.forEach((group, groupIndex) => {
+      const outcome = settled[groupIndex]
+      if (outcome.status === 'rejected') {
+        if (outcome.reason instanceof SubrequestBudgetError) {
+          stopped = true
+        } else if (!error) {
+          error = outcome.reason
+        }
+        requeue.push(...group)
+        return
+      }
+      attempted += 1
+      group.forEach((entry, index) => {
+        const connection = outcome.value[index] ?? null
+        if (connection) {
+          appendPulls(entry.repo, connection, entry.pulls)
+          entry.page += 1
+          if (connection.pageInfo.hasNextPage && entry.page < 50) {
+            entry.cursor = connection.pageInfo.endCursor
+            requeue.push(entry)
+            return
+          }
+        }
+        bundle.repos[entry.repo.fullName.toLowerCase()] = {
+          fetchedAt: Date.now(),
+          pulls: entry.pulls,
+        }
+      })
+    })
+    if (attempted > 0) {
+      dirty = true
+      batches += attempted
+    }
+    job.entries = [...rest, ...requeue]
+    if (error) return { dirty, stopped: stopped || job.entries.length > 0, error }
+    if (stopped) return { dirty, stopped: true, error: null }
+  }
+  if (job.entries.length === 0) bundle.job = null
+  return { dirty, stopped: job.entries.length > 0, error: null }
+}
+
+async function advancePullsInBackground(login: string, token: string): Promise<void> {
+  await dedupeInRequest(`pulls-advance:${login}`, async () => {
+    const key = pullsBundleKey(login)
+    const stored = await readPersisted<PullsBundle>(key)
+    if (!stored?.job || stored.job.login !== login) return
+    const bundle = structuredClone({ repos: stored.repos ?? {}, job: stored.job }) as PullsBundle
+    const result = await advancePullsJob(bundle, token, BACKGROUND_RESERVE, BACKGROUND_BATCH_LIMIT)
+    let changed = result.dirty || bundle.job === null
+    if (result.error) {
+      const message = redactToken(
+        result.error instanceof Error ? result.error.message : String(result.error),
+        token,
+      )
+      console.warn(`cairn: background pulls refresh failed for ${login}: ${message}`)
+      bundle.job = null
+      changed = true
+    }
+    if (changed) await writePersisted(key, bundle, PERSISTENT_MAX_AGE)
+  })
+}
+
+type PullSyncResult = {
+  byKey: Map<string, MergedPull[]>
+  partial: boolean
+  complete: boolean
+}
+
+async function syncOwnedPulls(
+  login: string,
+  owned: RepoInfo[],
+  token: string,
+  forceRefresh: boolean,
+): Promise<PullSyncResult> {
+  if (owned.length === 0) {
+    return { byKey: new Map(), partial: false, complete: true }
+  }
+  const key = pullsBundleKey(login)
+  const stored = await readPersisted<PullsBundle>(key)
+  const bundle: PullsBundle =
+    stored && typeof stored === 'object' && stored.repos
+      ? { repos: stored.repos, job: stored.job ?? null }
+      : { repos: {}, job: null }
+  let changed = false
+  let job = bundle.job
+  if (job && job.login !== login) {
+    job = null
+    bundle.job = null
+    changed = true
+  }
+  const now = Date.now()
+  if (forceRefresh) {
+    if (!job?.force) {
+      job = { login, startedAt: now, force: true, entries: [] }
+      bundle.job = job
+      changed = true
+    }
+    for (const repo of owned) {
+      const repoKey = repo.fullName.toLowerCase()
+      if (job.entries.some((entry) => entry.repo.fullName.toLowerCase() === repoKey)) continue
+      const existing = bundle.repos[repoKey]
+      if (existing && existing.fetchedAt >= job.startedAt) continue
+      job.entries.push({ repo, cursor: null, page: 0, pulls: [] })
+      changed = true
+    }
+  } else {
+    for (const repo of owned) {
+      const repoKey = repo.fullName.toLowerCase()
+      const existing = bundle.repos[repoKey]
+      const age = existing ? now - existing.fetchedAt : Infinity
+      if (existing && age < PULLS_TTL) continue
+      if (job?.entries.some((entry) => entry.repo.fullName.toLowerCase() === repoKey)) continue
+      if (!job) {
+        job = { login, startedAt: now, force: false, entries: [] }
+        bundle.job = job
+        changed = true
+      }
+      if (job.force && existing && existing.fetchedAt >= job.startedAt) continue
+      job.entries.push({ repo, cursor: null, page: 0, pulls: [] })
+      changed = true
+    }
+  }
+
+  if (bundle.job && bundle.job.entries.length === 0) {
+    bundle.job = null
+    changed = true
+  }
+
+  const missingOrExpired = owned.some((repo) => {
+    const existing = bundle.repos[repo.fullName.toLowerCase()]
+    return !existing || now - existing.fetchedAt >= PERSISTENT_MAX_AGE
+  })
+  const needsForeground = forceRefresh || missingOrExpired
+  let backgroundRequested = false
+
+  if (bundle.job && bundle.job.entries.length > 0) {
+    if (needsForeground) {
+      const result = await advancePullsJob(bundle, token, FOREGROUND_RESERVE)
+      if (result.dirty) changed = true
+      if (result.error) {
+        if (changed) await writePersisted(key, bundle, PERSISTENT_MAX_AGE)
+        throw result.error
+      }
+    } else {
+      backgroundRequested = true
+    }
+  }
+
+  if (changed) await writePersisted(key, bundle, PERSISTENT_MAX_AGE)
+
+  const pending = new Map<string, PendingRepoPulls>()
+  if (bundle.job) {
+    for (const entry of bundle.job.entries) {
+      pending.set(entry.repo.fullName.toLowerCase(), entry)
+    }
+  }
+  const byKey = new Map<string, MergedPull[]>()
+  let partial = false
+  for (const repo of owned) {
+    const repoKey = repo.fullName.toLowerCase()
+    const storedRepo = bundle.repos[repoKey]
+    if (storedRepo) {
+      byKey.set(repoKey, dedupePulls(storedRepo.pulls))
+    } else {
+      const pendingRepo = pending.get(repoKey)
+      if (pendingRepo) {
+        byKey.set(repoKey, dedupePulls(pendingRepo.pulls))
+        partial = true
+      } else {
+        byKey.set(repoKey, [])
+      }
+    }
+  }
+  const complete = bundle.job === null
+  if (backgroundRequested) scheduleBackground(advancePullsInBackground(login, token))
+  return { byKey, partial, complete }
 }
 
 function namedFor(repo: RepoInfo, pulls: MergedPull[]): MergedPull[] {
@@ -383,29 +683,43 @@ function namedFor(repo: RepoInfo, pulls: MergedPull[]): MergedPull[] {
   return pulls.map((pull) => ({ ...pull, repoName: repo.displayName }))
 }
 
-async function contributedRepoPulls(
-  repo: RepoInfo,
-  token: string,
-  login: string,
-  forceRefresh = false,
-): Promise<MergedPull[]> {
-  const contributions = await contributedOrEmpty(login, token, forceRefresh)
-  const key = repo.fullName.toLowerCase()
-  return dedupePulls(contributions.pulls.filter((pull) => pull.repo.toLowerCase() === key))
-}
-
-async function repoPulls(
-  repo: RepoInfo,
-  token: string,
-  login: string,
-  forceRefresh = false,
-): Promise<MergedPull[]> {
-  if (repo.source === 'contributed') return contributedRepoPulls(repo, token, login, forceRefresh)
-  return dedupePulls(await repoMergedPulls(repo, token, login, forceRefresh))
-}
-
 async function resolveLogin(token: string, login?: string): Promise<string> {
   return (login ?? (await viewerLogin(token))).trim().toLowerCase()
+}
+
+export type MergedPullsResult = {
+  lists: MergedPull[][]
+  partial: boolean
+  complete: boolean
+}
+
+export async function loadMergedPullsForRepos(
+  repos: RepoInfo[],
+  token: string,
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<MergedPullsResult> {
+  if (repos.length === 0) return { lists: [], partial: false, complete: true }
+  const login = await resolveLogin(token, options.login)
+  const forceRefresh = options.forceRefresh === true
+  const owned = repos.filter((repo) => repo.source !== 'contributed')
+  const contributed = repos.filter((repo) => repo.source === 'contributed')
+  const contributions =
+    contributed.length > 0 ? await contributedOrEmpty(login, token, forceRefresh) : EMPTY_CONTRIBUTIONS
+  const sync =
+    owned.length > 0
+      ? await dedupeInRequest(`pulls-sync:${login}:${forceRefresh ? 'force' : 'normal'}`, () =>
+          syncOwnedPulls(login, owned, token, forceRefresh),
+        )
+      : { byKey: new Map<string, MergedPull[]>(), partial: false, complete: true }
+  const lists = repos.map((repo) => {
+    const repoKey = repo.fullName.toLowerCase()
+    if (repo.source === 'contributed') {
+      const pulls = dedupePulls(contributions.pulls.filter((pull) => pull.repo.toLowerCase() === repoKey))
+      return namedFor(repo, pulls)
+    }
+    return namedFor(repo, sync.byKey.get(repoKey) ?? [])
+  })
+  return { lists, partial: sync.partial, complete: sync.complete }
 }
 
 export async function listMergedPrs(
@@ -414,12 +728,9 @@ export async function listMergedPrs(
   token: string,
   options: { login?: string; forceRefresh?: boolean } = {},
 ): Promise<MergedPull[]> {
-  const login = await resolveLogin(token, options.login)
-  const pulls = await repoPulls(repo, token, login, options.forceRefresh === true)
-  return namedFor(
-    repo,
-    pulls.filter((pull) => pull.mergedAt >= sinceIso),
-  )
+  const result = await loadMergedPullsForRepos([repo], token, options)
+  const pulls = result.lists[0] ?? []
+  return pulls.filter((pull) => pull.mergedAt >= sinceIso)
 }
 
 export async function listAllMergedPrs(
@@ -427,8 +738,8 @@ export async function listAllMergedPrs(
   token: string,
   options: { login?: string; forceRefresh?: boolean } = {},
 ): Promise<MergedPull[]> {
-  const login = await resolveLogin(token, options.login)
-  return namedFor(repo, await repoPulls(repo, token, login, options.forceRefresh === true))
+  const result = await loadMergedPullsForRepos([repo], token, options)
+  return result.lists[0] ?? []
 }
 
 export async function listAllMergedPullDays(
@@ -436,8 +747,8 @@ export async function listAllMergedPullDays(
   token: string,
   options: { login?: string; forceRefresh?: boolean } = {},
 ): Promise<string[]> {
-  const login = await resolveLogin(token, options.login)
-  const pulls = await repoPulls(repo, token, login, options.forceRefresh === true)
+  const result = await loadMergedPullsForRepos([repo], token, options)
+  const pulls = result.lists[0] ?? []
   return pulls.map((pull) => pull.mergedAt)
 }
 

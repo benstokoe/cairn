@@ -1,6 +1,6 @@
 import { waitUntil } from 'cloudflare:workers'
 import { createServerEntry, createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server'
-import { refreshSnapshots } from './server/cron'
+import { refreshSnapshots, resumePendingRefreshes } from './server/cron'
 import { handleProfileCardRequest } from './server/profile-card'
 import { runPushChecks } from './server/push-service'
 import { runWithRequestScope } from './server/request-scope'
@@ -71,7 +71,8 @@ export default {
         console.log(
           `cairn: push check cron=${controller.cron ?? 'unknown'} configured=${result.configured} logins=${result.logins} sent=${result.sent} failed=${result.results.filter((item) => item.errors.length > 0).length}`,
         )
-        return result
+        const resumed = await resumePendingRefreshes(new Date())
+        return { ...result, resumed }
       },
       { waitUntil: (promise) => ctx.waitUntil(promise) },
     )

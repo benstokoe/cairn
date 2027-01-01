@@ -1,6 +1,7 @@
 import { clearAllTimeMemo } from './alltime'
 import { clearDashboardMemo, loadDashboard } from './dashboard'
 import { redactToken, viewerLogin } from './github'
+import { clearRefreshPending, listPendingRefreshes, markRefreshPending } from './refresh-queue'
 import {
   listGitHubTokenLogins,
   migrateLegacyGitHubToken,
@@ -10,7 +11,7 @@ import {
 import { clearYearMemo } from './year'
 
 export type CronLoginResult =
-  | { refreshed: true; login: string; today: string; generatedAt: string }
+  | { refreshed: true; login: string; today: string; generatedAt: string; pending?: boolean }
   | { refreshed: false; login: string; reason: 'no-token' | 'failed'; error?: string }
 
 export type CronRefreshSummary = {
@@ -26,6 +27,7 @@ export async function refreshLoginSnapshot(login: string, now = new Date()): Pro
   const token = await readGitHubToken(normalized)
   if (!token) {
     console.warn(`cairn: nightly snapshot skipped for ${normalized} — no GitHub token stored; sign in once.`)
+    await clearRefreshPending(normalized)
     return { refreshed: false, login: normalized, reason: 'no-token' }
   }
   clearDashboardMemo(normalized)
@@ -33,8 +35,21 @@ export async function refreshLoginSnapshot(login: string, now = new Date()): Pro
   clearYearMemo(normalized)
   try {
     const data = await loadDashboard(token, now, { login: normalized, forceRefresh: true })
-    console.log(`cairn: nightly snapshot refreshed for ${normalized} ${data.today}`)
-    return { refreshed: true, login: normalized, today: data.today, generatedAt: data.generatedAt }
+    const pending = data.refreshPending === true
+    if (pending) await markRefreshPending(normalized)
+    else await clearRefreshPending(normalized)
+    console.log(
+      pending
+        ? `cairn: nightly snapshot partially refreshed for ${normalized} ${data.today}; more batches pending`
+        : `cairn: nightly snapshot refreshed for ${normalized} ${data.today}`,
+    )
+    return {
+      refreshed: true,
+      login: normalized,
+      today: data.today,
+      generatedAt: data.generatedAt,
+      ...(pending ? { pending: true } : {}),
+    }
   } catch (error) {
     const message = redactToken(error instanceof Error ? error.message : String(error), token)
     console.error(`cairn: nightly snapshot refresh failed for ${normalized}: ${message}`)
@@ -89,4 +104,14 @@ export async function refreshSnapshots(
 
 export async function refreshSnapshot(now = new Date(), login?: string): Promise<CronRefreshSummary> {
   return refreshSnapshots(now, login ? { logins: [login] } : {})
+}
+
+export async function resumePendingRefreshes(now = new Date()): Promise<CronRefreshSummary | null> {
+  const logins = await listPendingRefreshes()
+  if (logins.length === 0) return null
+  const summary = await refreshSnapshots(now, { logins })
+  console.log(
+    `cairn: pending refresh cron logins=${summary.logins} refreshed=${summary.refreshed} failed=${summary.failed} skipped=${summary.skipped}`,
+  )
+  return summary
 }

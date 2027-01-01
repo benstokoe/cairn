@@ -19,7 +19,8 @@ vi.mock('./dashboard', () => ({
 vi.mock('./alltime', () => ({ clearAllTimeMemo: mocks.clearAllTimeMemo }))
 vi.mock('./year', () => ({ clearYearMemo: mocks.clearYearMemo }))
 
-const { refreshLoginSnapshot, refreshSnapshots } = await import('./cron')
+const { refreshLoginSnapshot, refreshSnapshots, resumePendingRefreshes } = await import('./cron')
+const { listPendingRefreshes, markRefreshPending } = await import('./refresh-queue')
 const { listGitHubTokenLogins, readGitHubToken, recordGitHubToken, readLegacyGitHubToken, saveGitHubToken } =
   await import('./token-store')
 
@@ -135,5 +136,81 @@ describe('nightly snapshot refresh', () => {
     mocks.loadDashboard.mockResolvedValue({ today: '2026-12-31', generatedAt: '2026-12-31T03:00:00.000Z' })
     const result = await refreshLoginSnapshot('ALICE', now)
     expect(result).toMatchObject({ refreshed: true, login: 'alice', today: '2026-12-31' })
+  })
+
+  it('marks partially refreshed logins pending and clears them after completion', async () => {
+    await saveGitHubToken('alice', 'token-alice')
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    mocks.loadDashboard.mockResolvedValueOnce({
+      today: '2026-12-31',
+      generatedAt: '2026-12-31T03:00:00.000Z',
+      refreshPending: true,
+    })
+    const partial = await refreshLoginSnapshot('alice', now)
+    expect(partial).toEqual({
+      refreshed: true,
+      login: 'alice',
+      today: '2026-12-31',
+      generatedAt: '2026-12-31T03:00:00.000Z',
+      pending: true,
+    })
+    expect(await listPendingRefreshes()).toEqual(['alice'])
+
+    mocks.loadDashboard.mockResolvedValueOnce({
+      today: '2026-12-31',
+      generatedAt: '2026-12-31T03:00:00.000Z',
+    })
+    const complete = await refreshLoginSnapshot('alice', now)
+    expect(complete).toEqual({
+      refreshed: true,
+      login: 'alice',
+      today: '2026-12-31',
+      generatedAt: '2026-12-31T03:00:00.000Z',
+    })
+    expect(await listPendingRefreshes()).toEqual([])
+  })
+
+  it('clears a pending marker when the stored token is missing', async () => {
+    await markRefreshPending('ghost')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const result = await refreshLoginSnapshot('ghost', now)
+    expect(result).toEqual({ refreshed: false, login: 'ghost', reason: 'no-token' })
+    expect(await listPendingRefreshes()).toEqual([])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('ghost'))
+  })
+
+  it('resumes only marked logins and keeps markers for still-partial refreshes', async () => {
+    await saveGitHubToken('alice', 'token-alice')
+    await saveGitHubToken('bob', 'token-bob')
+    await saveGitHubToken('carol', 'token-carol')
+    expect(await resumePendingRefreshes(now)).toBeNull()
+    await markRefreshPending('alice')
+    await markRefreshPending('bob')
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    mocks.loadDashboard.mockImplementation(async (_token: string, _now: Date, options: { login: string }) => {
+      if (options.login === 'alice') {
+        return { today: '2026-12-31', generatedAt: '2026-12-31T03:00:00.000Z', refreshPending: true }
+      }
+      return { today: '2026-12-31', generatedAt: '2026-12-31T03:00:00.000Z' }
+    })
+
+    const summary = await resumePendingRefreshes(now)
+    expect(summary).toMatchObject({ logins: 2, refreshed: 2, failed: 0, skipped: 0 })
+    expect(summary?.results.map((result) => result.login)).toEqual(['alice', 'bob'])
+    expect(mocks.loadDashboard).toHaveBeenCalledTimes(2)
+    expect(mocks.loadDashboard).toHaveBeenCalledWith('token-alice', now, {
+      login: 'alice',
+      forceRefresh: true,
+    })
+    expect(mocks.loadDashboard).toHaveBeenCalledWith('token-bob', now, {
+      login: 'bob',
+      forceRefresh: true,
+    })
+    expect(mocks.loadDashboard).not.toHaveBeenCalledWith('token-carol', now, expect.anything())
+    expect(await listPendingRefreshes()).toEqual(['alice'])
+
+    const again = await resumePendingRefreshes(now)
+    expect(again).toMatchObject({ logins: 1, refreshed: 1, failed: 0, skipped: 0 })
+    expect(await listPendingRefreshes()).toEqual(['alice'])
   })
 })

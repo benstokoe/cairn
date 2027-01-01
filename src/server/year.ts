@@ -1,7 +1,7 @@
 import { toDayString } from '~/lib/domain'
 import { streakConfigSignature } from '~/lib/streak'
 import { summarizeYear, type YearData } from '~/lib/year'
-import { listAllMergedPrs, listTrackedRepos, viewerLogin } from './github'
+import { listTrackedRepos, loadMergedPullsForRepos, viewerLogin } from './github'
 import { readSettings, streakConfigFor } from './settings'
 
 const MEMO_TTL = 30 * 1000
@@ -44,13 +44,11 @@ export async function loadYear(
   }
   const tracked = await listTrackedRepos(token, now, { login, forceRefresh })
   const repos = publicOnly ? tracked.filter((repo) => !repo.isPrivate) : tracked
-  const pullLists = await Promise.all(
-    repos.map((repo) => listAllMergedPrs(repo, token, { login, forceRefresh })),
-  )
-  const data = summarizeYear(year, today, pullLists.flat(), {
+  const pullResult = await loadMergedPullsForRepos(repos, token, { login, forceRefresh })
+  const data = summarizeYear(year, today, pullResult.lists.flat(), {
     streakConfig: config,
     timeZone: config.timeZone,
   })
-  yearMemos.set(login, { key, loadedAt: Date.now(), data })
+  if (!pullResult.partial) yearMemos.set(login, { key, loadedAt: Date.now(), data })
   return data
 }
