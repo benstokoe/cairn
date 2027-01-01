@@ -128,22 +128,58 @@ export function renderYearPng(data: YearData): Promise<Uint8Array> {
 }
 
 export async function handleYearCardRequest(request: Request): Promise<Response | null> {
-  const path = new URL(request.url).pathname
-  const match = /^\/year\/(\d{4})\.png$/.exec(path)
-  if (!match || request.method !== 'GET') return null
-  const year = Number(match[1])
+  const url = new URL(request.url)
+  const match = /^\/year\/(\d{4})\.png$/.exec(url.pathname)
+  const profileMatch = /^\/u\/([^/]+)\/year\/(\d{4})\.png$/.exec(url.pathname)
+  if ((!match && !profileMatch) || request.method !== 'GET') return null
+  const year = Number(match ? match[1] : profileMatch?.[2])
   if (year < 2008 || year > 2100) return new Response('Not found', { status: 404 })
   const { sessionFromCookieHeader } = await import('./session')
+  const { resolveSessionLogin } = await import('./session-login')
+  const { readGitHubToken } = await import('./token-store')
+  const { canonicalLogin } = await import('~/lib/profile')
   const session = await sessionFromCookieHeader(request.headers.get('cookie'))
-  if (!session) return new Response('Sign in to Cairn to render this share card.', { status: 404 })
+  const requestedRaw = url.searchParams.get('login') ?? (profileMatch ? decodeSafe(profileMatch[1]) : null)
+  let login: string | null = null
+  if (requestedRaw !== null) {
+    login = canonicalLogin(requestedRaw)?.toLowerCase() ?? null
+    if (!login) return new Response('Not found', { status: 404 })
+  } else if (session) {
+    try {
+      login = await resolveSessionLogin(session)
+    } catch {
+      return new Response('Could not verify the signed-in account.', { status: 401 })
+    }
+  }
+  if (!login) return new Response('Sign in to Cairn to render this share card.', { status: 404 })
+  let token: string | null = null
+  if (session) {
+    try {
+      const sessionLogin = await resolveSessionLogin(session)
+      if (sessionLogin === login) token = session.token
+    } catch {
+      token = null
+    }
+  }
+  if (!token) token = await readGitHubToken(login)
+  if (!token)
+    return new Response('Open Cairn while signed in once to warm the year share card.', { status: 404 })
   const { loadYear } = await import('./year')
   try {
-    const data = await loadYear(session.token, year)
+    const data = await loadYear(token, year, new Date(), { login, publicOnly: true })
     const png = await renderYearPng(data)
     return new Response(png as unknown as BodyInit, {
       headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' },
     })
   } catch {
     return new Response('Could not render the year share card.', { status: 502 })
+  }
+}
+
+function decodeSafe(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
   }
 }

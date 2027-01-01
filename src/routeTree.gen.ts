@@ -40,6 +40,7 @@ import { Route as RepoNameRouteImport } from './routes/repo.$name'
 import { Route as ShareKindRouteImport } from './routes/share/$kind'
 import { Route as ULoginRouteImport } from './routes/u.$login'
 import { Route as YearYearRouteImport } from './routes/year.$year'
+import { Route as ApiGithubWebhookRouteImport } from './routes/api/github/webhook'
 import { Route as ApiPushCheckRouteImport } from './routes/api/push/check'
 import { Route as ApiPushRegisterRouteImport } from './routes/api/push/register'
 import { Route as ApiPushStatusRouteImport } from './routes/api/push/status'
@@ -199,6 +200,11 @@ const YearYearRoute = YearYearRouteImport.update({
   path: '/year/$year',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGithubWebhookRoute = ApiGithubWebhookRouteImport.update({
+  id: '/api/github/webhook',
+  path: '/api/github/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPushCheckRoute = ApiPushCheckRouteImport.update({
   id: '/api/push/check',
   path: '/api/push/check',
@@ -247,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/u/$login': typeof ULoginRoute
   '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
+  '/api/github/webhook': typeof ApiGithubWebhookRoute
   '/api/push/check': typeof ApiPushCheckRoute
   '/api/push/register': typeof ApiPushRegisterRoute
   '/api/push/status': typeof ApiPushStatusRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/u/$login': typeof ULoginRoute
   '/year/$year': typeof YearYearRoute
   '/design': typeof DesignIndexRoute
+  '/api/github/webhook': typeof ApiGithubWebhookRoute
   '/api/push/check': typeof ApiPushCheckRoute
   '/api/push/register': typeof ApiPushRegisterRoute
   '/api/push/status': typeof ApiPushStatusRoute
@@ -320,6 +328,7 @@ export interface FileRoutesById {
   '/u/$login': typeof ULoginRoute
   '/year/$year': typeof YearYearRoute
   '/design/': typeof DesignIndexRoute
+  '/api/github/webhook': typeof ApiGithubWebhookRoute
   '/api/push/check': typeof ApiPushCheckRoute
   '/api/push/register': typeof ApiPushRegisterRoute
   '/api/push/status': typeof ApiPushStatusRoute
@@ -358,6 +367,7 @@ export interface FileRouteTypes {
     | '/u/$login'
     | '/year/$year'
     | '/design/'
+    | '/api/github/webhook'
     | '/api/push/check'
     | '/api/push/register'
     | '/api/push/status'
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/u/$login'
     | '/year/$year'
     | '/design'
+    | '/api/github/webhook'
     | '/api/push/check'
     | '/api/push/register'
     | '/api/push/status'
@@ -430,6 +441,7 @@ export interface FileRouteTypes {
     | '/u/$login'
     | '/year/$year'
     | '/design/'
+    | '/api/github/webhook'
     | '/api/push/check'
     | '/api/push/register'
     | '/api/push/status'
@@ -467,6 +479,7 @@ export interface RootRouteChildren {
   ULoginRoute: typeof ULoginRoute
   YearYearRoute: typeof YearYearRoute
   DesignIndexRoute: typeof DesignIndexRoute
+  ApiGithubWebhookRoute: typeof ApiGithubWebhookRoute
   ApiPushCheckRoute: typeof ApiPushCheckRoute
   ApiPushRegisterRoute: typeof ApiPushRegisterRoute
   ApiPushStatusRoute: typeof ApiPushStatusRoute
@@ -691,6 +704,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YearYearRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/github/webhook': {
+      id: '/api/github/webhook'
+      path: '/api/github/webhook'
+      fullPath: '/api/github/webhook'
+      preLoaderRoute: typeof ApiGithubWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/push/check': {
       id: '/api/push/check'
       path: '/api/push/check'
@@ -747,6 +767,7 @@ const rootRouteChildren: RootRouteChildren = {
   ULoginRoute: ULoginRoute,
   YearYearRoute: YearYearRoute,
   DesignIndexRoute: DesignIndexRoute,
+  ApiGithubWebhookRoute: ApiGithubWebhookRoute,
   ApiPushCheckRoute: ApiPushCheckRoute,
   ApiPushRegisterRoute: ApiPushRegisterRoute,
   ApiPushStatusRoute: ApiPushStatusRoute,

@@ -19,6 +19,7 @@ import {
   listReviewSearchPrs,
   listTrackedRepos,
   type OpenSearchPr,
+  redactToken,
   viewerLogin,
 } from './github'
 
@@ -142,10 +143,15 @@ function waitingItem(pr: OpenSearchPr, login: string, now: Date): FlowWaitingIte
   }
 }
 
-async function loadMerged(token: string, now: Date, today: string): Promise<FlowData['merged']> {
+async function loadMerged(
+  token: string,
+  now: Date,
+  today: string,
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<FlowData['merged']> {
   try {
-    const repos = await listTrackedRepos(token, now)
-    const lists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token)))
+    const repos = await listTrackedRepos(token, now, options)
+    const lists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token, options)))
     const pulls = lists.flat()
     const windowPulls = flowWindowPulls(pulls, today)
     return {
@@ -157,62 +163,84 @@ async function loadMerged(token: string, now: Date, today: string): Promise<Flow
       sizes: sizeDistribution(windowPulls),
     }
   } catch (error) {
-    console.warn(`cairn: flow merged metrics unavailable: ${errorText(error)}`)
+    console.warn(`cairn: flow merged metrics unavailable: ${redactToken(errorText(error), token)}`)
     return emptyMerged(today, true)
   }
 }
 
-async function loadReviews(login: string, token: string, today: string): Promise<FlowData['reviews']> {
+async function loadReviews(
+  login: string,
+  token: string,
+  today: string,
+  options: { forceRefresh?: boolean } = {},
+): Promise<FlowData['reviews']> {
   try {
-    const prs = await listReviewSearchPrs(login, token)
+    const prs = await listReviewSearchPrs(login, token, options)
     return { unavailable: false, ...reviewSummary(prs, login, today) }
   } catch (error) {
-    console.warn(`cairn: flow review metrics unavailable: ${errorText(error)}`)
+    console.warn(`cairn: flow review metrics unavailable: ${redactToken(errorText(error), token)}`)
     return emptyReviews(today, true)
   }
 }
 
-async function loadOpen(login: string, token: string, now: Date): Promise<FlowData['open']> {
+async function loadOpen(
+  login: string,
+  token: string,
+  now: Date,
+  options: { forceRefresh?: boolean } = {},
+): Promise<FlowData['open']> {
   try {
-    const searchPrs = await listOpenSearchPrs(login, 'authored', token)
+    const searchPrs = await listOpenSearchPrs(login, 'authored', token, options)
     const prs = searchPrs
       .map((pr) => openItem(pr, login, now))
       .sort((a, b) => (b.ageDays ?? -1) - (a.ageDays ?? -1) || a.number - b.number)
     const aging = agingDistribution(searchPrs, now)
     return { unavailable: false, total: prs.length, buckets: aging.buckets, prs }
   } catch (error) {
-    console.warn(`cairn: flow open PRs unavailable: ${errorText(error)}`)
+    console.warn(`cairn: flow open PRs unavailable: ${redactToken(errorText(error), token)}`)
     return emptyOpen(now, true)
   }
 }
 
-async function loadWaiting(login: string, token: string, now: Date): Promise<FlowData['waiting']> {
+async function loadWaiting(
+  login: string,
+  token: string,
+  now: Date,
+  options: { forceRefresh?: boolean } = {},
+): Promise<FlowData['waiting']> {
   try {
-    const searchPrs = await listOpenSearchPrs(login, 'review-requested', token)
+    const searchPrs = await listOpenSearchPrs(login, 'review-requested', token, options)
     const prs = searchPrs
       .map((pr) => waitingItem(pr, login, now))
       .sort((a, b) => (b.ageDays ?? -1) - (a.ageDays ?? -1) || a.number - b.number)
     return { unavailable: false, total: prs.length, prs }
   } catch (error) {
-    console.warn(`cairn: flow review requests unavailable: ${errorText(error)}`)
+    console.warn(`cairn: flow review requests unavailable: ${redactToken(errorText(error), token)}`)
     return emptyWaiting(true)
   }
 }
 
-export async function loadFlow(token: string, now = new Date()): Promise<FlowData> {
+export async function loadFlow(
+  token: string,
+  now = new Date(),
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<FlowData> {
   const today = toDayString(now)
   const window = flowWindow(today)
-  let login: string | null = null
-  try {
-    login = await viewerLogin(token)
-  } catch (error) {
-    console.warn(`cairn: flow viewer unavailable: ${errorText(error)}`)
+  const forceRefresh = options.forceRefresh === true
+  let login: string | null = options.login?.trim().toLowerCase() || null
+  if (!login) {
+    try {
+      login = await viewerLogin(token)
+    } catch (error) {
+      console.warn(`cairn: flow viewer unavailable: ${redactToken(errorText(error), token)}`)
+    }
   }
   const [merged, reviews, open, waiting] = await Promise.all([
-    loadMerged(token, now, today),
-    login ? loadReviews(login, token, today) : Promise.resolve(emptyReviews(today, true)),
-    login ? loadOpen(login, token, now) : Promise.resolve(emptyOpen(now, true)),
-    login ? loadWaiting(login, token, now) : Promise.resolve(emptyWaiting(true)),
+    loadMerged(token, now, today, { login: login ?? undefined, forceRefresh }),
+    login ? loadReviews(login, token, today, { forceRefresh }) : Promise.resolve(emptyReviews(today, true)),
+    login ? loadOpen(login, token, now, { forceRefresh }) : Promise.resolve(emptyOpen(now, true)),
+    login ? loadWaiting(login, token, now, { forceRefresh }) : Promise.resolve(emptyWaiting(true)),
   ])
   return {
     today,

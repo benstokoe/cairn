@@ -4,6 +4,7 @@ import { newRecords, personalRecords } from '~/lib/records'
 import { loadAllTime } from '~/server/alltime'
 import { errorMessage, isSessionExpiredError } from '~/server/fns'
 import { clearSessionCookie, sessionFromCookieHeader } from '~/server/session'
+import { resolveSessionLogin } from '~/server/session-login'
 
 export const Route = createFileRoute('/api/records')({
   server: {
@@ -12,7 +13,8 @@ export const Route = createFileRoute('/api/records')({
         const session = await sessionFromCookieHeader(request.headers.get('cookie'))
         if (!session) return Response.json({ error: 'Not signed in' }, { status: 401 })
         try {
-          const data = await loadAllTime(session.token)
+          const login = await resolveSessionLogin(session)
+          const data = await loadAllTime(session.token, new Date(), { login })
           const input = {
             today: data.today,
             earliestDay: data.earliestDay,
@@ -32,7 +34,10 @@ export const Route = createFileRoute('/api/records')({
               { status: 401, headers: { 'Set-Cookie': clearSessionCookie() } },
             )
           }
-          return Response.json({ error: errorMessage(error) }, { status: 500 })
+          return Response.json(
+            { error: errorMessage(error).split(session.token).join('[redacted]') },
+            { status: 500 },
+          )
         }
       },
     },

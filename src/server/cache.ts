@@ -9,6 +9,7 @@ type CachedOptions = {
   ttlMs: number
   staleWhileRevalidate?: boolean
   maxAgeMs?: number
+  forceRefresh?: boolean
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>()
@@ -115,6 +116,25 @@ export async function writePersisted<T>(key: string, data: T, maxAgeMs: number):
   await writeEntry(key, data, maxAgeMs)
 }
 
+export async function invalidatePersisted(key: string): Promise<void> {
+  memoryCache.delete(key)
+  if (await canUseFileCache()) {
+    try {
+      await fs.rm(cacheFile(key), { force: true })
+    } catch {
+      // ignore file removal failures
+    }
+  }
+  const cache = edgeCache()
+  if (cache) {
+    try {
+      await cache.delete(edgeRequest(key))
+    } catch {
+      // ignore edge cache failures
+    }
+  }
+}
+
 function refresh<T>(key: string, fetcher: () => Promise<T>, maxAgeMs: number): Promise<T> {
   return dedupeInRequest(key, async () => {
     const data = await fetcher()
@@ -125,7 +145,7 @@ function refresh<T>(key: string, fetcher: () => Promise<T>, maxAgeMs: number): P
 
 export async function cached<T>(key: string, opts: CachedOptions, fetcher: () => Promise<T>): Promise<T> {
   const maxAgeMs = opts.maxAgeMs ?? opts.ttlMs * 24
-  const entry = await readEntry<T>(key)
+  const entry = opts.forceRefresh ? null : await readEntry<T>(key)
   const age = entry ? Date.now() - entry.storedAt : Infinity
 
   if (entry && age < opts.ttlMs) return entry.data

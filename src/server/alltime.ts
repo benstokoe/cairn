@@ -71,12 +71,29 @@ export type DigestData = {
 const MEMO_TTL = 30 * 1000
 const HISTORY_WEEKS = 12
 
-let allTimeMemo: { key: string; loadedAt: number; data: AllTimeData } | null = null
-let streakMemo: { key: string; loadedAt: number; streak: number } | null = null
+const allTimeMemos = new Map<string, { key: string; loadedAt: number; data: AllTimeData }>()
+const streakMemos = new Map<string, { key: string; loadedAt: number; streak: number }>()
 
-export function clearAllTimeMemo(): void {
-  allTimeMemo = null
-  streakMemo = null
+function loginKey(login: string): string {
+  return login.trim().toLowerCase()
+}
+
+export function clearAllTimeMemo(login?: string): void {
+  if (!login) {
+    allTimeMemos.clear()
+    streakMemos.clear()
+    return
+  }
+  const key = loginKey(login)
+  const prefix = `${key}|`
+  allTimeMemos.delete(key)
+  streakMemos.delete(key)
+  for (const memoKey of [...allTimeMemos.keys()]) {
+    if (memoKey.startsWith(prefix)) allTimeMemos.delete(memoKey)
+  }
+  for (const memoKey of [...streakMemos.keys()]) {
+    if (memoKey.startsWith(prefix)) streakMemos.delete(memoKey)
+  }
 }
 
 function summarizeDay(day: string, prs: PrSummary[]): DaySummary {
@@ -172,21 +189,29 @@ function bestOf(days: DaySummary[]): DaySummary | null {
   return best
 }
 
-export async function loadAllTime(token: string, now = new Date()): Promise<AllTimeData> {
-  const login = await viewerLogin(token)
+export async function loadAllTime(
+  token: string,
+  now = new Date(),
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<AllTimeData> {
+  const login = loginKey(options.login ?? (await viewerLogin(token)))
+  const forceRefresh = options.forceRefresh === true
   const settings = await readSettings(login)
   const config = streakConfigFor(settings)
   const signature = streakConfigSignature(config)
   const today = toDayString(now, config.timeZone)
   const memoKey = `${login}|${signature}|${today}`
-  if (allTimeMemo && allTimeMemo.key === memoKey && Date.now() - allTimeMemo.loadedAt < MEMO_TTL) {
-    return allTimeMemo.data
+  const memo = allTimeMemos.get(login)
+  if (!forceRefresh && memo && memo.key === memoKey && Date.now() - memo.loadedAt < MEMO_TTL) {
+    return memo.data
   }
 
-  const repos = await listTrackedRepos(token, now)
+  const repos = await listTrackedRepos(token, now, { login, forceRefresh })
   const buckets = new Map<string, PrSummary[]>()
   let earliestDay = today
-  const pullLists = await Promise.all(repos.map((repo) => listAllMergedPrs(repo, token)))
+  const pullLists = await Promise.all(
+    repos.map((repo) => listAllMergedPrs(repo, token, { login, forceRefresh })),
+  )
   for (const pulls of pullLists) {
     for (const pull of pulls) {
       const day = toDayString(new Date(pull.mergedAt), config.timeZone)
@@ -230,25 +255,29 @@ export async function loadAllTime(token: string, now = new Date()): Promise<AllT
     timeZoneLabel: timeZoneLabel(config.timeZone),
     streakConfig: config,
   }
-  allTimeMemo = { key: memoKey, loadedAt: Date.now(), data }
+  allTimeMemos.set(login, { key: memoKey, loadedAt: Date.now(), data })
   return data
 }
 
 export async function loadAllTimeStreak(
   token: string,
   now = new Date(),
-  context?: { login: string; config: StreakConfig },
+  context?: { login: string; config: StreakConfig; forceRefresh?: boolean },
 ): Promise<number> {
-  const login = context?.login ?? (await viewerLogin(token))
+  const login = loginKey(context?.login ?? (await viewerLogin(token)))
+  const forceRefresh = context?.forceRefresh === true
   const config = context?.config ?? streakConfigFor(await readSettings(login))
   const today = toDayString(now, config.timeZone)
   const memoKey = `${login}|${streakConfigSignature(config)}|${today}`
-  if (streakMemo && streakMemo.key === memoKey && Date.now() - streakMemo.loadedAt < MEMO_TTL) {
-    return streakMemo.streak
+  const memo = streakMemos.get(login)
+  if (!forceRefresh && memo && memo.key === memoKey && Date.now() - memo.loadedAt < MEMO_TTL) {
+    return memo.streak
   }
-  const repos = await listTrackedRepos(token, now)
+  const repos = await listTrackedRepos(token, now, { login, forceRefresh })
   const worked = new Set<string>()
-  const pullDays = await Promise.all(repos.map((repo) => listAllMergedPullDays(repo, token)))
+  const pullDays = await Promise.all(
+    repos.map((repo) => listAllMergedPullDays(repo, token, { login, forceRefresh })),
+  )
   for (const days of pullDays) {
     for (const mergedAt of days) {
       const day = toDayString(new Date(mergedAt), config.timeZone)
@@ -256,7 +285,7 @@ export async function loadAllTimeStreak(
     }
   }
   const streak = currentStreak(streakRuns(worked, today, config))
-  streakMemo = { key: memoKey, loadedAt: Date.now(), streak }
+  streakMemos.set(login, { key: memoKey, loadedAt: Date.now(), streak })
   return streak
 }
 
@@ -264,12 +293,14 @@ export async function loadRepoDetail(
   token: string,
   repoName: string,
   now = new Date(),
+  options: { login?: string; forceRefresh?: boolean } = {},
 ): Promise<RepoDetail | null> {
-  const login = await viewerLogin(token)
+  const login = loginKey(options.login ?? (await viewerLogin(token)))
+  const forceRefresh = options.forceRefresh === true
   const settings = await readSettings(login)
   const config = streakConfigFor(settings)
   const today = toDayString(now, config.timeZone)
-  const repos = await listTrackedRepos(token, now)
+  const repos = await listTrackedRepos(token, now, { login, forceRefresh })
   const repo = repos.find(
     (candidate) =>
       candidate.name.toLowerCase() === repoName.toLowerCase() ||
@@ -278,7 +309,7 @@ export async function loadRepoDetail(
   )
   if (!repo) return null
 
-  const pulls = await listAllMergedPrs(repo, token)
+  const pulls = await listAllMergedPrs(repo, token, { login, forceRefresh })
   const buckets = new Map<string, PrSummary[]>()
   for (const pull of pulls) {
     const day = toDayString(new Date(pull.mergedAt), config.timeZone)
@@ -339,8 +370,13 @@ export async function loadRepoDetail(
   }
 }
 
-export async function loadDayDetail(token: string, day: string, now = new Date()): Promise<DayDetail> {
-  const data = await loadAllTime(token, now)
+export async function loadDayDetail(
+  token: string,
+  day: string,
+  now = new Date(),
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<DayDetail> {
+  const data = await loadAllTime(token, now, options)
   const found = data.days.find((entry) => entry.day === day)
   const summary = found ?? summarizeDay(day, [])
   const start = weekStart(day)
@@ -365,8 +401,12 @@ export async function loadDayDetail(token: string, day: string, now = new Date()
   }
 }
 
-export async function loadDigest(token: string, now = new Date()): Promise<DigestData> {
-  const data = await loadAllTime(token, now)
+export async function loadDigest(
+  token: string,
+  now = new Date(),
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<DigestData> {
+  const data = await loadAllTime(token, now, options)
   const today = data.today
   const start = addDays(weekStart(today), -7)
   const end = addDays(start, 6)

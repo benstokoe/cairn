@@ -1,8 +1,12 @@
 import { type Milestones, milestonesFor } from '~/lib/milestones'
 import { loadAllTime } from './alltime'
 
-export async function loadMilestones(token: string, now = new Date()): Promise<Milestones> {
-  const data = await loadAllTime(token, now)
+export async function loadMilestones(
+  token: string,
+  now = new Date(),
+  options: { login?: string; forceRefresh?: boolean } = {},
+): Promise<Milestones> {
+  const data = await loadAllTime(token, now, options)
   return milestonesFor({
     today: data.today,
     earliestDay: data.earliestDay,

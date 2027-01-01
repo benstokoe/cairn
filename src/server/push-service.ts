@@ -1,9 +1,11 @@
-import { loadAllTime } from './alltime'
+import type { Milestones } from '~/lib/milestones'
+import { type AllTimeData, loadAllTime } from './alltime'
 import { apnsCredentials, sendApnsNotification } from './apns'
-import { loadDashboard } from './dashboard'
+import { type DashboardData, loadDashboard } from './dashboard'
 import { loadMilestones } from './milestones'
 import { detectPushEvents } from './push-events'
 import { listPushLogins, markEventsSent, readPushRegistration, removePushDevices } from './push-store'
+import { readGitHubToken } from './token-store'
 
 export type PushLoginSummary = {
   login: string
@@ -53,16 +55,26 @@ export async function evaluatePushForLogin(login: string, now: Date = new Date()
     summary.skipped = 'no-devices'
     return summary
   }
-  if (!registration.githubToken) {
+  const token = await readGitHubToken(login)
+  if (!token) {
     summary.skipped = 'no-token'
     return summary
   }
 
-  const [dashboard, allTime] = await Promise.all([
-    loadDashboard(registration.githubToken, now),
-    loadAllTime(registration.githubToken, now),
-  ])
-  const milestones = await loadMilestones(registration.githubToken, now)
+  let dashboard: DashboardData
+  let allTime: AllTimeData
+  let milestones: Milestones
+  try {
+    ;[dashboard, allTime] = await Promise.all([
+      loadDashboard(token, now, { login }),
+      loadAllTime(token, now, { login }),
+    ])
+    milestones = await loadMilestones(token, now)
+  } catch (error) {
+    const message = (error instanceof Error ? error.message : String(error)).split(token).join('[redacted]')
+    summary.errors.push(message)
+    return summary
+  }
   const detected = detectPushEvents({ now, dashboard, allTime, milestones })
   const pending = detected.filter((event) => !registration.sent[event.key])
   summary.events = pending.length
@@ -117,6 +129,9 @@ export async function runPushChecks(now: Date = new Date()): Promise<PushRunSumm
     try {
       results.push(await evaluatePushForLogin(login, now))
     } catch (error) {
+      let message = error instanceof Error ? error.message : String(error)
+      const token = await readGitHubToken(login).catch(() => null)
+      if (token) message = message.split(token).join('[redacted]')
       results.push({
         login,
         configured: true,
@@ -124,7 +139,7 @@ export async function runPushChecks(now: Date = new Date()): Promise<PushRunSumm
         sent: 0,
         deliveredKeys: [],
         removedDevices: 0,
-        errors: [(error as Error).message],
+        errors: [message],
       })
     }
   }

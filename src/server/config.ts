@@ -3,14 +3,12 @@ import path from 'node:path'
 import bundledConfig from '../../cairn.config.json'
 
 export type CairnConfig = {
-  githubUser: string
   trackedWindowDays: number
   pinnedRepos: string[]
   weeklyGoalPrs: number
 }
 
 const DEFAULTS: CairnConfig = {
-  githubUser: 'benstokoe',
   trackedWindowDays: 90,
   pinnedRepos: [],
   weeklyGoalPrs: 20,
@@ -18,7 +16,6 @@ const DEFAULTS: CairnConfig = {
 
 function parseConfig(parsed: Partial<CairnConfig>): CairnConfig {
   return {
-    githubUser: parsed.githubUser ?? DEFAULTS.githubUser,
     trackedWindowDays: parsed.trackedWindowDays ?? DEFAULTS.trackedWindowDays,
     pinnedRepos: Array.isArray(parsed.pinnedRepos) ? parsed.pinnedRepos : DEFAULTS.pinnedRepos,
     weeklyGoalPrs:

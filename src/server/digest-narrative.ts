@@ -11,6 +11,7 @@ import {
 } from '~/lib/digest-narrative'
 import { cacheDir } from './config'
 import { generateNarrativeWithAi } from './digest-model'
+import { type KvStore, kvStore } from './kv'
 
 export type DigestNarrative = {
   weekStart: string
@@ -30,6 +31,7 @@ export type NarrativeKv = {
 export type NarrativeGenerator = (prompt: NarrativePrompt) => Promise<unknown>
 
 export type LoadDigestNarrativeOptions = {
+  login?: string
   force?: boolean
   now?: Date
   kv?: NarrativeKv | null
@@ -40,32 +42,6 @@ export type LoadDigestNarrativeOptions = {
 const NARRATIVE_KEY_PREFIX = 'cairn:digest-narrative'
 const DEFAULT_TIMEOUT_MS = 15_000
 const ANY_DASH = /[\u2013\u2014]/
-
-function isKv(value: unknown): value is NarrativeKv {
-  return (
-    Boolean(value) &&
-    typeof (value as NarrativeKv).get === 'function' &&
-    typeof (value as NarrativeKv).put === 'function'
-  )
-}
-
-async function narrativeKv(): Promise<NarrativeKv | null> {
-  try {
-    const fromProcess = (process.env as Record<string, unknown> | undefined)?.CAIRN_KV
-    if (isKv(fromProcess)) return fromProcess
-  } catch {
-    // no process.env on Workers
-  }
-  try {
-    const specifier = ['cloudflare', 'workers'].join(':')
-    const mod = (await import(/* @vite-ignore */ specifier)) as { env?: Record<string, unknown> }
-    const binding = mod.env?.CAIRN_KV
-    if (isKv(binding)) return binding
-  } catch {
-    // not running on Workers
-  }
-  return null
-}
 
 function hashString(input: string): string {
   let first = 0x811c9dc5
@@ -110,7 +86,9 @@ export function digestGeneration(digest: DigestNarrativeSource): string {
   )
 }
 
-export function digestNarrativeKey(digest: DigestNarrativeSource): string {
+export function digestNarrativeKey(digest: DigestNarrativeSource, login?: string): string {
+  const scope = login?.trim().toLowerCase()
+  if (scope) return `${NARRATIVE_KEY_PREFIX}:${scope}:${digest.weekStart}:${digestGeneration(digest)}`
   return `${NARRATIVE_KEY_PREFIX}:${digest.weekStart}:${digestGeneration(digest)}`
 }
 
@@ -222,8 +200,8 @@ export async function loadDigestNarrative(
 ): Promise<DigestNarrative> {
   const generation = digestGeneration(digest)
   const expected = { weekStart: digest.weekStart, weekEnd: digest.weekEnd, generation }
-  const key = `${NARRATIVE_KEY_PREFIX}:${digest.weekStart}:${generation}`
-  const kv = options.kv === undefined ? await narrativeKv() : options.kv
+  const key = digestNarrativeKey(digest, options.login)
+  const kv = options.kv === undefined ? ((await kvStore()) as KvStore | null) : options.kv
   if (!options.force) {
     const cached = await readCachedNarrative(key, expected, kv)
     if (cached) return cached

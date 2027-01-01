@@ -7,6 +7,7 @@ export const SESSION_EXPIRED_COPY = 'Your GitHub session expired — sign in aga
 
 export type SessionPayload = {
   token: string
+  login?: string
   iat: number
   exp: number
 }
@@ -92,6 +93,7 @@ export async function verifySession(
     if (!valid) return null
     const payload = JSON.parse(decoder.decode(fromBase64url(body))) as SessionPayload
     if (!payload?.token || typeof payload.exp !== 'number') return null
+    if (payload.login !== undefined && typeof payload.login !== 'string') return null
     if (payload.exp * 1000 <= nowMs) return null
     return payload
   } catch {

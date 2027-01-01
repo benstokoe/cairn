@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { cacheDir } from './config'
-import { kvStore } from './settings'
+import { kvStore } from './kv'
+import { saveGitHubToken } from './token-store'
 
 export type PushEnvironment = 'sandbox' | 'production'
 
@@ -15,7 +16,6 @@ export type PushDevice = {
 
 export type PushRegistration = {
   login: string
-  githubToken: string
   devices: PushDevice[]
   sent: Record<string, number>
   updatedAt: string
@@ -65,7 +65,7 @@ async function writeRaw(key: string, value: string): Promise<void> {
   }
   const file = localFile(key)
   await fs.mkdir(path.dirname(file), { recursive: true })
-  await fs.writeFile(file, value)
+  await fs.writeFile(file, value, { mode: 0o600 })
 }
 
 export function normalizePushToken(raw: unknown): string | null {
@@ -122,7 +122,6 @@ function normalizeRegistration(raw: unknown, login: string): PushRegistration | 
   }
   return {
     login: loginKey(login),
-    githubToken: typeof value.githubToken === 'string' ? value.githubToken : '',
     devices,
     sent: normalizeSent(value.sent),
     updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : new Date().toISOString(),
@@ -141,8 +140,9 @@ export async function readPushRegistration(login: string): Promise<PushRegistrat
 
 export async function writePushRegistration(registration: PushRegistration): Promise<void> {
   const normalized: PushRegistration = {
-    ...registration,
     login: loginKey(registration.login),
+    devices: registration.devices,
+    sent: registration.sent,
     updatedAt: new Date().toISOString(),
   }
   await writeRaw(registrationKey(normalized.login), JSON.stringify(normalized))
@@ -184,13 +184,16 @@ async function removeFromIndex(login: string): Promise<void> {
 
 export async function registerPushDevice(input: {
   login: string
-  githubToken: string
+  githubToken?: string
   deviceId: string
   token: string
   environment: PushEnvironment
   now?: Date
 }): Promise<PushRegistration> {
   const nowIso = (input.now ?? new Date()).toISOString()
+  if (typeof input.githubToken === 'string' && input.githubToken.trim()) {
+    await saveGitHubToken(input.login, input.githubToken, input.now ?? new Date())
+  }
   const existing = await readPushRegistration(input.login)
   const devices = existing ? [...existing.devices] : []
   const index = devices.findIndex((device) => device.deviceId === input.deviceId)
@@ -205,7 +208,6 @@ export async function registerPushDevice(input: {
   else devices.push(device)
   const registration: PushRegistration = {
     login: loginKey(input.login),
-    githubToken: input.githubToken,
     devices,
     sent: existing?.sent ?? {},
     updatedAt: nowIso,
@@ -242,9 +244,8 @@ export async function removePushDevices(login: string, deviceIds: string[]): Pro
 }
 
 export async function updatePushGithubToken(login: string, githubToken: string): Promise<void> {
-  const existing = await readPushRegistration(login)
-  if (!existing || existing.githubToken === githubToken) return
-  await writePushRegistration({ ...existing, githubToken })
+  if (!githubToken.trim()) return
+  await saveGitHubToken(login, githubToken)
 }
 
 export async function markEventsSent(login: string, keys: string[], now: Date = new Date()): Promise<void> {

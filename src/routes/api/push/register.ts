@@ -2,7 +2,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { SESSION_EXPIRED_COPY } from '~/lib/auth'
 import { apnsCredentials, missingApnsSecrets } from '~/server/apns'
 import { errorMessage, isSessionExpiredError } from '~/server/fns'
-import { viewerLogin } from '~/server/github'
 import {
   normalizeDeviceId,
   normalizePushEnvironment,
@@ -11,6 +10,7 @@ import {
   unregisterPushDevice,
 } from '~/server/push-store'
 import { clearSessionCookie, sessionFromCookieHeader } from '~/server/session'
+import { resolveSessionLogin } from '~/server/session-login'
 
 async function parseBody(request: Request): Promise<Record<string, unknown>> {
   try {
@@ -51,7 +51,7 @@ export const Route = createFileRoute('/api/push/register')({
         }
         const environment = normalizePushEnvironment(body.environment)
         try {
-          const login = await viewerLogin(session.token)
+          const login = await resolveSessionLogin(session)
           const registration = await registerPushDevice({
             login,
             githubToken: session.token,
@@ -67,7 +67,10 @@ export const Route = createFileRoute('/api/push/register')({
               { status: 401, headers: { 'Set-Cookie': clearSessionCookie() } },
             )
           }
-          return Response.json({ error: errorMessage(error) }, { status: 500 })
+          return Response.json(
+            { error: errorMessage(error).split(session.token).join('[redacted]') },
+            { status: 500 },
+          )
         }
       },
       DELETE: async ({ request }) => {
@@ -84,7 +87,7 @@ export const Route = createFileRoute('/api/push/register')({
           )
         }
         try {
-          const login = await viewerLogin(session.token)
+          const login = await resolveSessionLogin(session)
           const { registration, removed } = await unregisterPushDevice(login, deviceId)
           return Response.json({
             ...pushStatus(registration?.devices.length ?? 0),
@@ -97,7 +100,10 @@ export const Route = createFileRoute('/api/push/register')({
               { status: 401, headers: { 'Set-Cookie': clearSessionCookie() } },
             )
           }
-          return Response.json({ error: errorMessage(error) }, { status: 500 })
+          return Response.json(
+            { error: errorMessage(error).split(session.token).join('[redacted]') },
+            { status: 500 },
+          )
         }
       },
     },

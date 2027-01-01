@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { loadDashboard, readSnapshot } from '~/server/dashboard'
+import { loadPublicDashboard } from '~/server/public-data'
 import { sessionFromCookieHeader } from '~/server/session'
 import { buildShareSvg, renderSharePng, todayCard, weekCard } from '~/server/share'
 
@@ -12,16 +12,7 @@ export const Route = createFileRoute('/share/$kind')({
           return new Response('Not found', { status: 404 })
         }
         const session = await sessionFromCookieHeader(request.headers.get('cookie'))
-        let data = null
-        if (session) {
-          try {
-            data = await loadDashboard(session.token)
-          } catch {
-            data = await readSnapshot()
-          }
-        } else {
-          data = await readSnapshot()
-        }
+        const { data } = await loadPublicDashboard(request, session)
         if (!data)
           return new Response('Open Cairn while signed in once to warm the share card.', { status: 404 })
         const card = kind === 'today.png' ? todayCard(data) : weekCard(data)

@@ -237,7 +237,7 @@ describe('contributed repos across github and all-time', () => {
     const configPath = path.join(tempDir, 'cairn.config.json')
     await fs.writeFile(
       configPath,
-      JSON.stringify({ githubUser: LOGIN, trackedWindowDays: 90, pinnedRepos: [], weeklyGoalPrs: 20 }),
+      JSON.stringify({ trackedWindowDays: 90, pinnedRepos: [], weeklyGoalPrs: 20 }),
     )
     process.env.CAIRN_CONFIG = configPath
     process.env.CAIRN_CACHE_DIR = path.join(tempDir, 'cache')
