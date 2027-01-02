@@ -214,11 +214,10 @@ final class PushManager: ObservableObject {
         }
     }
 
-    func unregisterForSignOut() async {
-        guard notificationsEnabled || apnsToken != nil else { return }
-        guard let session = KeychainStore.session, !session.isEmpty else { return }
+    func unregisterForSignOut(session: String) async {
+        guard notificationsEnabled || apnsToken != nil, !session.isEmpty else { return }
         do {
-            let status = try await APIClient().unregisterPush(deviceId: deviceId)
+            let status = try await APIClient(sessionOverride: session).unregisterPush(deviceId: deviceId)
             serverConfigured = status.configured
             serverDevices = status.devices
         } catch {
