@@ -2,7 +2,7 @@
   font-family: 'Sora';
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/sora-700-latin-ext.woff2') format('woff2');
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF,
@@ -13,7 +13,7 @@
   font-family: 'Sora';
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/sora-700-latin.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
@@ -24,8 +24,32 @@
   font-family: 'Gabarito';
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/gabarito-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Sora Fallback';
+  font-style: normal;
+  font-weight: 700;
+  font-display: optional;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 107.61%;
+  ascent-override: 90.15%;
+  descent-override: 26.95%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Gabarito Fallback';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: optional;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 97.84%;
+  ascent-override: 96.07%;
+  descent-override: 26.57%;
+  line-gap-override: 0%;
 }
 
 :root {
@@ -143,6 +167,7 @@
 html {
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+  scrollbar-gutter: stable;
   background-color: var(--ops-bg);
 }
 
@@ -151,11 +176,11 @@ body {
 }
 
 .ops {
-  min-height: 100dvh;
+  min-height: 100svh;
   background-color: var(--ops-bg);
   background-image: radial-gradient(900px 520px at 82% -12%, var(--ops-glow), transparent 70%);
   color: var(--ops-ink);
-  font-family: 'Gabarito', ui-sans-serif, sans-serif;
+  font-family: 'Gabarito', 'Gabarito Fallback', ui-sans-serif, sans-serif;
   font-weight: 500;
   -webkit-font-smoothing: antialiased;
 }
@@ -172,13 +197,13 @@ body {
 .ops-shell {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
-  min-height: 100dvh;
+  min-height: 100svh;
 }
 
 .ops-rail {
   position: sticky;
   top: 0;
-  height: 100dvh;
+  height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -348,7 +373,7 @@ body {
 
 .ops-title {
   margin: 0;
-  font-family: 'Sora', 'Gabarito', ui-sans-serif, sans-serif;
+  font-family: 'Sora', 'Sora Fallback', ui-sans-serif, sans-serif;
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -1519,7 +1544,7 @@ button.ops-cell:active {
 
 .ops-login-title {
   margin: 0 0 10px;
-  font-family: 'Sora', ui-sans-serif, sans-serif;
+  font-family: 'Sora', 'Sora Fallback', ui-sans-serif, sans-serif;
   font-weight: 700;
   font-size: 26px;
   letter-spacing: -0.03em;
@@ -1544,7 +1569,7 @@ button.ops-cell:active {
   border-radius: 14px;
   background: var(--ops-accent);
   color: var(--ops-on-accent);
-  font-family: 'Gabarito', ui-sans-serif, sans-serif;
+  font-family: 'Gabarito', 'Gabarito Fallback', ui-sans-serif, sans-serif;
   font-weight: 650;
   font-size: 16px;
   text-decoration: none;
