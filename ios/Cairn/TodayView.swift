@@ -64,7 +64,7 @@ struct TodayView: View {
                     .background(Circle().fill(Ops.inset))
                     .overlay(Circle().stroke(Color.white.opacity(0.07), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.opsPress)
             .accessibilityLabel("Settings")
         }
     }
@@ -313,6 +313,8 @@ struct StatTile: View {
                     .font(.system(size: 46, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(primary ? Ops.orangeLight : Ops.bright)
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.3, extraBounce: 0), value: value)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
                 if let unit {

@@ -1,5 +1,31 @@
 import SwiftUI
 
+struct OpsPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.96
+
+    func makeBody(configuration: Configuration) -> some View {
+        OpsPressBody(configuration: configuration, scale: scale)
+    }
+}
+
+private struct OpsPressBody: View {
+    let configuration: ButtonStyleConfiguration
+    let scale: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.snappy(duration: 0.22, extraBounce: 0.06), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == OpsPressStyle {
+    static var opsPress: OpsPressStyle { OpsPressStyle() }
+    static func opsPress(scale: CGFloat) -> OpsPressStyle { OpsPressStyle(scale: scale) }
+}
+
 struct HeatmapGrid: View {
     let weeks: [WeekSummary]
     let days: [DaySummary]
@@ -19,21 +45,24 @@ struct HeatmapGrid: View {
         ["Mon", "", "Wed", "", "Fri", "", ""]
     }
 
+    private var unit: CGFloat { cellSize ?? 20 }
+    private var step: CGFloat { interactive ? 0 : spacing }
+
     var body: some View {
         let index = dayIndex
-        HStack(alignment: .top, spacing: spacing) {
+        HStack(alignment: .top, spacing: step) {
             if showWeekdayLabels {
-                VStack(spacing: spacing) {
+                VStack(spacing: step) {
                     ForEach(0..<7, id: \.self) { row in
                         Text(weekdayLabels[row])
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundStyle(Ops.faint)
-                            .frame(width: 26, height: cellSize ?? 20, alignment: .leading)
+                            .frame(width: 26, height: interactive ? unit + 4 : unit, alignment: .leading)
                     }
                 }
             }
             ForEach(weeks) { week in
-                VStack(spacing: spacing) {
+                VStack(spacing: step) {
                     ForEach(0..<7, id: \.self) { row in
                         let day = DayMath.addDays(week.startDay, row)
                         let summary = index[day]
@@ -44,8 +73,10 @@ struct HeatmapGrid: View {
                                 if !isFuture { onSelect?(day) }
                             } label: {
                                 cell(count: count, isFuture: isFuture, isSelected: selected == day)
+                                    .frame(width: unit + 4, height: unit + 4)
+                                    .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.opsPress(scale: 0.86))
                             .disabled(isFuture)
                             .accessibilityLabel("\(DayMath.label(day)): \(count) merged")
                         } else {
@@ -61,9 +92,10 @@ struct HeatmapGrid: View {
     @ViewBuilder
     private func cell(count: Int, isFuture: Bool, isSelected: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
-        if let cellSize {
+        if cellSize != nil {
             cellShape(shape: shape, count: count, isFuture: isFuture, isSelected: isSelected)
-                .frame(width: cellSize, height: cellSize)
+                .frame(width: unit, height: unit)
+                .animation(.snappy(duration: 0.22, extraBounce: 0), value: isSelected)
         } else {
             cellShape(shape: shape, count: count, isFuture: isFuture, isSelected: isSelected)
                 .aspectRatio(1, contentMode: .fit)
@@ -109,7 +141,7 @@ struct PRRow: View {
             Link(destination: url) {
                 content
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.opsPress(scale: 0.985))
         } else {
             content
         }
@@ -247,7 +279,7 @@ struct ErrorCard: View {
                     .padding(.vertical, 10)
                     .background(Capsule().fill(Ops.orange))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.opsPress)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .opsCard()
@@ -281,7 +313,7 @@ struct SheetHeader: View {
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(Ops.inset))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.opsPress)
             .accessibilityLabel("Close")
         }
     }
@@ -308,7 +340,7 @@ struct InlineErrorCard: View {
                     .padding(.vertical, 10)
                     .background(Capsule().fill(Ops.orange))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.opsPress)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .opsCard()

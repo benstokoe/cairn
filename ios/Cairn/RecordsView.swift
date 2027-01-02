@@ -19,6 +19,7 @@ struct RecordsView: View {
             }
         }
         .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Ops.bg)
         .task(id: reloadToken) { await load() }
     }
