@@ -73,6 +73,7 @@
 .ops-narrative-text {
   margin: 0;
   max-width: 84ch;
+  overflow-wrap: anywhere;
   font-size: 17px;
   font-weight: 450;
   line-height: 1.62;

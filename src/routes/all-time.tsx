@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { PersonalBests } from '~/components/ops/Records'
 import { formatDayLabel, plural, repoSlug } from '~/lib/domain'
-import { formatNumber } from '~/lib/format'
+import { formatNumber, statValueClass } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { streakConfigCopy } from '~/lib/streak'
 import { requireAllTime } from '~/server/guards'
@@ -109,7 +109,9 @@ function AllTimePage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">PRs merged · all time</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(data.overall.landedWork)}</div>
+          <div className={statValueClass(formatNumber(data.overall.landedWork))}>
+            {formatNumber(data.overall.landedWork)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">{plural(data.overall.landedWork, 'pull request')}</span>
           </div>
@@ -118,7 +120,9 @@ function AllTimePage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Landed lines · all time</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(data.overall.landedLines)}</div>
+          <div className={statValueClass(formatNumber(data.overall.landedLines))}>
+            {formatNumber(data.overall.landedLines)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub ops-tile-quiet">
               excluding lockfiles, generated &amp; snapshots
@@ -129,7 +133,7 @@ function AllTimePage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Active days</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(data.activeDays)}</div>
+          <div className={statValueClass(formatNumber(data.activeDays))}>{formatNumber(data.activeDays)}</div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">days with landed work</span>
           </div>
@@ -138,7 +142,8 @@ function AllTimePage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Streak</span>
           </div>
-          <div className="ops-tile-value">
+          <div className={statValueClass(formatNumber(data.streak), plural(data.streak, 'day'))}>
+            {' '}
             {formatNumber(data.streak)}
             <span className="ops-tile-unit">{plural(data.streak, 'day')}</span>
           </div>

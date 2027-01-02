@@ -1,7 +1,7 @@
 import { IconChart, IconDoc, IconFlow, IconRepo } from '~/components/variants/icons'
 import { formatWeekLabel, plural, weekStart } from '~/lib/domain'
 import { formatAgeDays, formatDuration } from '~/lib/flow'
-import { formatNumber } from '~/lib/format'
+import { formatNumber, statValueClass } from '~/lib/format'
 import type { FlowData } from '~/server/flow'
 
 const createdFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -74,7 +74,8 @@ function Tiles({ data }: { data: FlowData }) {
             <IconFlow />
           </span>
         </div>
-        <div className="ops-tile-value">
+        <div className={statValueClass(merged.unavailable ? '—' : formatDuration(merged.allTime.medianMs))}>
+          {' '}
           {merged.unavailable ? '—' : formatDuration(merged.allTime.medianMs)}
         </div>
         <div className="ops-tile-foot">
@@ -89,7 +90,9 @@ function Tiles({ data }: { data: FlowData }) {
             <IconChart />
           </span>
         </div>
-        <div className="ops-tile-value">{merged.unavailable ? '—' : formatNumber(merged.windowMerged)}</div>
+        <div className={statValueClass(merged.unavailable ? '—' : formatNumber(merged.windowMerged))}>
+          {merged.unavailable ? '—' : formatNumber(merged.windowMerged)}
+        </div>
         <div className="ops-tile-foot">
           <span className="ops-tile-sub">{mergedFoot}</span>
         </div>
@@ -102,7 +105,9 @@ function Tiles({ data }: { data: FlowData }) {
             <IconDoc />
           </span>
         </div>
-        <div className="ops-tile-value">{reviews.unavailable ? '—' : formatNumber(reviews.prsReviewed)}</div>
+        <div className={statValueClass(reviews.unavailable ? '—' : formatNumber(reviews.prsReviewed))}>
+          {reviews.unavailable ? '—' : formatNumber(reviews.prsReviewed)}
+        </div>
         <div className="ops-tile-foot">
           <span className="ops-tile-sub">{reviewsFoot}</span>
         </div>
@@ -115,7 +120,9 @@ function Tiles({ data }: { data: FlowData }) {
             <IconRepo />
           </span>
         </div>
-        <div className="ops-tile-value">{open.unavailable ? '—' : formatNumber(open.total)}</div>
+        <div className={statValueClass(open.unavailable ? '—' : formatNumber(open.total))}>
+          {open.unavailable ? '—' : formatNumber(open.total)}
+        </div>
         <div className="ops-tile-foot">
           <span className="ops-tile-sub">{openFoot}</span>
           {open.unavailable ? null : (
