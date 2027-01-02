@@ -242,7 +242,7 @@ function SizeCard({ data }: { data: FlowData }) {
                     <span className="ops-share-track">
                       <span
                         className="ops-share-fill"
-                        style={{ width: `${Math.min(1, Math.max(0, bucket.share)) * 100}%` }}
+                        style={{ transform: `scaleX(${Math.min(1, Math.max(0, bucket.share))})` }}
                       />
                     </span>
                     <em>{sharePercent(bucket.share)}</em>

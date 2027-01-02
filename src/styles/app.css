@@ -129,15 +129,18 @@ button {
   transition:
     color 160ms var(--ease),
     background-color 160ms var(--ease),
-    box-shadow 160ms var(--ease);
+    box-shadow 160ms var(--ease),
+    transform 120ms var(--ease-out);
 }
 
 .nav-link:active {
   transform: scale(0.97);
 }
 
-.nav-link:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover {
+    color: var(--ink);
+  }
 }
 
 .nav-link.is-active {
@@ -654,11 +657,15 @@ button {
   gap: 2px 12px;
   padding: 9px 8px;
   border-radius: 10px;
-  transition: background-color 140ms var(--ease);
+  transition:
+    background-color 140ms var(--ease),
+    opacity 120ms var(--ease-out);
 }
 
-.pr-row:hover {
-  background: var(--surface-2);
+@media (hover: hover) and (pointer: fine) {
+  .pr-row:hover {
+    background: var(--surface-2);
+  }
 }
 
 .pr-row:active {

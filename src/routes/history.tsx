@@ -227,7 +227,7 @@ function HistoryView({ data, initialDay }: { data: DashboardData; initialDay?: s
                       <span
                         className="ops-share-fill"
                         style={{
-                          width: `${(repo.landedWork / Math.max(1, data.overall.landedWork)) * 100}%`,
+                          transform: `scaleX(${repo.landedWork / Math.max(1, data.overall.landedWork)})`,
                         }}
                       />
                     </span>

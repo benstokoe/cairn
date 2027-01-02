@@ -59,11 +59,14 @@
 .ops-slack-card .ops-btn {
   transition:
     background 160ms ease,
-    opacity 160ms ease;
+    opacity 160ms ease,
+    transform 120ms var(--ease-out);
 }
 
-.ops-slack-card .ops-btn:hover:not(:disabled) {
-  background: var(--ops-pill-hover);
+@media (hover: hover) and (pointer: fine) {
+  .ops-slack-card .ops-btn:hover:not(:disabled) {
+    background: var(--ops-pill-hover);
+  }
 }
 
 .ops-slack-card .ops-btn:disabled {

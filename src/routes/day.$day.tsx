@@ -116,7 +116,7 @@ function DayPage() {
                           <span className="ops-share-track">
                             <span
                               className="ops-share-fill"
-                              style={{ width: `${(repo.landedWork / dayTotal) * 100}%` }}
+                              style={{ transform: `scaleX(${repo.landedWork / dayTotal})` }}
                             />
                           </span>
                           <em>{Math.round((repo.landedWork / dayTotal) * 100)}%</em>
