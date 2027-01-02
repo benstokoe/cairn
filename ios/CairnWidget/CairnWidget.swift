@@ -82,6 +82,7 @@ struct CairnProvider: TimelineProvider {
             completion(CairnEntry(date: Date(), state: .data(sample)))
             return
         }
+        nonisolated(unsafe) let completion = completion
         Task {
             let result = await CairnClient.fetchToday()
             completion(entry(from: result))
@@ -89,6 +90,7 @@ struct CairnProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CairnEntry>) -> Void) {
+        nonisolated(unsafe) let completion = completion
         Task {
             let result = await CairnClient.fetchToday()
             let entry = entry(from: result)
@@ -97,7 +99,7 @@ struct CairnProvider: TimelineProvider {
         }
     }
 
-    private func entry(from result: CairnFetchResult) -> CairnEntry {
+    private nonisolated func entry(from result: CairnFetchResult) -> CairnEntry {
         let now = Date()
         switch result {
         case .data(let today):
