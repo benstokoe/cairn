@@ -265,7 +265,7 @@ function ProfileView({ profile }: { profile: ProfileData }) {
                               <span
                                 className="ops-share-fill"
                                 style={{
-                                  width: `${(repo.landedWork / Math.max(1, totals.landedWork)) * 100}%`,
+                                  transform: `scaleX(${repo.landedWork / Math.max(1, totals.landedWork)})`,
                                 }}
                               />
                             </span>

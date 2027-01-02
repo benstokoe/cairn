@@ -368,7 +368,7 @@ function TodayView({
                       <span className="ops-share-track">
                         <span
                           className="ops-share-fill"
-                          style={{ width: `${(repo.landedWork / Math.max(1, today.landedWork)) * 100}%` }}
+                          style={{ transform: `scaleX(${repo.landedWork / Math.max(1, today.landedWork)})` }}
                         />
                       </span>
                       <em>{Math.round((repo.landedWork / Math.max(1, today.landedWork)) * 100)}%</em>

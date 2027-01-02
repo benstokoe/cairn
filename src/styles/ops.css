@@ -383,7 +383,8 @@ body {
   text-decoration: none;
   transition:
     background 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    transform 120ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -391,6 +392,10 @@ body {
     background: var(--ops-fill-3);
     color: var(--ops-ink);
   }
+}
+
+.ops-back:active {
+  transform: scale(0.97);
 }
 
 .ops-date {
@@ -1106,6 +1111,8 @@ button.ops-cell:active {
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--ops-accent), var(--ops-accent-ink));
+  transform-origin: left center;
+  transition: transform 320ms var(--ease-out);
 }
 
 .ops-share-fill.is-full {
@@ -1413,7 +1420,19 @@ button.ops-cell:active {
   text-decoration: none;
   transition:
     background 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    transform 120ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ops-toggle a:hover:not(.is-active) {
+    background: var(--ops-fill-3);
+    color: var(--ops-ink);
+  }
+}
+
+.ops-toggle a:active {
+  transform: scale(0.97);
 }
 
 .ops-toggle a.is-active {
@@ -1999,17 +2018,16 @@ button.ops-cell:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ops-nav-label {
-    display: block;
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: 0.01em;
-  }
-
   .ops-nav-item:active,
   .ops-logo:active,
   .ops-merge:active,
+  .ops-btn:active,
+  .ops-ghost-btn:active,
+  .ops-back:active,
+  .ops-toggle a:active,
+  .ops-streak-day:active,
+  .ops-streak-reset:active,
+  .ops-streak-save:active,
   button.ops-cell:active {
     transform: none;
   }
@@ -2232,15 +2250,22 @@ button.ops-cell:active {
   font-weight: 600;
   padding: 10px 20px;
   cursor: pointer;
-  transition: transform 120ms var(--ease-out);
+  transition:
+    background 160ms var(--ease),
+    opacity 160ms var(--ease),
+    transform 120ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .ops-btn:hover {
+  .ops-btn:hover:not(:disabled) {
     background: var(--ops-pill-hover);
   }
 }
-.ops-btn:active {
+.ops-btn:active:not(:disabled) {
   transform: scale(0.96);
+}
+.ops-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .ops-error-details {
   font-size: 13px;
@@ -2416,8 +2441,10 @@ button.ops-cell:active {
   color: var(--ops-accent-ink);
   text-decoration: none;
 }
-.ops-day-pills .ops-more:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ops-day-pills .ops-more:hover {
+    text-decoration: underline;
+  }
 }
 .ops-quiet-page .ops-quiet-title {
   margin-top: 0;
@@ -2686,9 +2713,15 @@ button.ops-cell:active {
   border-top: 1px solid var(--ops-line);
   color: var(--ops-ink);
   text-decoration: none;
+  transition: opacity 120ms var(--ease-out);
 }
-.ops-repo-pr:hover .ops-repo-pr-title {
-  color: var(--ops-accent-ink);
+.ops-repo-pr:active {
+  opacity: 0.8;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ops-repo-pr:hover .ops-repo-pr-title {
+    color: var(--ops-accent-ink);
+  }
 }
 .ops-repo-pr-num {
   font-size: 13px;
@@ -2701,6 +2734,7 @@ button.ops-cell:active {
   font-weight: 600;
   min-width: 0;
   flex: 1 1 auto;
+  transition: color 140ms var(--ease);
 }
 .ops-repo-pr-lines {
   flex: 0 0 auto;
@@ -3311,13 +3345,17 @@ button.ops-cell:active {
   transition:
     background 140ms ease,
     border-color 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    transform 120ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .ops-streak-day:hover:not(.is-on) {
     background: var(--ops-fill-3);
     color: var(--ops-ink);
   }
+}
+.ops-streak-day:active:not(:disabled) {
+  transform: scale(0.95);
 }
 .ops-streak-day.is-on {
   background: var(--ops-accent);
@@ -3396,6 +3434,10 @@ button.ops-cell:active {
     background: var(--ops-fill);
     color: var(--ops-ink);
   }
+}
+.ops-streak-reset:active:not(:disabled),
+.ops-streak-save:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .ops-streak-reset:disabled {
   opacity: 0.55;
