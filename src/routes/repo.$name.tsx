@@ -3,7 +3,7 @@ import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { RepoGoalCard } from '~/components/ops/RepoGoals'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, formatWeekLabel, plural, weekStart } from '~/lib/domain'
-import { formatNumber } from '~/lib/format'
+import { formatNumber, statValueClass } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { RepoDetail } from '~/server/alltime'
 import type { DashboardResultOf } from '~/server/fns'
@@ -76,7 +76,9 @@ function RepoPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">PRs merged · all time</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(detail.overall.landedWork)}</div>
+          <div className={statValueClass(formatNumber(detail.overall.landedWork))}>
+            {formatNumber(detail.overall.landedWork)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">{plural(detail.overall.landedWork, 'pull request')}</span>
           </div>
@@ -85,7 +87,9 @@ function RepoPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Landed lines · all time</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(detail.overall.landedLines)}</div>
+          <div className={statValueClass(formatNumber(detail.overall.landedLines))}>
+            {formatNumber(detail.overall.landedLines)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub ops-tile-quiet">
               excluding lockfiles, generated &amp; snapshots
@@ -96,7 +100,13 @@ function RepoPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Best day</span>
           </div>
-          <div className="ops-tile-value">
+          <div
+            className={statValueClass(
+              detail.bestDay ? formatNumber(detail.bestDay.landedWork) : '0',
+              detail.bestDay ? formatDayLabel(detail.bestDay.day) : '',
+            )}
+          >
+            {' '}
             {detail.bestDay ? formatNumber(detail.bestDay.landedWork) : '0'}
             <span className="ops-tile-unit">{detail.bestDay ? formatDayLabel(detail.bestDay.day) : ''}</span>
           </div>

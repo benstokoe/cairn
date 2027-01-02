@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { IconArrow, IconFlame } from '~/components/variants/icons'
 import { formatDayLabel, plural } from '~/lib/domain'
-import { formatNumber, formatShortDay } from '~/lib/format'
+import { formatNumber, formatShortDay, statValueClass } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { ProfileData } from '~/lib/profile'
 import { getPublicProfile, type PublicProfileResult } from '~/server/profile'
@@ -156,7 +156,9 @@ function ProfileView({ profile }: { profile: ProfileData }) {
                 <div className="ops-tile-top">
                   <span className="ops-tile-label">PRs merged · last 12 weeks</span>
                 </div>
-                <div className="ops-tile-value">{formatNumber(totals.landedWork)}</div>
+                <div className={statValueClass(formatNumber(totals.landedWork))}>
+                  {formatNumber(totals.landedWork)}
+                </div>
                 <div className="ops-tile-foot">
                   <span className="ops-tile-sub">
                     {plural(totals.landedWork, 'pull request')} in public repos
@@ -167,7 +169,9 @@ function ProfileView({ profile }: { profile: ProfileData }) {
                 <div className="ops-tile-top">
                   <span className="ops-tile-label">Landed lines</span>
                 </div>
-                <div className="ops-tile-value">{formatNumber(totals.landedLines)}</div>
+                <div className={statValueClass(formatNumber(totals.landedLines))}>
+                  {formatNumber(totals.landedLines)}
+                </div>
                 <div className="ops-tile-foot">
                   <span className="ops-tile-sub">excluding lockfiles, generated &amp; snapshots</span>
                 </div>
@@ -176,7 +180,9 @@ function ProfileView({ profile }: { profile: ProfileData }) {
                 <div className="ops-tile-top">
                   <span className="ops-tile-label">This year · {year}</span>
                 </div>
-                <div className="ops-tile-value">{formatNumber(thisYear.landedWork)}</div>
+                <div className={statValueClass(formatNumber(thisYear.landedWork))}>
+                  {formatNumber(thisYear.landedWork)}
+                </div>
                 <div className="ops-tile-foot">
                   <span className="ops-tile-sub">
                     {plural(thisYear.landedWork, 'PR')} merged in {year}
@@ -187,7 +193,9 @@ function ProfileView({ profile }: { profile: ProfileData }) {
                 <div className="ops-tile-top">
                   <span className="ops-tile-label">Active days</span>
                 </div>
-                <div className="ops-tile-value">{formatNumber(totals.activeDays)}</div>
+                <div className={statValueClass(formatNumber(totals.activeDays))}>
+                  {formatNumber(totals.activeDays)}
+                </div>
                 <div className="ops-tile-foot">
                   <span className="ops-tile-sub">days with public merges</span>
                 </div>

@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import appCss from '~/styles/app.css?url'
 
 export const Route = createRootRoute({
@@ -45,8 +45,78 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        {import.meta.env.DEV ? <DataModeToggle /> : null}
         <Scripts />
       </body>
     </html>
+  )
+}
+
+const DATA_MODES = ['live', 'demo', 'worst', 'empty', 'one'] as const
+
+function readDataMode(): string {
+  const match = /(?:^|;\s*)cairn_data=(demo|worst|empty|one)(?:;|$)/.exec(document.cookie)
+  return match ? match[1] : 'live'
+}
+
+function setDataMode(mode: string) {
+  // biome-ignore lint/suspicious/noDocumentCookie: dev-only fixture switch, needs a plain cookie read by the server
+  document.cookie = mode === 'live' ? 'cairn_data=; path=/; max-age=0' : `cairn_data=${mode}; path=/`
+  window.location.reload()
+}
+
+function DataModeToggle() {
+  const [current, setCurrent] = useState('live')
+  useEffect(() => {
+    setCurrent(readDataMode())
+  }, [])
+  return (
+    <fieldset
+      style={{
+        margin: 0,
+        border: 'none',
+        position: 'fixed',
+        left: '50%',
+        bottom: '12px',
+        transform: 'translateX(-50%)',
+        display: 'flex',
+        gap: '4px',
+        padding: '4px',
+        borderRadius: '10px',
+        background: 'rgba(17, 17, 18, 0.88)',
+        color: '#f4efe6',
+        boxShadow: '0 6px 20px rgba(0, 0, 0, 0.35)',
+        font: '500 11px/1 ui-sans-serif, system-ui, sans-serif',
+        zIndex: 2147483000,
+        maxWidth: 'calc(100vw - 16px)',
+        overflowX: 'auto',
+      }}
+    >
+      <legend
+        style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}
+      >
+        Data fixture mode
+      </legend>
+      {DATA_MODES.map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          aria-pressed={current === mode}
+          onClick={() => setDataMode(mode)}
+          style={{
+            appearance: 'none',
+            border: 'none',
+            borderRadius: '7px',
+            padding: '7px 9px',
+            background: current === mode ? '#f4efe6' : 'transparent',
+            color: current === mode ? '#111112' : 'inherit',
+            font: 'inherit',
+            cursor: 'pointer',
+          }}
+        >
+          {mode}
+        </button>
+      ))}
+    </fieldset>
   )
 }

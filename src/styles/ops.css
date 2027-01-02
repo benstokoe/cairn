@@ -3572,3 +3572,23 @@ button.ops-cell:active {
     gap: 6px;
   }
 }
+
+/* huge values: stat tiles scale down and wrap instead of bleeding into neighbours */
+.ops-tile-value {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.ops-tile-value.is-fit-md {
+  font-size: clamp(22px, 6vw, 48px);
+}
+.ops-tile-value.is-fit-sm {
+  font-size: clamp(16px, 4.6vw, 32px);
+}
+.ops-repo-days {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ops-repo-pr-title,
+.ops-repo-day-head,
+.ops-title {
+  overflow-wrap: anywhere;
+}

@@ -8,7 +8,7 @@ import { RepoGoalsCard } from '~/components/ops/RepoGoals'
 import { WeekStrip } from '~/components/ops/WeekStrip'
 import { IconArrow, IconChart, IconFlame, IconRepo } from '~/components/variants/icons'
 import { formatDayLabel, plural, repoSlug } from '~/lib/domain'
-import { formatNumber, formatShortDay } from '~/lib/format'
+import { formatNumber, formatShortDay, statValueClass } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import type { Milestones } from '~/lib/milestones'
 import type { NewRecord } from '~/lib/records'
@@ -169,7 +169,9 @@ function TodayView({
               <IconArrow />
             </span>
           </div>
-          <div className="ops-tile-value">{formatNumber(today.landedWork)}</div>
+          <div className={statValueClass(formatNumber(today.landedWork))}>
+            {formatNumber(today.landedWork)}
+          </div>
           <div className="ops-tile-foot">
             <Delta today={today.landedWork} prev={yesterday?.landedWork} />
             <span className="ops-tile-sub">{plural(today.landedWork, 'pull request')} today</span>
@@ -184,7 +186,9 @@ function TodayView({
               <IconChart />
             </span>
           </div>
-          <div className="ops-tile-value">{formatNumber(today.landedLines)}</div>
+          <div className={statValueClass(formatNumber(today.landedLines))}>
+            {formatNumber(today.landedLines)}
+          </div>
           <div className="ops-tile-foot">
             <Delta today={today.landedLines} prev={yesterday?.landedLines} />
             <span className="ops-tile-sub ops-tile-quiet">
@@ -200,7 +204,9 @@ function TodayView({
               <IconRepo />
             </span>
           </div>
-          <div className="ops-tile-value">{formatNumber(data.trackedRepos.length)}</div>
+          <div className={statValueClass(formatNumber(data.trackedRepos.length))}>
+            {formatNumber(data.trackedRepos.length)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">
               {today.repos.length} {plural(today.repos.length, 'repo')} landed work today
@@ -231,7 +237,8 @@ function TodayView({
               <IconFlame />
             </span>
           </div>
-          <div className="ops-tile-value">
+          <div className={statValueClass(formatNumber(data.streak), plural(data.streak, 'day'))}>
+            {' '}
             {formatNumber(data.streak)}
             <span className="ops-tile-unit">{plural(data.streak, 'day')}</span>
           </div>

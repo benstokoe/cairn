@@ -4,7 +4,7 @@ import { MergePills } from '~/components/ops/MergePills'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, plural, repoSlug } from '~/lib/domain'
-import { formatNumber } from '~/lib/format'
+import { formatNumber, statValueClass } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { streakConfigCopy } from '~/lib/streak'
 import { requireDigest } from '~/server/guards'
@@ -59,7 +59,9 @@ function DigestPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">PRs merged</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(digest.landedWork)}</div>
+          <div className={statValueClass(formatNumber(digest.landedWork))}>
+            {formatNumber(digest.landedWork)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">{plural(digest.landedWork, 'pull request')} last week</span>
           </div>
@@ -68,7 +70,9 @@ function DigestPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Landed lines</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(digest.landedLines)}</div>
+          <div className={statValueClass(formatNumber(digest.landedLines))}>
+            {formatNumber(digest.landedLines)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub ops-tile-quiet">
               excluding lockfiles, generated &amp; snapshots
@@ -79,7 +83,9 @@ function DigestPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Repos</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(digest.repos.length)}</div>
+          <div className={statValueClass(formatNumber(digest.repos.length))}>
+            {formatNumber(digest.repos.length)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">repos with landed work</span>
           </div>
@@ -88,7 +94,8 @@ function DigestPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Streak</span>
           </div>
-          <div className="ops-tile-value">
+          <div className={statValueClass(formatNumber(digest.streak), plural(digest.streak, 'day'))}>
+            {' '}
             {formatNumber(digest.streak)}
             <span className="ops-tile-unit">{plural(digest.streak, 'day')}</span>
           </div>

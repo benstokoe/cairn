@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { OpsError, OpsLoading, OpsShell } from '~/components/ops/OpsShell'
 import { IconBack } from '~/components/variants/icons'
 import { formatDayLabel, formatWeekLabel, plural, repoSlug } from '~/lib/domain'
-import { formatNumber } from '~/lib/format'
+import { formatNumber, statValueClass } from '~/lib/format'
 import { shareMeta } from '~/lib/meta'
 import { streakConfigCopy } from '~/lib/streak'
 import type { DashboardResultOf } from '~/server/fns'
@@ -68,7 +68,9 @@ function YearPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">PRs merged · {data.year}</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(data.overall.landedWork)}</div>
+          <div className={statValueClass(formatNumber(data.overall.landedWork))}>
+            {formatNumber(data.overall.landedWork)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">
               {plural(data.overall.landedWork, 'pull request')} merged in {data.year}
@@ -79,7 +81,9 @@ function YearPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Landed lines</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(data.overall.landedLines)}</div>
+          <div className={statValueClass(formatNumber(data.overall.landedLines))}>
+            {formatNumber(data.overall.landedLines)}
+          </div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub ops-tile-quiet">
               excluding lockfiles, generated &amp; snapshots
@@ -90,7 +94,7 @@ function YearPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Repos</span>
           </div>
-          <div className="ops-tile-value">{formatNumber(data.repos)}</div>
+          <div className={statValueClass(formatNumber(data.repos))}>{formatNumber(data.repos)}</div>
           <div className="ops-tile-foot">
             <span className="ops-tile-sub">repos with landed work</span>
           </div>
@@ -99,7 +103,8 @@ function YearPage() {
           <div className="ops-tile-top">
             <span className="ops-tile-label">Best streak</span>
           </div>
-          <div className="ops-tile-value">
+          <div className={statValueClass(formatNumber(data.bestStreak), plural(data.bestStreak, 'day'))}>
+            {' '}
             {formatNumber(data.bestStreak)}
             <span className="ops-tile-unit">{plural(data.bestStreak, 'day')}</span>
           </div>
