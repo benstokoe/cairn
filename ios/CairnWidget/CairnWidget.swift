@@ -70,7 +70,7 @@ private enum Samples {
     )
 }
 
-struct CairnProvider: TimelineProvider {
+struct CairnProvider: TimelineProvider, Sendable {
     let sample: WidgetToday
 
     func placeholder(in context: Context) -> CairnEntry {
