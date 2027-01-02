@@ -48,44 +48,72 @@ struct HeatmapGrid: View {
     private var unit: CGFloat { cellSize ?? 20 }
     private var step: CGFloat { interactive ? 0 : spacing }
 
+    private var usesHorizontalScroll: Bool {
+        interactive && showWeekdayLabels && cellSize != nil
+    }
+
     var body: some View {
         let index = dayIndex
-        HStack(alignment: .top, spacing: step) {
-            if showWeekdayLabels {
-                VStack(spacing: step) {
-                    ForEach(0..<7, id: \.self) { row in
-                        Text(weekdayLabels[row])
-                            .font(.system(size: 9, weight: .medium, design: .rounded))
-                            .foregroundStyle(Ops.faint)
-                            .frame(width: 26, height: interactive ? unit + 4 : unit, alignment: .leading)
+        if usesHorizontalScroll {
+            HStack(alignment: .top, spacing: step) {
+                weekdayGutter
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: step) {
+                        weekColumns(index: index)
                     }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.viewAligned)
+                .defaultScrollAnchor(.trailing)
+            }
+        } else {
+            HStack(alignment: .top, spacing: step) {
+                weekdayGutter
+                weekColumns(index: index)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var weekdayGutter: some View {
+        if showWeekdayLabels {
+            VStack(spacing: step) {
+                ForEach(0..<7, id: \.self) { row in
+                    Text(weekdayLabels[row])
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .foregroundStyle(Ops.faint)
+                        .frame(width: 26, height: interactive ? unit + 4 : unit, alignment: .leading)
                 }
             }
-            ForEach(weeks) { week in
-                VStack(spacing: step) {
-                    ForEach(0..<7, id: \.self) { row in
-                        let day = DayMath.addDays(week.startDay, row)
-                        let summary = index[day]
-                        let isFuture = day > today || summary == nil
-                        let count = summary?.landedWork ?? 0
-                        if interactive {
-                            Button {
-                                if !isFuture { onSelect?(day) }
-                            } label: {
-                                cell(count: count, isFuture: isFuture, isSelected: selected == day)
-                                    .frame(width: unit + 4, height: unit + 4)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.opsPress(scale: 0.86))
-                            .disabled(isFuture)
-                            .accessibilityLabel("\(DayMath.label(day)): \(count) merged")
-                        } else {
-                            cell(count: count, isFuture: isFuture, isSelected: false)
+        }
+    }
+
+    @ViewBuilder
+    private func weekColumns(index: [String: DaySummary]) -> some View {
+        ForEach(weeks) { week in
+            VStack(spacing: step) {
+                ForEach(0..<7, id: \.self) { row in
+                    let day = DayMath.addDays(week.startDay, row)
+                    let summary = index[day]
+                    let isFuture = day > today || summary == nil
+                    let count = summary?.landedWork ?? 0
+                    if interactive {
+                        Button {
+                            if !isFuture { onSelect?(day) }
+                        } label: {
+                            cell(count: count, isFuture: isFuture, isSelected: selected == day)
+                                .frame(width: unit + 4, height: unit + 4)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.opsPress(scale: 0.86))
+                        .disabled(isFuture)
+                        .accessibilityLabel("\(DayMath.label(day)): \(count) merged")
+                    } else {
+                        cell(count: count, isFuture: isFuture, isSelected: false)
                     }
                 }
-                .frame(maxWidth: cellSize == nil ? .infinity : nil)
             }
+            .frame(maxWidth: cellSize == nil ? .infinity : nil)
         }
     }
 

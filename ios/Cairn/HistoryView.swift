@@ -92,7 +92,7 @@ struct HistoryView: View {
             header(subtitle: "12 weeks to \(DayMath.label(history.today)) · \(history.dayZoneLabel)")
 
             VStack(alignment: .leading, spacing: 14) {
-                CardHead(title: "Last 12 weeks", subtitle: "Merged PRs per day — pick a day")
+                CardHead(title: "Last 12 weeks", subtitle: "Merged PRs per day — swipe back, pick a day")
                 HeatmapGrid(
                     weeks: history.weeks,
                     days: history.days,
@@ -104,7 +104,7 @@ struct HistoryView: View {
                         withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { selectedDay = day }
                     },
                     showWeekdayLabels: true,
-                    cellSize: 20,
+                    cellSize: 44,
                     spacing: 4
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
