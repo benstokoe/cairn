@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
@@ -31,17 +31,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .sound, .list])
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let userInfo = response.notification.request.content.userInfo
+        let payload = UncheckedSendable(value: (response.notification.request.content.userInfo, completionHandler))
         Task { @MainActor in
-            PushManager.shared.handleNotificationTap(userInfo: userInfo)
-            completionHandler()
+            PushManager.shared.handleNotificationTap(userInfo: payload.value.0)
+            payload.value.1()
         }
     }
+}
+
+private nonisolated struct UncheckedSendable<T>: @unchecked Sendable {
+    let value: T
 }
 
 @MainActor
