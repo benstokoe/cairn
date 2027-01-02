@@ -104,7 +104,7 @@ function MetricRow({ metric, a, b }: { metric: Metric; a: PeriodStats; b: Period
         <span className="cmp-cell">
           <span className="cmp-num">{formatNumber(valueA)}</span>
           <span className="cmp-bar" aria-hidden="true">
-            <span style={{ width: `${(valueA / scale) * 100}%` }} />
+            <span style={{ transform: `scaleX(${valueA / scale})` }} />
           </span>
         </span>
       </td>
@@ -112,7 +112,7 @@ function MetricRow({ metric, a, b }: { metric: Metric; a: PeriodStats; b: Period
         <span className="cmp-cell">
           <span className="cmp-num">{formatNumber(valueB)}</span>
           <span className="cmp-bar" aria-hidden="true">
-            <span style={{ width: `${(valueB / scale) * 100}%` }} />
+            <span style={{ transform: `scaleX(${valueB / scale})` }} />
           </span>
         </span>
       </td>

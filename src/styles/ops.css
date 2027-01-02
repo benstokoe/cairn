@@ -195,7 +195,7 @@ body {
   border-radius: 13px;
   display: block;
   overflow: hidden;
-  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 120ms var(--ease-out);
 }
 
 .ops-logo img {
@@ -224,7 +224,7 @@ body {
   transition:
     background-color 160ms ease,
     color 160ms ease,
-    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+    transform 120ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -272,7 +272,7 @@ body {
   transition:
     background 160ms ease,
     color 160ms ease,
-    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+    transform 120ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -552,7 +552,7 @@ body {
   border-radius: 999px;
   background: linear-gradient(90deg, var(--ops-accent), var(--ops-accent-ink));
   transform-origin: left center;
-  transition: transform 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 300ms var(--ease-out);
 }
 
 .ops-goal.is-met .ops-goal-fill {
@@ -682,7 +682,7 @@ body {
   border-radius: 6px;
   background: var(--ops-line);
   transition:
-    transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 130ms var(--ease-out),
     box-shadow 130ms ease;
 }
 
@@ -784,7 +784,7 @@ button.ops-cell:active {
   transition:
     background-color 140ms ease,
     opacity 120ms ease,
-    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+    transform 120ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -859,7 +859,7 @@ button.ops-cell:active {
   color: var(--ops-on-pill);
   touch-action: manipulation;
   transition:
-    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 140ms var(--ease-out),
     background-color 140ms ease;
 }
 
@@ -1106,7 +1106,6 @@ button.ops-cell:active {
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--ops-accent), var(--ops-accent-ink));
-  transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ops-share-fill.is-full {
@@ -1377,7 +1376,7 @@ button.ops-cell:active {
   border-radius: 10px;
   background: linear-gradient(180deg, var(--ops-accent-ink), var(--ops-accent));
   transform-origin: bottom center;
-  transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 240ms var(--ease-out);
 }
 
 .ops-bar-col.is-current .ops-bar-track {
@@ -1550,7 +1549,7 @@ button.ops-cell:active {
   text-decoration: none;
   transition:
     background 160ms ease,
-    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+    transform 120ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1833,15 +1832,19 @@ button.ops-cell:active {
 
 .ops-skeleton {
   display: block;
+  position: relative;
+  overflow: hidden;
   border-radius: 14px;
-  background: linear-gradient(
-    90deg,
-    var(--ops-skeleton) 25%,
-    var(--ops-skeleton-hi) 37%,
-    var(--ops-skeleton) 63%
-  );
-  background-size: 400% 100%;
-  animation: ops-shimmer 1.4s ease infinite;
+  background: var(--ops-skeleton);
+}
+
+.ops-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 25%, var(--ops-skeleton-hi) 50%, transparent 75%);
+  transform: translateX(-100%);
+  animation: ops-shimmer 1.4s linear infinite;
 }
 
 .ops-skeleton-title {
@@ -1928,15 +1931,15 @@ button.ops-cell:active {
 
 @keyframes ops-shimmer {
   from {
-    background-position: 100% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: 0 0;
+    transform: translateX(100%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ops-skeleton {
+  .ops-skeleton::after {
     animation: none;
   }
 }
@@ -1968,7 +1971,7 @@ button.ops-cell:active {
 .ops-head,
 .ops-tile,
 .ops-card {
-  animation: ops-rise 380ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: ops-rise 240ms var(--ease-out) backwards;
 }
 
 .ops-tile:nth-child(2) {
@@ -1984,7 +1987,7 @@ button.ops-cell:active {
 }
 
 .ops-hist-heat .ops-cell {
-  animation: ops-cell-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: ops-cell-in 240ms var(--ease-out) backwards;
 }
 
 .ops-hist-col:nth-child(2n) .ops-cell {
@@ -2581,7 +2584,7 @@ button.ops-cell:active {
   border-radius: 8px 8px 0 0;
   background: linear-gradient(180deg, var(--ops-accent-ink), var(--ops-accent));
   transform-origin: bottom center;
-  transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 240ms var(--ease-out);
 }
 .ops-months-labels {
   display: inline-flex;
@@ -3140,7 +3143,7 @@ button.ops-cell:active {
   border-radius: 999px;
   background: var(--ops-muted-strong);
   transition:
-    transform 160ms ease,
+    transform 160ms var(--ease-out),
     background 160ms ease;
 }
 .ops-switch input:checked + .ops-switch-track {
@@ -3473,7 +3476,6 @@ button.ops-cell:active {
   display: block;
   min-width: 2px;
   height: 100%;
-  transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ops-source-bar .is-owned {

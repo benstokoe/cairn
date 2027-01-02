@@ -305,7 +305,7 @@ button {
   background: var(--accent);
   opacity: 0.78;
   transform-origin: left center;
-  transition: transform 320ms var(--ease-out);
+  transition: transform 240ms var(--ease-out);
 }
 
 .repo-row.is-overall {
@@ -752,7 +752,7 @@ button {
   border-radius: 7px;
   background: var(--accent);
   transform-origin: bottom;
-  transition: transform 320ms var(--ease-out);
+  transition: transform 240ms var(--ease-out);
 }
 
 .bar-col.is-current .bar-track {
