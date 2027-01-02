@@ -43,6 +43,7 @@ final class AppRouter: ObservableObject {
     }
 
     func open(named name: String) {
-        _ = open(URL(string: "cairn://\(name)")!)
+        guard let url = URL(string: "cairn://\(name)") else { return }
+        _ = open(url)
     }
 }

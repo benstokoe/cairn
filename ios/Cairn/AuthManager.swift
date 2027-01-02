@@ -68,21 +68,26 @@ final class AuthManager: ObservableObject {
     }
 
     func signOut() {
+        let session = KeychainStore.session
+        KeychainStore.delete(KeychainStore.sessionAccount)
         store.clear()
         isAuthenticated = false
         authError = nil
-        Task { @MainActor in
-            await PushManager.shared.unregisterForSignOut()
-            KeychainStore.delete(KeychainStore.sessionAccount)
-        }
+        guard let session, !session.isEmpty else { return }
+        Task { await PushManager.shared.unregisterForSignOut(session: session) }
     }
 }
 
+@MainActor
 final class AuthPresentationContext: NSObject, ASWebAuthenticationPresentationContextProviding {
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap { $0.windows }
-            .first { $0.isKeyWindow } ?? ASPresentationAnchor()
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let windows = scenes.flatMap(\.windows)
+        if let key = windows.first(where: \.isKeyWindow) { return key }
+        if let any = windows.first { return any }
+        guard let scene = scenes.first else {
+            preconditionFailure("Sign-in needs an active window scene.")
+        }
+        return ASPresentationAnchor(windowScene: scene)
     }
 }

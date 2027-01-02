@@ -21,6 +21,8 @@ enum APIError: LocalizedError {
 }
 
 struct APIClient {
+    var sessionOverride: String? = nil
+
     static var defaultBase: String {
 #if targetEnvironment(simulator)
         return "http://127.0.0.1:5173"
@@ -29,16 +31,19 @@ struct APIClient {
 #endif
     }
 
+    static func normalizeBase(_ raw: String?) -> String {
+        let trimmed = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var base = trimmed.isEmpty ? defaultBase : trimmed
+        while base.hasSuffix("/") { base.removeLast() }
+        return base
+    }
+
     var baseURL: String {
-        let stored = KeychainStore.baseURL ?? ""
-        let trimmed = stored.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? APIClient.defaultBase : trimmed
+        APIClient.normalizeBase(KeychainStore.baseURL)
     }
 
     private func url(_ path: String) -> URL? {
-        var base = baseURL
-        while base.hasSuffix("/") { base.removeLast() }
-        return URL(string: base + path)
+        URL(string: baseURL + path)
     }
 
     func fetchToday() async throws -> TodayResponse {
@@ -89,7 +94,7 @@ struct APIClient {
         request.httpMethod = method
         request.timeoutInterval = 12
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        if let session = KeychainStore.session, !session.isEmpty {
+        if let session = sessionOverride ?? KeychainStore.session, !session.isEmpty {
             request.setValue("cairn_session=\(session)", forHTTPHeaderField: "Cookie")
         }
         if let body {
@@ -140,8 +145,7 @@ final class DashboardStore: ObservableObject {
     }
 
     func setBaseURL(_ value: String) {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        let target = trimmed.isEmpty ? APIClient.defaultBase : trimmed
+        let target = APIClient.normalizeBase(value)
         KeychainStore.write(KeychainStore.baseURLAccount, value: target)
         baseURL = target
     }
@@ -157,6 +161,7 @@ final class DashboardStore: ObservableObject {
         isLoading = true
         errorMessage = nil
         unauthorized = false
+        defer { isLoading = false }
         do {
             async let todayTask = client.fetchToday()
             async let historyTask = client.fetchHistory()
@@ -164,10 +169,8 @@ final class DashboardStore: ObservableObject {
             today = todayResult
             history = historyResult
         } catch is CancellationError {
-            isLoading = false
             return
         } catch let urlError as URLError where urlError.code == .cancelled {
-            isLoading = false
             return
         } catch APIError.unauthorized {
             unauthorized = true
@@ -175,7 +178,6 @@ final class DashboardStore: ObservableObject {
         } catch {
             errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
         }
-        isLoading = false
     }
 
     func refreshIfNeeded() async {

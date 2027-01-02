@@ -70,7 +70,11 @@ private enum Samples {
     )
 }
 
-struct CairnProvider: TimelineProvider {
+private nonisolated struct UncheckedSendable<T>: @unchecked Sendable {
+    let value: T
+}
+
+struct CairnProvider: TimelineProvider, Sendable {
     let sample: WidgetToday
 
     func placeholder(in context: Context) -> CairnEntry {
@@ -82,22 +86,24 @@ struct CairnProvider: TimelineProvider {
             completion(CairnEntry(date: Date(), state: .data(sample)))
             return
         }
+        let callback = UncheckedSendable(value: completion)
         Task {
             let result = await CairnClient.fetchToday()
-            completion(entry(from: result))
+            callback.value(entry(from: result))
         }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CairnEntry>) -> Void) {
+        let callback = UncheckedSendable(value: completion)
         Task {
             let result = await CairnClient.fetchToday()
             let entry = entry(from: result)
             let refresh = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date().addingTimeInterval(1800)
-            completion(Timeline(entries: [entry], policy: .after(refresh)))
+            callback.value(Timeline(entries: [entry], policy: .after(refresh)))
         }
     }
 
-    private func entry(from result: CairnFetchResult) -> CairnEntry {
+    private nonisolated func entry(from result: CairnFetchResult) -> CairnEntry {
         let now = Date()
         switch result {
         case .data(let today):

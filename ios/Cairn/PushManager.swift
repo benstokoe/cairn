@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
@@ -31,17 +31,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .sound, .list])
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let userInfo = response.notification.request.content.userInfo
+        let payload = UncheckedSendable(value: (response.notification.request.content.userInfo, completionHandler))
         Task { @MainActor in
-            PushManager.shared.handleNotificationTap(userInfo: userInfo)
-            completionHandler()
+            PushManager.shared.handleNotificationTap(userInfo: payload.value.0)
+            payload.value.1()
         }
     }
+}
+
+private nonisolated struct UncheckedSendable<T>: @unchecked Sendable {
+    let value: T
 }
 
 @MainActor
@@ -102,8 +106,12 @@ final class PushManager: ObservableObject {
     }
 
     func refreshAuthorization() async {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        authorizationStatus = settings.authorizationStatus
+        let status: UNAuthorizationStatus = await withCheckedContinuation { continuation in
+            UNUserNotificationCenter.current().getNotificationSettings { settings in
+                continuation.resume(returning: settings.authorizationStatus)
+            }
+        }
+        authorizationStatus = status
     }
 
     func syncOnLaunch() async {
@@ -214,11 +222,10 @@ final class PushManager: ObservableObject {
         }
     }
 
-    func unregisterForSignOut() async {
-        guard notificationsEnabled || apnsToken != nil else { return }
-        guard let session = KeychainStore.session, !session.isEmpty else { return }
+    func unregisterForSignOut(session: String) async {
+        guard notificationsEnabled || apnsToken != nil, !session.isEmpty else { return }
         do {
-            let status = try await APIClient().unregisterPush(deviceId: deviceId)
+            let status = try await APIClient(sessionOverride: session).unregisterPush(deviceId: deviceId)
             serverConfigured = status.configured
             serverDevices = status.devices
         } catch {

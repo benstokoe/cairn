@@ -2,13 +2,13 @@ import Foundation
 import Security
 import WidgetKit
 
-private let keychainService = "com.benstokoe.cairn"
+private nonisolated let keychainService = "com.benstokoe.cairn"
 
-private var keychainAccessGroup: String {
+private nonisolated var keychainAccessGroup: String {
     (Bundle.main.object(forInfoDictionaryKey: "CairnKeychainAccessGroup") as? String) ?? ""
 }
 
-private func keychainRead(_ account: String) -> String? {
+private nonisolated func keychainRead(_ account: String) -> String? {
     var query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: keychainService,
@@ -24,7 +24,7 @@ private func keychainRead(_ account: String) -> String? {
     return String(data: data, encoding: .utf8)
 }
 
-private var appBaseURL: String? {
+private nonisolated var appBaseURL: String? {
     let stored = keychainRead("baseURL")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let raw: String
     if !stored.isEmpty {
@@ -130,7 +130,7 @@ enum CairnClientError: Error {
     case unreachable
 }
 
-enum CairnClient {
+nonisolated enum CairnClient {
     static let widgetKinds = [
         "CairnTodayWidget",
         "CairnStreakWidget",
