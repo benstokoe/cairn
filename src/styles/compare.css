@@ -430,3 +430,9 @@
     margin-left: 0;
   }
 }
+
+@media (pointer: coarse) {
+  .cmp-select {
+    font-size: 16px;
+  }
+}

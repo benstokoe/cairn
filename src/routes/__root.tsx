@@ -7,9 +7,16 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-      { name: 'theme-color', content: '#111112', media: '(prefers-color-scheme: dark)' },
-      { name: 'theme-color', content: '#f4efe6', media: '(prefers-color-scheme: light)' },
+      {
+        name: 'viewport',
+        content:
+          'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
+      },
+      { name: 'color-scheme', content: 'light dark' },
+      { name: 'apple-mobile-web-app-capable', content: 'yes' },
+      { name: 'mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-title', content: 'Cairn' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
       { title: 'Cairn' },
       {
         name: 'description',
@@ -36,6 +43,7 @@ export const Route = createRootRoute({
       { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
       { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' },
       { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
     ],
   }),
   shellComponent: RootDocument,
@@ -56,6 +64,8 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <meta name="theme-color" content="#f4efe6" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)" />
       </head>
       <body>
         {children}
