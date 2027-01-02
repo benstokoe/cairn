@@ -6,7 +6,9 @@ import { newRecords } from '~/lib/records'
 import { type StreakConfig, validateStreakConfig } from '~/lib/streak'
 import { clearAllTimeMemo, loadAllTime, loadDayDetail, loadDigest, loadRepoDetail } from './alltime'
 import { clearDashboardMemo, clearDashboardSnapshot, type DashboardData, loadDashboard } from './dashboard'
+import { devFixture } from './dev-fixture'
 import { loadDigestNarrative } from './digest-narrative'
+import type { FixtureKind, FixtureParams } from './fixtures'
 import { loadFlow } from './flow'
 import { GitHubApiError, listTrackedRepos, redactToken } from './github'
 import { loadMilestones } from './milestones'
@@ -46,7 +48,14 @@ export function isSessionExpiredError(error: unknown): boolean {
   return error instanceof GitHubApiError && isExpiredSessionStatus(error.status)
 }
 
-async function guarded<T>(load: (token: string, login: string) => Promise<T>): Promise<DashboardResultOf<T>> {
+async function guarded<T>(
+  load: (token: string, login: string) => Promise<T>,
+  fixture?: { kind: FixtureKind; params?: FixtureParams },
+): Promise<DashboardResultOf<T>> {
+  if (fixture) {
+    const data = await devFixture<T>(fixture.kind, fixture.params)
+    if (data !== null) return { data, error: null, unauthenticated: false }
+  }
   const session = await currentSession()
   if (!session) return { data: null, error: null, unauthenticated: true, expired: false }
   try {
@@ -67,37 +76,49 @@ export type DashboardResultOf<T> =
   | { data: null; error: null; unauthenticated: true; expired: boolean }
 
 export const getDashboard = createServerFn({ method: 'GET' }).handler(async (): Promise<DashboardResult> => {
-  return guarded((token, login) => loadDashboard(token, new Date(), { login }))
+  return guarded((token, login) => loadDashboard(token, new Date(), { login }), { kind: 'dashboard' })
 })
 
 export const getAllTime = createServerFn({ method: 'GET' }).handler(async () => {
-  return guarded((token, login) => loadAllTime(token, new Date(), { login }))
+  return guarded((token, login) => loadAllTime(token, new Date(), { login }), { kind: 'allTime' })
 })
 
 export const getRepoDetail = createServerFn({ method: 'GET' })
   .validator((input: { name: string }) => input)
   .handler(async ({ data }) => {
-    return guarded((token, login) => loadRepoDetail(token, data.name, new Date(), { login }))
+    return guarded((token, login) => loadRepoDetail(token, data.name, new Date(), { login }), {
+      kind: 'repoDetail',
+      params: { name: data.name },
+    })
   })
 
 export const getDayDetail = createServerFn({ method: 'GET' })
   .validator((input: { day: string }) => input)
   .handler(async ({ data }) => {
-    return guarded((token, login) => loadDayDetail(token, data.day, new Date(), { login }))
+    return guarded((token, login) => loadDayDetail(token, data.day, new Date(), { login }), {
+      kind: 'dayDetail',
+      params: { day: data.day },
+    })
   })
 
 export const getDigest = createServerFn({ method: 'GET' }).handler(async () => {
-  return guarded(async (token, login) => {
-    const digest = await loadDigest(token, new Date(), { login })
-    const narrative = await loadDigestNarrative(digest, { login })
-    return { ...digest, narrative }
-  })
+  return guarded(
+    async (token, login) => {
+      const digest = await loadDigest(token, new Date(), { login })
+      const narrative = await loadDigestNarrative(digest, { login })
+      return { ...digest, narrative }
+    },
+    { kind: 'digest' },
+  )
 })
 
 export const getYear = createServerFn({ method: 'GET' })
   .validator((input: { year: number }) => input)
   .handler(async ({ data }) => {
-    return guarded((token, login) => loadYear(token, data.year, new Date(), { login }))
+    return guarded((token, login) => loadYear(token, data.year, new Date(), { login }), {
+      kind: 'year',
+      params: { year: data.year },
+    })
   })
 
 export type RepoSetting = {
@@ -137,7 +158,7 @@ async function loadSettings(token: string, login: string): Promise<SettingsData>
 }
 
 export const getSettings = createServerFn({ method: 'GET' }).handler(async () => {
-  return guarded((token, login) => loadSettings(token, login))
+  return guarded((token, login) => loadSettings(token, login), { kind: 'settings' })
 })
 
 export const saveRepoSettings = createServerFn({ method: 'POST' })
@@ -198,7 +219,7 @@ export type { SlackSettingsView }
 
 export const getSlackSettings = createServerFn({ method: 'GET' }).handler(
   async (): Promise<DashboardResultOf<SlackSettingsView>> => {
-    return guarded((_token, login) => readSlackSettingsView(login))
+    return guarded((_token, login) => readSlackSettingsView(login), { kind: 'slackSettings' })
   },
 )
 
@@ -226,16 +247,19 @@ export const getAuthInfo = createServerFn({ method: 'GET' }).handler(async (): P
 })
 
 export const getRecordHighlights = createServerFn({ method: 'GET' }).handler(async () => {
-  return guarded(async (token, login) => {
-    const data = await loadAllTime(token, new Date(), { login })
-    return { newRecords: newRecords(data) }
-  })
+  return guarded(
+    async (token, login) => {
+      const data = await loadAllTime(token, new Date(), { login })
+      return { newRecords: newRecords(data) }
+    },
+    { kind: 'recordHighlights' },
+  )
 })
 
 export const getMilestones = createServerFn({ method: 'GET' }).handler(async () => {
-  return guarded((token, login) => loadMilestones(token, new Date(), { login }))
+  return guarded((token, login) => loadMilestones(token, new Date(), { login }), { kind: 'milestones' })
 })
 
 export const getFlow = createServerFn({ method: 'GET' }).handler(async () => {
-  return guarded((token, login) => loadFlow(token, new Date(), { login }))
+  return guarded((token, login) => loadFlow(token, new Date(), { login }), { kind: 'flow' })
 })

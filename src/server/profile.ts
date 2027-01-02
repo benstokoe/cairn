@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { buildPublicProfile, canonicalLogin, type ProfileData } from '~/lib/profile'
 import { publicDashboard, readSnapshot } from './dashboard'
+import { devFixture } from './dev-fixture'
 import { hasGitHubToken } from './token-store'
 
 export type PublicProfileResult =
@@ -25,4 +26,10 @@ export const getPublicProfile = createServerFn({ method: 'GET' })
   .validator((input: { login: string }) => ({
     login: typeof input?.login === 'string' ? input.login : '',
   }))
-  .handler(({ data }) => loadPublicProfile(data.login))
+  .handler(async ({ data }) => {
+    const fixture = await devFixture<PublicProfileResult>('profile', {
+      login: canonicalLogin(data.login) ?? undefined,
+    })
+    if (fixture) return fixture
+    return loadPublicProfile(data.login)
+  })
