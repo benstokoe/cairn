@@ -22,7 +22,7 @@ struct LoginView: View {
                                 .background(Circle().fill(Ops.inset))
                                 .overlay(Circle().stroke(Color.white.opacity(0.07), lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.opsPress)
                         .accessibilityLabel("Settings")
                     }
 
@@ -61,7 +61,7 @@ struct LoginView: View {
                             .padding(.vertical, 14)
                             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Ops.orange))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.opsPress)
                         .disabled(auth.signingIn)
 
                         Text("Single-user, read-only. The GitHub token stays on your server; the app keeps only the signed session.")

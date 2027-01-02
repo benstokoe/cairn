@@ -35,6 +35,7 @@ struct HistoryView: View {
             .refreshable { await store.load() }
         }
         .task { await store.refreshIfNeeded() }
+        .sensoryFeedback(.selection, trigger: selectedDay)
     }
 
     @ViewBuilder
@@ -65,7 +66,7 @@ struct HistoryView: View {
                     .background(Circle().fill(Ops.inset))
                     .overlay(Circle().stroke(Color.white.opacity(0.07), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.opsPress)
             .accessibilityLabel("Settings")
         }
     }
@@ -98,7 +99,10 @@ struct HistoryView: View {
                     today: history.today,
                     selected: selectedDaySummary.day,
                     interactive: true,
-                    onSelect: { day in selectedDay = day },
+                    onSelect: { day in
+                        guard day != selectedDay else { return }
+                        withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { selectedDay = day }
+                    },
                     showWeekdayLabels: true,
                     cellSize: 20,
                     spacing: 4
@@ -293,6 +297,8 @@ struct HistoryView: View {
                     .font(.system(size: 30, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Ops.bright)
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.28, extraBounce: 0), value: value)
                 if !suffix.isEmpty {
                     Text(suffix)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))

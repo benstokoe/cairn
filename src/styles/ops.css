@@ -2232,9 +2232,15 @@ button.ops-cell:active {
   font-weight: 600;
   padding: 10px 20px;
   cursor: pointer;
+  transition: transform 120ms var(--ease-out);
 }
-.ops-btn:hover {
-  background: var(--ops-pill-hover);
+@media (hover: hover) and (pointer: fine) {
+  .ops-btn:hover {
+    background: var(--ops-pill-hover);
+  }
+}
+.ops-btn:active {
+  transform: scale(0.96);
 }
 .ops-error-details {
   font-size: 13px;
@@ -3096,13 +3102,17 @@ button.ops-cell:active {
   cursor: pointer;
   transition:
     background 160ms ease,
-    color 160ms ease;
+    color 160ms ease,
+    transform 120ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .ops-ghost-btn:hover:not(:disabled) {
     background: var(--ops-fill);
     color: var(--ops-ink);
   }
+}
+.ops-ghost-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 .ops-ghost-btn:disabled,
 .ops-ghost-btn[aria-disabled='true'] {
@@ -3190,6 +3200,12 @@ button.ops-cell:active {
   .ops-switch-thumb,
   .ops-ghost-btn {
     transition: none;
+  }
+  .ops-btn:active,
+  .ops-ghost-btn:active:not(:disabled),
+  .ops-streak-reset:active:not(:disabled),
+  .ops-streak-save:active:not(:disabled) {
+    transform: none;
   }
 }
 
@@ -3363,7 +3379,12 @@ button.ops-cell:active {
     background 160ms ease,
     border-color 160ms ease,
     color 160ms ease,
-    opacity 160ms ease;
+    opacity 160ms ease,
+    transform 120ms var(--ease-out);
+}
+.ops-streak-reset:active:not(:disabled),
+.ops-streak-save:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .ops-streak-reset {
   border: 1px solid var(--ops-line-strong);

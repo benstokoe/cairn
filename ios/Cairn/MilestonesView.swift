@@ -18,7 +18,8 @@ struct MilestonesView: View {
                 .padding(.bottom, 12)
             }
         }
-        .presentationDetents([.large])
+        .presentationDetents([.large, .large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Ops.bg)
         .task(id: reloadToken) { await load() }
     }

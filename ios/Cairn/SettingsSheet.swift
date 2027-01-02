@@ -26,7 +26,7 @@ struct SettingsSheet: View {
                                 .frame(width: 32, height: 32)
                                 .background(Circle().fill(Ops.inset))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.opsPress)
                         .accessibilityLabel("Close")
                     }
                     VStack(alignment: .leading, spacing: 8) {
@@ -64,7 +64,7 @@ struct SettingsSheet: View {
                             .padding(.vertical, 13)
                             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Ops.orange))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.opsPress)
                     if let push {
                         PushSettingsCard(push: push)
                     }
@@ -87,7 +87,7 @@ struct SettingsSheet: View {
                                         .stroke(Ops.cardBorder, lineWidth: 1)
                                 )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.opsPress)
                     }
                 }
                 .padding(20)
@@ -95,6 +95,7 @@ struct SettingsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Ops.bg)
         .onAppear { draft = store.baseURL }
         .task { await push?.refreshStatus() }
